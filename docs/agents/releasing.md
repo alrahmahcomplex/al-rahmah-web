@@ -38,7 +38,7 @@ If the PR added migrations, confirm each version after merge. Hosted changes arr
 
 1. Wait for the Supabase integration's check on the merge commit using `gh api repos/alrahmahcomplex/al-rahmah-web/commits/<sha>/check-runs`.
 2. In the signed-in in-app browser, open project `al-rahmah-web`, Database > Migrations, and read the list with the browser's page-text tool. Every version added by the PR must be present. Then read the same list in project `al-rahmah-demo` (the [demo sites](hosted-services.md#demo-sites)): the integration applies each merge to both, and its one check on the commit links to whichever reported last. A version missing only on the demo is reported the same way, but it holds no production merge. Follow [Hosted services](hosted-services.md) if sign-in is needed.
-3. Spot-check the new schema under Database > Tables, Functions or Extensions. If a version is missing or the integration failed, report it with a screenshot and hold further migration merges for the human's production decision.
+3. Spot-check the new schema under Database > Tables, Functions or Extensions. If a version is missing or the integration failed, report what the dashboard shows and hold further migration merges for the human's production decision.
 
 ## Housekeep
 
@@ -49,7 +49,7 @@ Remove worktrees and local/remote branches whose PRs merged, including earlier c
 - `gh pr view <branch> --json state,headRefOid` reports a merged PR.
 - The local branch tip equals the PR's `headRefOid`, proving every local commit reached GitHub. Squash merges make `git branch --merged` insufficient.
 - The worktree's `git status --porcelain` is empty.
-- Nothing needed exists only in ignored files. Evidence has been uploaded; `.env.local` can be recreated from `.env.example`.
+- Nothing needed exists only in ignored files. `.env.local` can be recreated from `.env.example`.
 
 Keep and report anything that fails a check. On Windows, resolve and verify absolute paths within the intended worktree directory before removal; use Git worktree removal or native PowerShell file operations. Never delete another agent's unfinished work. Finish with `git worktree prune` and `git fetch --prune`, and remove this task's disposable scratch copies outside the repo.
 

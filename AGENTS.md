@@ -38,9 +38,9 @@ Next.js App Router with TypeScript, Tailwind v4, Supabase, Vercel and npm.
 - Service-role and secret keys stay server-only, never in `NEXT_PUBLIC_*`.
 - Every part comes from the design kit: screens and prototypes, staff and public, are built only from it, each part looked up in the kit and drawn as it is. Make no new part, and no variation of a kit part, unless the owner explicitly tells you to. When the kit lacks a part, or a kit part doesn't fit, stop and ask the owner before drawing or building anything. With the owner's yes, the new or changed part goes on the prototype's Design system page, then into the kit and its kit page, before a screen uses it. A change is made to the kit part itself, never to a one-off copy ([DESIGN.md](DESIGN.md), The Kit First Rule).
 - `proxy.ts` matches only routes reading the staff session: `/staff`, and `/auth` page by page (never the cached `/auth/forgot-password`). Add a route only if it needs that session, so public pages stay up when Supabase is down or misconfigured.
-- Real family/student data stays out of Git and evidence. Use seeded fixture data and the seeded test account.
-- PR evidence goes in only through the PR's comment box in the signed-in in-app browser ([Workflow → Attaching evidence](docs/agents/workflow.md#attaching-evidence-to-a-pr)).
-- Worktrees share one local Supabase and limited memory. Before database resets, integration/e2e tests, builds or evidence servers, take the shared lock described in [Parallel work](docs/agents/parallel-work.md). Stop the database only when no other session uses it.
+- Real family/student data stays out of Git, PRs and test output. Use seeded fixture data and the seeded test account.
+- PRs carry no screenshots, recordings or uploaded files: the PR body states what was checked and the result in words ([Workflow → No files on PRs](docs/agents/workflow.md#no-files-on-prs)).
+- Worktrees share one local Supabase and limited memory. Before database resets, integration/e2e tests, builds or a local server for hands-on checks, take the shared lock described in [Parallel work](docs/agents/parallel-work.md). Stop the database only when no other session uses it.
 - Leave other agents' branches, worktrees and uncommitted changes untouched. Release housekeeping may remove merged work only after its safety checks. Force-push only your own branch with `--force-with-lease`; regenerate conflicting lockfiles with `npm install`. Stop on a conflict you cannot resolve confidently.
 
 ## Read only what the task needs

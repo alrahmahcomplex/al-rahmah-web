@@ -35,7 +35,8 @@ export function ChartCard({
   empty: boolean
 }) {
   const [picked, setPicked] = useState<ChartTab["kind"] | undefined>(tabs[0]?.kind)
-  // The tab shown, as the tabs show it: the first when the one picked has gone.
+  // The tab shown, in the track and for the key below it: the first when the
+  // year picked has no such tab.
   const active = (tabs.find((tab) => tab.kind === picked) ?? tabs[0])?.kind
   return (
     <Card flat stack className="hm-chart kit-ch-box" aria-label="Charts">
@@ -44,6 +45,7 @@ export function ChartCard({
           label="Charts"
           fill
           compact
+          value={active}
           onChange={setPicked}
           tabs={tabs.map((tab) => ({ value: tab.kind, label: TAB_NAMES[tab.kind], panel: <ChartPanel key={tab.kind} tab={tab} /> }))}
         />

@@ -39,7 +39,20 @@ vi.mock("@/lib/services/home-stats", () => {
 })
 vi.mock("@/lib/services/home-charts", () => ({
   getAdmissionYears: async () => ({ ok: true, data: [2027, 2028, 2029, 2030] }),
-  getHomeChartCounts: async () => ({ ok: true, data: { months: [], classes: [], statuses: [], sources: [], total: 0 } }),
+  // Only 2027 has applicants to draw, so the other years have the Seats tab or none.
+  getHomeChartCounts: async (_: unknown, year: number) => ({
+    ok: true,
+    data:
+      year === 2027
+        ? {
+            months: [{ month: "2027-01", count: 1 }],
+            classes: [{ className: "STD 1", count: 1 }],
+            statuses: [{ status: "Applied", count: 1 }],
+            sources: [{ source: "walk_in", count: 1 }],
+            total: 1,
+          }
+        : { months: [], classes: [], statuses: [], sources: [], total: 0 },
+  }),
 }))
 vi.mock("@/lib/services/fees", () => ({
   listFeeSchedules: async () => ({ ok: true, data: school.schedules.map((year) => ({ year })) }),
@@ -89,8 +102,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const home = (year?: number) => HomePage({ searchParams: Promise.resolve(year ? { year: String(year) } : {}) })
 async function openHome(year?: number) {
-  render(await HomePage({ searchParams: Promise.resolve(year ? { year: String(year) } : {}) }))
+  return render(await home(year))
 }
 const charts = () => screen.getByRole("region", { name: "Charts" })
 const seatsTab = () => within(charts()).queryByRole("tab", { name: "Seats" })
@@ -132,6 +146,24 @@ describe("Home's Seats tab", () => {
     await openHome()
     expect(seatsTab()).toBeNull()
     expect(shortcut()?.textContent).toContain("STD 1 needs a new stream")
+  })
+
+  it("keeps the tab, its chart and its key together while the year changes in place", async () => {
+    const { rerender } = await openHome(2027)
+    capsules()
+    const shown = () => ({
+      tab: within(charts()).queryByRole("tab", { selected: true })?.textContent ?? null,
+      capsules: within(charts()).queryAllByRole("link").length,
+      key: within(charts()).queryByText("Over the seats") !== null,
+    })
+    expect(shown()).toEqual({ tab: "Seats", capsules: 1, key: true })
+    // 2030 has no tab at all.
+    rerender(await home(2030))
+    expect(shown()).toEqual({ tab: null, capsules: 0, key: false })
+    rerender(await home(2027))
+    expect(shown()).toEqual({ tab: "Seats", capsules: 1, key: true })
+    fireEvent.click(within(charts()).getByRole("tab", { name: "Sources" }))
+    expect(shown()).toEqual({ tab: "Sources", capsules: 0, key: false })
   })
 
   it("says so when the picked year's seats can't be read", async () => {

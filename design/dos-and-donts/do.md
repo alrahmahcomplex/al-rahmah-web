@@ -5,6 +5,6 @@
 - **Do** make the next step the one Go button: white Exo 600 italic on `#ee7300` (The ShuleFasta Button Rule).
 - **Do** ask a task's questions one at a time through the guided form. Let the folded answers be the review.
 - **Do** open edits and confirmations in a sheet. Its title and buttons stay in place while its middle scrolls.
-- **Do** build every screen from the kit: icon set 1, the line illustrations and the kit's parts. Add a missing part to the kit and the Design system page first (The Kit First Rule).
+- **Do** build every screen from the kit: icon set 1, the line illustrations and the kit's parts. When the kit lacks a part or a part does not fit, ask the owner first. With a yes, add or change it in the kit and on the Design system page first (The Kit First Rule).
 - **Do** write counts as words in a sentence.
 - **Do** add a reduced-motion rule with every animation.

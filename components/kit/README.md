@@ -16,7 +16,7 @@ Import from `@/components/kit`. Every piece, in every state, is on the design si
 
 A staff screen uses only the kit. The old parts are left only for the public pages that still use them.
 
-**Kit first.** A part a screen needs that is not here is added here first: drawn on the prototype's Design system page, then built here, or in the icon, illustration, guided-form or brand folder DESIGN.md names for it, given its part in `lib/design-site/catalog.ts` and its card on the Design system page in every state, then used (DESIGN.md, The Kit First Rule). A screen's CSS lays kit parts out; it does not change their look.
+**Kit first.** When a screen needs a part that is not here, or a part here does not fit, ask the owner first. With a yes, the part is added or changed here first, never kept as a one-off copy: drawn on the prototype's Design system page, then built here, or in the icon, illustration, guided-form or brand folder DESIGN.md names for it, given its part in `lib/design-site/catalog.ts` and its card on the Design system page in every state, then used (DESIGN.md, The Kit First Rule). A screen's CSS lays kit parts out; it does not change their look.
 
 | Use | Not |
 |---|---|

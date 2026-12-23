@@ -14,7 +14,7 @@ export type HomeRule = { text: string; path?: string }
 
 export const HOME_RULES: readonly HomeRule[] = [
   { text: "Use only kit parts. Import each part. Do not draw a part, an icon or the logo again.", path: "rules/components" },
-  { text: "If the kit does not have a part, add the part to the kit first. Then use the part.", path: "rules/components" },
+  { text: "If the kit does not have a part, or a part does not fit, ask the owner before you make or change one. With a yes, add or change the part in the kit first. Then use it.", path: "rules/components" },
   { text: "Put each page in the shell.", path: "parts/shell" },
   { text: "Use one orange button on a screen, for the next step. Put white text and white icons on orange.", path: "rules/colors/named-rules" },
   { text: "Use a token for each colour, shadow and time. Do not write a colour value in a screen.", path: "tokens" },

@@ -13,7 +13,7 @@ One design language for parents and staff: an open invitation, from the Admissio
 ## Rules for every screen
 
 1. Use only kit parts. Import each part. Do not draw a part, an icon or the logo again. ([design/components.md](design/components.md))
-2. If the kit does not have a part, add the part to the kit first. Then use the part. ([design/components.md](design/components.md))
+2. If the kit does not have a part, or a part does not fit, ask the owner before you make or change one. With a yes, add or change the part in the kit first. Then use it. ([design/components.md](design/components.md))
 3. Put each page in the shell. (`parts/shell` in the `kit` tool)
 4. Use one orange button on a screen, for the next step. Put white text and white icons on orange. ([design/colors/named-rules.md](design/colors/named-rules.md))
 5. Use a token for each colour, shadow and time. Do not write a colour value in a screen. (`app/tokens.css`)

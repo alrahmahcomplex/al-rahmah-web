@@ -729,8 +729,13 @@ export function ColumnHeader({
   filterWide = false,
   sortWords = SORT_WORDS,
   lock,
+  open: openProp,
+  onOpenChange,
 }: {
   label: string
+  /** Whether the filter is open, when the table keeps it (it closes as a column is picked up); left out, the heading keeps it. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   /** Why the column can't be edited, said on hover and to a screen reader; "" when the person may not. Left out: no lock. */
   lock?: string
   /** The column's sort now: null when another column, or none, sorts the list. */
@@ -743,7 +748,9 @@ export function ColumnHeader({
   filterWide?: boolean
   sortWords?: typeof SORT_WORDS
 }) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = openProp ?? ownOpen
+  const setOpen = onOpenChange ?? setOwnOpen
   const next = !sort ? sortWords.lowest : sort === "asc" ? sortWords.highest : sortWords.usual
   return (
     <span className="kit-th">
@@ -754,7 +761,7 @@ export function ColumnHeader({
         </span>
       )}
       {filter ? (
-        <BasePopover.Root open={open} onOpenChange={setOpen} modal="trap-focus">
+        <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)} modal="trap-focus">
           <BasePopover.Trigger
             render={
               <button type="button" className="kit-th-name" data-on={filterOn ? "" : undefined} aria-label={`Filter by ${label}${filterOn ? ", on" : ""}`}>

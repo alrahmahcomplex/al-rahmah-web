@@ -26,7 +26,7 @@ export function showReasons(scroller: HTMLElement): () => void {
     tip.textContent = cell.dataset.why
     tip.hidden = false
     const below = box.bottom + 6
-    tip.style.top = `${below + 40 > window.innerHeight ? box.top - tip.offsetHeight - 6 : below}px`
+    tip.style.top = `${below + tip.offsetHeight + 8 > window.innerHeight ? box.top - tip.offsetHeight - 6 : below}px`
     tip.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - tip.offsetWidth - 8))}px`
   }
   scroller.addEventListener("pointerover", show, { signal })

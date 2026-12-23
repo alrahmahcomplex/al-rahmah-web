@@ -548,6 +548,8 @@ export function StandardTable<Row>({
   const head = useRef<HTMLTableSectionElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Active>(null)
+  // The column whose filter is open.
+  const [filtering, setFiltering] = useState<string | null>(null)
   // On a phone nothing stays on the left (CSS): the name and the tick boxes scroll with the row.
   const phone = useNarrowScreen()
   // The tick boxes hide in edit mode.
@@ -691,6 +693,7 @@ export function StandardTable<Row>({
             // What is being typed is kept, as with any click away.
             if (document.activeElement instanceof HTMLElement && wrap.current?.contains(document.activeElement)) document.activeElement.blur()
             setActive(null)
+            setFiltering(null)
           },
         }
       : null
@@ -781,6 +784,8 @@ export function StandardTable<Row>({
                           sortWords={column.sortWords ?? SORT_WORDS}
                           filterOn={filterOn(filters[column.key])}
                           filterWide={column.type === "date"}
+                          open={filtering === column.key}
+                          onOpenChange={(open) => setFiltering(open ? column.key : null)}
                           lock={editing && !column.editable ? (column.lockWhy ?? "") : undefined}
                           filter={(close) => (
                             <ColumnFilter

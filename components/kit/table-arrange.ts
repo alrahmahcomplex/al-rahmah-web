@@ -282,13 +282,20 @@ export function arrangeTable(wrap: HTMLElement, handlers: () => ArrangeHandlers)
       return
     }
     const list = headings()
-    const box = th.getBoundingClientRect()
+    const wide = list.map((each) => each.getBoundingClientRect().width)
     move.up = true
     move.keys = list.map((each) => each.dataset.col ?? "")
     move.from = move.to = list.indexOf(th)
-    move.lanes = list.map((each) => {
-      const { left, right, width } = each.getBoundingClientRect()
-      return { left, right, width }
+    const before = wide.slice(0, move.from).reduce((sum, width) => sum + width, 0)
+    // The frozen column lifted while others are scrolled under it: they come back out first, so it starts from its own place.
+    if (th.dataset.frozen !== undefined && scroller.scrollLeft > before) scroller.scrollLeft = before
+    const box = th.getBoundingClientRect()
+    // Each column's own place in the row; the frozen one may stand elsewhere on screen.
+    let edge = table.getBoundingClientRect().left
+    move.lanes = wide.map((width) => {
+      const left = edge
+      edge += width
+      return { left, right: edge, width }
     })
     move.cells = move.keys.map(cellsOf)
     move.left = box.left

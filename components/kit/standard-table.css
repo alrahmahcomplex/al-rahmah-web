@@ -35,6 +35,8 @@
 .kit-st-none { color: var(--kit-quiet, var(--gf-quiet)); }
 /* One line a row: a column narrower than its value cuts it off. */
 .kit-st-cv { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The row's name too: its parts sit in the line, so a long one ends in the ellipsis. */
+.kit-st-cv :is(.kit-namecell, .kit-namecell-top, .kit-namecell-name) { display: inline; }
 .kit-st-tbl .kit-th-name { min-width: 0; overflow: hidden; }
 .kit-st-tbl .kit-th-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .kit-st-tbl :is(.kit-th-sort, .kit-th-lock, .kit-th-dot) { flex: none; }
@@ -135,6 +137,8 @@ body.kit-st-moving .kit-st-wrap .kit-st-tbl :is([data-col], [data-cell]) { z-ind
 body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen] { z-index: 3; }
 .kit-st-wrap .kit-st-tbl :is(thead, tbody) :is(td, th)[data-lane] { background: var(--gf-chrome); }
 body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-lane] { z-index: 0; }
+/* The frozen column's lane scrolls with the others while it is the one being moved. */
+body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position: relative; left: auto; }
 .kit-st-tbl [data-lane] > * { visibility: hidden; }
 
 /* ---------- the pencil: pressed, it fills indigo; never on a phone ---------- */

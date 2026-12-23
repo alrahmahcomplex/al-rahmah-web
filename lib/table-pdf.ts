@@ -35,7 +35,8 @@ type Face = keyof typeof FONTS
 /** The files the PDF needs beside the code, for the route's own function (next.config.ts). */
 export const PDF_FILES = [...Object.values(FONTS), "public/brand/logo-round.png"]
 
-const fromRoot = (path: string) => readFile(join(process.cwd(), path))
+// next.config.ts names these files for the deployment, so the build need not trace them (and with them, the whole project) from here.
+const fromRoot = (path: string) => readFile(join(/* turbopackIgnore: true */ process.cwd(), path))
 
 /** Letters outside the fonts' Latin set lose their marks rather than turn into empty boxes. */
 const plain = (text: string) => text.replace(/[\u0100-\u024f\u1e00-\u1eff]/g, (letter) => letter.normalize("NFD").replace(/\p{M}/gu, ""))

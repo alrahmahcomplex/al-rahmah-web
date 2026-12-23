@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}))
 import { recordTableExport, type TableExportRecord } from "@/lib/services/table-export"
 
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
-import { SEEDED_AGENT } from "../support/fixtures"
+import { DEACTIVATED, RETIRED_ROLE, SEEDED_AGENT } from "../support/fixtures"
 
 // record_table_export (#811): who took a standard table out, which columns,
 // how many rows and as what. Its rows are read by the page, under the
@@ -40,10 +40,12 @@ describe("recording a table's export", () => {
     expect(audited).toEqual([{ scope: "staff_admin", output: "print" }])
   })
 
-  test("staff who can't see students, an agent and someone signed out are refused, and nothing is recorded", async () => {
-    const staff = await createThrowawayStaff([])
-    expect(await recordTableExport(await signedIn(staff), RECORD)).toEqual({ ok: false, error: "forbidden" })
-    expect(await logsOf(staff.id)).toEqual([])
+  // Every role in use sees students, so the staff refused are those switched off.
+  test("staff switched off or on a retired role, an agent and someone signed out are refused, and nothing is recorded", async () => {
+    for (const staff of [DEACTIVATED, RETIRED_ROLE]) {
+      expect(await recordTableExport(await signedIn(staff), RECORD)).toEqual({ ok: false, error: "forbidden" })
+      expect(await logsOf(staff.id)).toEqual([])
+    }
     expect(await recordTableExport(await signedIn(SEEDED_AGENT), RECORD)).toEqual({ ok: false, error: "forbidden" })
     expect(await recordTableExport(anonClient(), RECORD)).toEqual({ ok: false, error: "forbidden" })
   })

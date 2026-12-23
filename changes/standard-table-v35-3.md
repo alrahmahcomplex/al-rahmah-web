@@ -9,3 +9,4 @@ bump: minor
 ### IMPROVED
 
 - Toasts, the short messages at the bottom, sit in the middle of the page area on every page, whether the sidebar is open or folded, and a long one may take more of the width before it wraps.
+- Interviews, Import: the template has an S/N column, for a student who took a retake.

@@ -28,7 +28,7 @@ export const IMPORT_ACCEPT = ".xlsx,.csv,application/vnd.openxmlformats-officedo
 export type ImportRows = readonly ImportRecord<ColumnKey>[]
 
 // They say which student a row is; a name is changed in its own sheet.
-const NAMES_THE_ROW: readonly ColumnKey[] = ["admission", "student"]
+const NAMES_THE_ROW: readonly ColumnKey[] = ["admission", "sn", "student"]
 // They find the interview, so they are never listed as columns left out.
 const FOUND_BY: readonly ColumnKey[] = ["admission", "sn"]
 // The Result first: Interviewed and Score come with it.

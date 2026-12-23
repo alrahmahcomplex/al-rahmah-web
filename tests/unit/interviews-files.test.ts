@@ -10,7 +10,7 @@ vi.mock("@/lib/services/result-release", () => ({ listYearReleaseStatus: async (
 import nextConfig from "@/next.config"
 import { boardQuery, INTERVIEW_COLUMNS, parseBoard, type BoardRow, type ColumnKey } from "@/app/staff/interviews/board"
 import { readAsk, takeOut } from "@/app/staff/interviews/export/take-out"
-import { IMPORT_COLUMNS, planImport, readDay, type ImportRows } from "@/app/staff/interviews/import-plan"
+import { IMPORT_COLUMNS, planImport, readDay, templateSheet, type ImportRows } from "@/app/staff/interviews/import-plan"
 import { interviewsPaper, interviewsSheet, paperSchool } from "@/app/staff/interviews/table-out"
 import type { RowDrafts } from "@/components/kit"
 import { readImportFile } from "@/lib/import"
@@ -194,6 +194,10 @@ describe("what an imported file changes", () => {
       { row: 6, why: "Pick a Result first. The date and score come with it." },
       { row: 7, why: "Class can’t be “STD 3”." },
     ])
+  })
+
+  it("gives a template that says which interview, then what the person can edit", () => {
+    expect(templateSheet((key) => key === "score")).toMatchObject({ columns: ["Admission Number", "S/N", "Student", "Score"], rows: [] })
   })
 
   it("never changes a column the person can't edit, and names it", () => {

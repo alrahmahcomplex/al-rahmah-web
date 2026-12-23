@@ -15,10 +15,10 @@ const TAB_NAMES: Record<ChartTab["kind"], string> = { classes: "Classes", months
  * (24tWDhYZ28Qs6CsJowG1h9) draws it: the sliding-track tabs across the top,
  * Sources first, one chart each in one indigo hue, and along the bottom the
  * Seats key (on Seats) and the admission-year list (#518), which picks the
- * year every tab but Seats counts; Seats is always the coming opening. The
- * card fills its place in Home's grid, so the chart takes the room left
- * over. A mark whose number the chart does not print shows it in a tooltip
- * on hover and on keyboard focus: the number in bold, what it is underneath.
+ * year every tab counts, Seats included (#605). The card fills its place in
+ * Home's grid, so the chart takes the room left over. A mark whose number
+ * the chart does not print shows it in a tooltip on hover and on keyboard
+ * focus: the number in bold, what it is underneath.
  */
 export function ChartCard({
   tabs,
@@ -35,7 +35,8 @@ export function ChartCard({
   empty: boolean
 }) {
   const [picked, setPicked] = useState<ChartTab["kind"] | undefined>(tabs[0]?.kind)
-  // The tab shown, as the tabs show it: the first when the one picked has gone.
+  // The tab shown, in the track and for the key below it: the first when the
+  // year picked has no such tab.
   const active = (tabs.find((tab) => tab.kind === picked) ?? tabs[0])?.kind
   return (
     <Card flat stack className="hm-chart kit-ch-box" aria-label="Charts">
@@ -44,6 +45,7 @@ export function ChartCard({
           label="Charts"
           fill
           compact
+          value={active}
           onChange={setPicked}
           tabs={tabs.map((tab) => ({ value: tab.kind, label: TAB_NAMES[tab.kind], panel: <ChartPanel key={tab.kind} tab={tab} /> }))}
         />

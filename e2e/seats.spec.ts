@@ -133,3 +133,25 @@ test("the Manager changes a Mixed stream to Boys and opens a girls' stream for t
   await expect(streams.nth(1)).toContainText("Girls")
   await expect(streams.nth(1)).toContainText("1 girl")
 })
+
+// Home's Seats chart follows the admission year in the address (#605).
+test("Home's Seats chart shows the year picked, and a class opens in that year", async ({ page }) => {
+  const fixture = await streamYear()
+  years.push(fixture)
+  const { year, className } = fixture
+  await open(year, className, "A", "Mixed", 3)
+  // An applicant puts the year on Home's list, and his deposit takes one seat.
+  const boy = await pupil(year, className, "Boy")
+  await payDeposit(boy.id, yesterday)
+
+  await signIn(page, ACCOUNTANT)
+  await page.goto(`/staff?year=${year}`)
+  const charts = page.getByRole("region", { name: "Charts" })
+  await charts.getByRole("tab", { name: "Seats" }).click()
+  await expect(charts.getByRole("combobox", { name: "Admission year" })).toContainText(String(year))
+  // The one class with a stream that year, so no other year's class shows.
+  await expect(charts.getByRole("link")).toHaveCount(1)
+  await charts.getByRole("link", { name: new RegExp(`${className}.*2 empty`) }).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/seats/${year}/`))
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(className)
+})

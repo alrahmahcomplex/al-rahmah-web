@@ -11,7 +11,7 @@ import { STUDENT_GENDERS, type LeadClass, type StudentGender } from "@/lib/servi
 import { createClient } from "@/utils/supabase/server"
 
 import { revalidateLeads } from "../applicants/[id]/father-save"
-import { movesSeats } from "./rules"
+import { EDIT_PERMISSIONS, movesSeats } from "./rules"
 
 // The Interviews table's edit mode (#799, spec #794): saving the changed
 // cells, what the Save check reads first, and the name sheet's details.
@@ -30,7 +30,6 @@ const MOST_ROWS = 2000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const FIELDS: readonly LeadCellField[] = ["class_name", "day_or_boarding", "gender", "interviewed_on", "result", "score", "interview_fee"]
-const EDIT_PERMISSIONS = ["leads.edit", "interviews.record", "interview_payments.record"] as const
 
 const isId = (value: unknown): value is string => typeof value === "string" && UUID.test(value)
 

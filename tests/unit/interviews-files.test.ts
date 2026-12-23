@@ -1,15 +1,21 @@
 import { describe, expect, it, vi } from "vitest"
 
+const recorded = vi.hoisted(() => vi.fn())
 vi.mock("server-only", () => ({}))
+vi.mock("@/utils/supabase/server", () => ({ createClient: async () => ({}) }))
+vi.mock("@/lib/services/table-export", () => ({ recordTableExport: recorded }))
+vi.mock("@/lib/services/interview-list", () => ({ listYearInterviews: async () => ({ ok: true, data: [] }) }))
+vi.mock("@/lib/services/result-release", () => ({ listYearReleaseStatus: async () => ({ ok: true, data: new Map() }) }))
 
 import nextConfig from "@/next.config"
 import { boardQuery, INTERVIEW_COLUMNS, parseBoard, type BoardRow, type ColumnKey } from "@/app/staff/interviews/board"
-import { readAsk } from "@/app/staff/interviews/export/take-out"
+import { readAsk, takeOut } from "@/app/staff/interviews/export/take-out"
 import { IMPORT_COLUMNS, planImport, readDay, type ImportRows } from "@/app/staff/interviews/import-plan"
-import { interviewsPaper, interviewsSheet } from "@/app/staff/interviews/table-out"
+import { interviewsPaper, interviewsSheet, paperSchool } from "@/app/staff/interviews/table-out"
 import type { RowDrafts } from "@/components/kit"
 import { readImportFile } from "@/lib/import"
 import type { School } from "@/lib/services/no-access"
+import type { StaffMember } from "@/lib/services/staff-auth"
 import { PDF_FILES, tablePdf } from "@/lib/table-pdf"
 import { sheetCsv } from "@/lib/table-sheet"
 
@@ -74,6 +80,30 @@ describe("what an export or print takes", () => {
     expect(Buffer.from((await tablePdf(paper)).slice(0, 5)).toString()).toBe("%PDF-")
     const traced = nextConfig.outputFileTracingIncludes?.["/staff/interviews/export"]
     expect(traced).toEqual(expect.arrayContaining(PDF_FILES.map((file) => `./${file}`)))
+  })
+})
+
+describe("the school a page is headed with", () => {
+  const primary = "Al-Rahmah Pre & Primary School"
+  const both = "Al-Rahmah Schools"
+  it("is the person's own, and for someone who sees both, the one every class picked belongs to", () => {
+    for (const query of ["", "class=FORM+1", "class=STD+1,FORM+1", "class=none"]) expect(paperSchool("current_view", list(query), ["primary"])).toBe(primary)
+    expect(paperSchool("current_view", list("class=STD+1,STD+2"), ["primary", "secondary"])).toBe(primary)
+    expect(paperSchool("current_view", list("class=FORM+1"), ["primary", "secondary"])).toBe("Al-Rahmah Secondary School")
+    for (const query of ["", "class=none", "class=STD+1,FORM+1"]) expect(paperSchool("current_view", list(query), ["primary", "secondary"])).toBe(both)
+    // The other choices take every class, whatever the filter says.
+    expect(paperSchool("full", list("class=FORM+1"), ["primary", "secondary"])).toBe(both)
+  })
+})
+
+describe("the record before the rows", () => {
+  it("gives no rows when the export could not be recorded", async () => {
+    const staff = { permissions: ["leads.view", "school.primary"] } as unknown as StaffMember
+    const out = { scope: "full" as const, year: 2027, state: list(""), columns: all }
+    recorded.mockResolvedValueOnce({ ok: false, error: "unavailable" })
+    expect(await takeOut(staff, out, "csv")).toEqual({ ok: false, error: "unavailable" })
+    recorded.mockResolvedValueOnce({ ok: true, data: null })
+    expect(await takeOut(staff, out, "csv")).toEqual({ ok: true, data: { rows: [], count: 0 } })
   })
 })
 

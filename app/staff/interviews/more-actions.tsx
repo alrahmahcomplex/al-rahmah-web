@@ -136,7 +136,10 @@ export function MoreActions({
     const answer = await orLost(() => readInterviewsFile(form), { ok: false as const, message: READ_LOST })
     if (turn !== reading.current) return
     if (answer.ok) setPicked({ name: file.name, rows: answer.rows })
-    else setProblem(answer.message)
+    else {
+      setPicked(null)
+      setProblem(answer.message)
+    }
   }
 
   return (

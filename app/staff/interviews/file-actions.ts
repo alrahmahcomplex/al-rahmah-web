@@ -10,6 +10,7 @@ import { createClient } from "@/utils/supabase/server"
 import { opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { readAsk, REFUSED, takeOut, type TakeOutAsk } from "./export/take-out"
 import { IMPORT_COLUMNS, IMPORT_LIMITS, type ImportRows } from "./import-plan"
+import { EDIT_PERMISSIONS } from "./rules"
 import { interviewsPaper } from "./table-out"
 
 // Print and Import on the Interviews table (#811). Print reads the rows again
@@ -33,13 +34,15 @@ export async function printInterviews(ask: TakeOutAsk): Promise<{ ok: true; tabl
 
 export async function readInterviewsFile(form: FormData): Promise<{ ok: true; rows: ImportRows } | { ok: false; message: string }> {
   const refused = (error: ImportFileError) => ({ ok: false as const, message: importFileMessage(error).en })
-  const file = form.get("file")
+  const file = form instanceof FormData ? form.get("file") : null
   if (!(file instanceof File)) return refused({ kind: "empty" })
   // Read no more than the limit allows.
   if (file.size > IMPORT_LIMITS.maxBytes) return refused({ kind: "too-large", maxBytes: IMPORT_LIMITS.maxBytes })
   const staff = await getStaffUser(await createClient())
   if (!staff.ok) return { ok: false, message: SIGNED_OUT }
-  if (!opensStudentPage(staff.data)) return { ok: false, message: REFUSED.forbidden.text }
+  // Import is for staff who can change something in the table.
+  const edits = EDIT_PERMISSIONS.some((permission) => staff.data.permissions.includes(permission))
+  if (!opensStudentPage(staff.data) || !edits) return { ok: false, message: REFUSED.forbidden.text }
   const read = await readWorkbookFile(new Uint8Array(await file.arrayBuffer()), IMPORT_COLUMNS, IMPORT_LIMITS)
   return read.ok ? { ok: true, rows: read.data.rows } : refused(read.error)
 }

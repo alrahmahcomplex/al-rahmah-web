@@ -1,6 +1,6 @@
 import { schoolOfClass } from "@/lib/school-of-class"
 import { formatDate } from "@/lib/school-calendar"
-import type { LeadClass } from "@/lib/services/leads"
+import { LEAD_CLASSES } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
 import { filterOn } from "@/lib/table-board"
 import type { FileCell, PrintedTable, TableScope, TableSheet } from "@/lib/table-file"
@@ -59,11 +59,12 @@ export function interviewsSheet({ scope, year, state, columns }: TableOut, rows:
   }
 }
 
-/** The school a page is headed with: one school's own name when every class on it is that school's. */
+/** The school a page is headed with: the one school the person sees, or for someone who sees both, the one every class picked in the filter belongs to. */
 export function paperSchool(scope: TableScope, state: ListState, sees: readonly School[]): string {
   const filter = state.filters.class
-  const picked = scope === "current_view" && filterOn(filter) && filter && "options" in filter ? filter.options.map((name) => schoolOfClass(name as LeadClass)) : sees
-  const schools = new Set(picked)
+  const options = scope === "current_view" && filterOn(filter) && filter && "options" in filter ? filter.options : []
+  const picked = LEAD_CLASSES.filter((name) => options.includes(name)).map(schoolOfClass)
+  const schools = new Set(new Set(sees).size > 1 && picked.length > 0 ? picked : sees)
   if (schools.size !== 1) return "Al-Rahmah Schools"
   return schools.has("secondary") ? "Al-Rahmah Secondary School" : "Al-Rahmah Pre & Primary School"
 }

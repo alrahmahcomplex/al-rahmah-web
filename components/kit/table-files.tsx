@@ -270,6 +270,7 @@ export function ImportSheet({
             hint="Excel workbook or CSV"
             inputLabel="Excel workbook or CSV"
             picked={!file || problem ? undefined : file.rows === null ? "Reading…" : counted(file.rows, "row", "rows")}
+            refused={!!problem}
             onFileChange={onFile}
           />
           <TextLink className="kit-imp-tpl" onClick={onTemplate}>

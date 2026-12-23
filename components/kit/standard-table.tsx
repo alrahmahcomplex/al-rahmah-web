@@ -4,34 +4,58 @@ import { Popover as BasePopover } from "@base-ui/react/popover"
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 
 import { listedValues, pickFrom } from "@/lib/list-board"
-import { chipsTwoAcross, filterOn, textOf, type BoardColumn, type CellValue, type Range, type TableFilter, type TableFilters, type TableSort } from "@/lib/table-board"
+import {
+  chipsTwoAcross,
+  COLUMN_WIDTH_BOUNDS,
+  filterOn,
+  ROW_HEIGHT,
+  takesOneValue,
+  textOf,
+  type BoardColumn,
+  type CellValue,
+  type Range,
+  type TableFilter,
+  type TableFilters,
+  type TableSort,
+} from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
 import { RoundButton } from "./button"
 import { MonthGrid } from "./calendar"
+import { todayIso } from "./dates"
 import "./kit.css"
-import { ChipPanel, ColumnHeader, FilterChoices } from "./list-tools"
+import { ChipPanel, ChoicesPanel, ColumnHeader, FilterChoices } from "./list-tools"
 import "./list-tools.css"
 import { ScrollBar } from "./scroll-bar"
 import { pickColumn, type TablePick } from "./table"
 import "./standard-table.css"
-import { useRowDrafts, type DraftChange, type DraftStore, type RowDrafts } from "./table-drafts"
+import { arrangeTable, type ArrangeHandlers } from "./table-arrange"
+import { useDrafts, useRowDrafts, type DraftChange, type DraftStore, type RowDrafts } from "./table-drafts"
 import { DateRangePanel, NumberRangePanel } from "./table-filters"
+import { useFitWidths, wordsWidth } from "./table-fit"
+import { showReasons } from "./table-reason"
 import { toast } from "./toast"
-import { ValuePanel } from "./value-list"
+import { ColumnValuePanel } from "./value-list"
 
 // The standard table (spec #794, prototype v10): every list page's table. Each
 // column has a type (lib/table-board.ts) that picks its filter, its sort and
 // its editor. The card fills what its parent leaves: the column names stay at
 // the top, only the rows scroll, and the kit's ScrollBar runs down the card's
 // right edge and, turned sideways, under its bottom edge. The row's name stays
-// on the left, with a faint line once columns slide under it.
+// on the left, with a faint line once columns slide under it; on a phone
+// nothing stays, so the other columns keep their room.
+//
+// A cell is one line: a value too long for its column is cut off. Every
+// column starts at its fit width, its longest value of the whole list
+// (table-fit.tsx), and every row is 42px tall. In edit mode the person sets a
+// column's width, its place and the rows' height by hand (table-arrange.ts).
 //
 // In edit mode (laptops only) a cell is changed in place: text and numbers in
 // the cell, classes and choices as chips, days on the calendar, each under the
 // cell. Enter, Tab or a pick finishes and stays on the cell; Escape puts it
 // back; the arrow keys move between the cells that can be changed. A changed
-// cell is lavender, a wrong one red with why under it. The changes wait in a
+// cell is lavender, a wrong one red, saying why on hover and while the
+// keyboard is on it (table-reason.ts). The changes wait in a
 // draft store (table-drafts.ts) until the page's Save bar saves them. The page
 // says what may be edited (`editable`, `blockedWhy`, `check`, `afterEdit`);
 // the table holds no permission or business rule of its own.
@@ -44,8 +68,10 @@ export type SortWords = { lowest: string; highest: string; usual: string }
 export type StandardColumn<Row> = BoardColumn<Row> & {
   /** The column's name, on its heading and in Change view. */
   label: string
-  /** The width in px; a heading that needs more (its name, its sort arrows, in edit mode its lock) widens it. */
+  /** About how wide its longest value is, in px: the first paint's width, before the browser has measured the values. */
   width: number
+  /** The words a cell shows, when `cell` writes the value another way (a date, a %): the fit width goes by them. */
+  words?: (row: Row, value: CellValue) => string
   /** What a cell shows; the value as text, or `noneLabel` in Slate Quiet, when left out. */
   cell?: (row: Row, value: CellValue) => ReactNode
   /** What a cell with no value says, such as "Not yet". */
@@ -65,8 +91,6 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
   /** Class and choice: a chip for no value, such as "No result yet", first; `noneLast` puts it last ("Not given"). */
   noneOption?: string
   noneLast?: boolean
-  /** A faint line after the filter's name, such as "You can select more than one." or "In %.". */
-  filterHint?: string
   /** Number: the faint words in the From and To boxes. */
   placeholders?: readonly [string, string]
   /** Date: the first and last days the filter offers. */
@@ -89,7 +113,7 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
 
 export type TableEditing<Row> = {
   store: DraftStore
-  /** What is wrong with a cell of a changed row now, said in red under it; null when nothing is. */
+  /** What is wrong with a cell of a changed row now, said beside it on hover; null when nothing is. */
   check?: (row: Row, key: string, get: CellGetter) => string | null
   /** The other changes one brings, such as today's date with a first result. */
   afterEdit?: (row: Row, key: string, to: CellValue, get: CellGetter) => DraftChange[]
@@ -103,13 +127,18 @@ export type TableEditing<Row> = {
   columns?: readonly StandardColumn<Row>[]
 }
 
+/** The person's own widths and row height, and what a drag in edit mode changes. Without it nothing can be dragged. */
+export type TableArranging = Omit<ArrangeHandlers, "onStart"> & {
+  /** The widths set by dragging, by column; the others stand at their fit width. */
+  widths: Readonly<Record<string, number>>
+  rowHeight: number
+}
+
 export type TableWords = {
   /** How a day is written in a filter, such as "25 Sep". */
   formatDay: (day: string) => string
   anyDate: string
   showEvery: (label: string) => string
-  listHeading: (label: string) => string
-  chipHint: string
   classHint: string
   cantEdit: string
   locked: (why: string) => string
@@ -120,8 +149,6 @@ export const TABLE_WORDS: TableWords = {
   formatDay: (day) => day,
   anyDate: "Any date",
   showEvery: (label) => `Show every ${label.toLowerCase()}`,
-  listHeading: (label) => label,
-  chipHint: "You can select more than one.",
   classHint: "You can select multiple classes.",
   cantEdit: "You can’t edit this column",
   locked: (why) => `Can’t be edited: ${why}`,
@@ -139,19 +166,10 @@ const SORT_WORDS: SortWords = {
 // A heading's room around its name (from v10): the cell's padding, the name button's, the dot while
 // filtered, the sort button, and the lock in edit mode.
 const CELL_PAD = 28
+const CELL_PAD_PHONE = 20
 const LOCK_ROOM = 17
 const DOT_ROOM = 11
 const SORT_ROOM = 2 + 20 + 6
-
-let measureContext: CanvasRenderingContext2D | null | undefined
-
-function headingTextWidth(text: string): number | null {
-  if (typeof document === "undefined") return null
-  if (measureContext === undefined) measureContext = document.createElement("canvas").getContext("2d")
-  if (!measureContext) return null
-  measureContext.font = `600 12px ${getComputedStyle(document.body).fontFamily}`
-  return Math.ceil(measureContext.measureText(text).width)
-}
 
 /** Each heading's own width, measured once the fonts are in; null on the server and the first paint. */
 function useHeadingWidths(labels: readonly string[]): Record<string, number> | null {
@@ -163,8 +181,7 @@ function useHeadingWidths(labels: readonly string[]): Record<string, number> | n
       if (!live) return
       const next: Record<string, number> = {}
       for (const label of key.split("\u0000")) {
-        const width = headingTextWidth(label)
-        if (width !== null) next[label] = width
+        next[label] = Math.ceil(wordsWidth(label, "600 12px"))
       }
       setWidths(next)
     }
@@ -177,10 +194,10 @@ function useHeadingWidths(labels: readonly string[]): Record<string, number> | n
   return widths
 }
 
-/** A column's width: never narrower than its heading needs. Only edit mode's lock widens a column as the pencil is pressed. */
-export function columnWidth(width: number, textWidth: number | undefined, { locked, filtered }: { locked: boolean; filtered: boolean }): number {
+/** A column's fit width: never narrower than its heading needs. Only edit mode's lock widens a column as the pencil is pressed. */
+export function columnWidth(width: number, textWidth: number | undefined, { locked, filtered, phone = false }: { locked: boolean; filtered: boolean; phone?: boolean }): number {
   if (textWidth === undefined) return width
-  return Math.max(width, CELL_PAD + (locked ? LOCK_ROOM : -6) + 12 + textWidth + (filtered ? DOT_ROOM : 0) + SORT_ROOM)
+  return Math.max(COLUMN_WIDTH_BOUNDS.min, width, (phone ? CELL_PAD_PHONE : CELL_PAD) + (locked ? LOCK_ROOM : -6) + 12 + textWidth + (filtered ? DOT_ROOM : 0) + SORT_ROOM)
 }
 
 // ---------- cells ----------
@@ -205,6 +222,9 @@ function parseTyped<Row>(column: StandardColumn<Row>, text: string): CellValue {
   return trimmed.toUpperCase().replace(/\s+/g, " ")
 }
 
+/** A cell's value as the column draws it. */
+const drawCell = <Row,>(column: StandardColumn<Row>, row: Row, value: CellValue): ReactNode => (column.cell ? column.cell(row, value) : defaultCell(column, value))
+
 function defaultCell<Row>(column: StandardColumn<Row>, value: CellValue): ReactNode {
   if (value === null || value === "") return <span className="kit-st-none">{column.noneLabel ?? "–"}</span>
   return column.optionLabel && typeof value === "string" ? column.optionLabel(value) : textOf(value)
@@ -217,6 +237,8 @@ type RowProps<Row> = {
   id: string
   columns: readonly StandardColumn<Row>[]
   editing: boolean
+  /** The rows' height can be dragged: each cell has the line under it. */
+  sizing: boolean
   store: DraftStore | null
   /** The column whose editor is open in this row, or null. */
   active: string | null
@@ -255,6 +277,7 @@ function StandardRowInner<Row>({
   id,
   columns,
   editing,
+  sizing,
   store,
   active,
   entry,
@@ -307,6 +330,7 @@ function StandardRowInner<Row>({
             data-ed={canEdit ? "" : undefined}
             data-draft={draft && editing ? "" : undefined}
             data-wrong={wrong ? "" : undefined}
+            data-why={wrong ?? undefined}
             data-act={active === column.key ? "" : undefined}
             tabIndex={canEdit ? (entry === column.key ? 0 : -1) : undefined}
             onClick={canEdit && active !== column.key ? () => actions.current.press(row, column, get) : undefined}
@@ -324,13 +348,14 @@ function StandardRowInner<Row>({
             {active === column.key && isTyped(column) ? (
               <TypedEditor row={row} column={column} value={value} get={get} actions={actions} label={TABLE_WORDS.of(column.label, rowLabel(row))} id={id} />
             ) : (
-              <span className="kit-st-cv">{column.cell ? column.cell(row, value) : defaultCell(column, value)}</span>
+              <span className="kit-st-cv">{drawCell(column, row, value)}</span>
             )}
-            {wrong && <small className="kit-st-why">{wrong}</small>}
+            {wrong && <small className="sr-only">{wrong}</small>}
             {draft && editing && !wrong && <span className="sr-only">, changed</span>}
             {active === column.key && !isTyped(column) && (
               <PopEditor row={row} column={column} value={value} get={get} actions={actions} label={TABLE_WORDS.of(column.label, rowLabel(row))} id={id} />
             )}
+            {sizing && <i className="kit-st-rowline" data-row-line="" aria-hidden="true" />}
           </Cell>
         )
       })}
@@ -410,8 +435,8 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
         >
           <BasePopover.Portal>
             <BasePopover.Positioner anchor={cell} side="bottom" align="start" sideOffset={6} collisionPadding={16} className="kit-pop-pos">
-              <BasePopover.Popup aria-label={label} className={cn("kit-pop kit-st-edpop", kind === "calendar" && "kit-st-edcal")} finalFocus={false}>
-                <p className="kit-fgroup-h kit-st-edh" aria-hidden="true">
+              <BasePopover.Popup aria-label={label} className={cn("kit-pop kit-st-edpop", column.type === "class" && "kit-st-edwide")} data-pop={kind === "calendar" ? "calendar" : "framed"} finalFocus={false}>
+                <p className="kit-fgroup-h" aria-hidden="true">
                   {column.label}
                 </p>
                 {kind === "calendar" ? (
@@ -448,6 +473,8 @@ export type StandardTableProps<Row> = {
   columns: readonly StandardColumn<Row>[]
   /** The rows of this page, filtered, sorted and cut to the page. */
   rows: readonly Row[]
+  /** Every row the list holds, whatever the filters say and the page shows: the columns fit their longest value. This page's rows when left out. */
+  allRows?: readonly Row[]
   rowKey: (row: Row) => string
   filters: TableFilters
   onFilter: (key: string, filter: TableFilter | null) => void
@@ -457,6 +484,10 @@ export type StandardTableProps<Row> = {
   listValues: (key: string) => string[]
   /** A text column's values in every row, whatever the filters say: the pick is made over them, so a value the list leaves out keeps its tick. */
   columnValues: (key: string) => string[]
+  /** How many rows hold a choice column's option ("" for no value) among those the other filters leave, said beside it in the filter. */
+  optionCount?: (key: string, option: string) => number
+  /** Today, "YYYY-MM-DD", for a date filter's Today; this computer's when left out. */
+  today?: string
   /** Opens a row's sheet; not in edit mode. */
   onOpen?: (row: Row) => void
   /** A row's name, such as the student's. Pass functions that keep their identity (declared outside the page, or useCallback), and memoised columns, so a change redraws only its own row. */
@@ -472,6 +503,8 @@ export type StandardTableProps<Row> = {
   /** Edit mode is on: the page's pencil is pressed. */
   editing?: boolean
   edit?: TableEditing<Row>
+  /** The person's own view: the widths, the order and the rows' height they set by hand in edit mode (`useRememberedView`). */
+  arrange?: TableArranging
   words?: Partial<TableWords>
   /** The page on show. When it changes, the rows go back to the top, so every list that turns a page starts at its first row. */
   page?: number
@@ -487,6 +520,7 @@ export function StandardTable<Row>({
   label,
   columns,
   rows,
+  allRows = rows,
   rowKey,
   filters,
   onFilter,
@@ -494,6 +528,8 @@ export function StandardTable<Row>({
   onSort,
   listValues,
   columnValues,
+  optionCount,
+  today,
   onOpen,
   rowLabel,
   openKey,
@@ -502,6 +538,7 @@ export function StandardTable<Row>({
   foot,
   editing = false,
   edit,
+  arrange,
   words: wordsProp,
   page,
   className,
@@ -511,8 +548,11 @@ export function StandardTable<Row>({
   const head = useRef<HTMLTableSectionElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Active>(null)
-  // The tick boxes hide in edit mode. On a phone they scroll with the row and only the name stays (CSS), so the other columns keep their room.
-  const phone = usePhoneScreen()
+  // The column whose filter is open.
+  const [filtering, setFiltering] = useState<string | null>(null)
+  // On a phone nothing stays on the left (CSS): the name and the tick boxes scroll with the row.
+  const phone = useNarrowScreen()
+  // The tick boxes hide in edit mode.
   const showPick = !!pick && !editing
   const store = edit?.store ?? null
 
@@ -524,16 +564,23 @@ export function StandardTable<Row>({
   }
 
   const textWidths = useHeadingWidths(columns.map((column) => column.label))
-  const widths = columns.map((column) =>
-    columnWidth(column.width, textWidths?.[column.label], {
-      locked: editing && !column.editable,
-      filtered: filterOn(filters[column.key]),
-    }),
+  const drafts = useDrafts(store)
+  const { widths: fit, measure } = useFitWidths(columns, allRows, rowKey, drafts, drawCell)
+  const widths = columns.map(
+    (column) =>
+      // A width the person dragged wins, however narrow; its values are cut off.
+      arrange?.widths[column.key] ??
+      columnWidth(fit?.[column.key] ?? column.width, textWidths?.[column.label], {
+        locked: editing && !column.editable,
+        filtered: filterOn(filters[column.key]),
+        phone,
+      }),
   )
+  const arranging = editing && !!arrange
   const pickWidth = showPick ? 48 : 0
   const tableWidth = widths.reduce((sum, width) => sum + width, pickWidth)
-  const frozenAt = columns.findIndex((column) => column.frozen)
-  const pinAt = (frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0) + (phone ? pickWidth : 0)
+  const frozenAt = phone ? -1 : columns.findIndex((column) => column.frozen)
+  const pinAt = frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0
 
   const focusCell = useCallback((id: string, key: string) => {
     requestAnimationFrame(() => {
@@ -634,6 +681,32 @@ export function StandardTable<Row>({
     return () => body.removeEventListener("focusin", clear)
   }, [frozenAt])
 
+  // The widths, the order and the rows' height, dragged by hand.
+  const dragged = useRef<ArrangeHandlers | null>(null)
+  useLayoutEffect(() => {
+    dragged.current = arrange
+      ? {
+          onWidth: arrange.onWidth,
+          onMove: arrange.onMove,
+          onRowHeight: arrange.onRowHeight,
+          onStart: () => {
+            // What is being typed is kept, as with any click away.
+            if (document.activeElement instanceof HTMLElement && wrap.current?.contains(document.activeElement)) document.activeElement.blur()
+            setActive(null)
+            setFiltering(null)
+          },
+        }
+      : null
+  })
+  useEffect(() => {
+    if (arranging && wrap.current) return arrangeTable(wrap.current, () => dragged.current!)
+  }, [arranging])
+
+  // A red cell says why beside it.
+  useEffect(() => {
+    if (editing && scroll.current) return showReasons(scroll.current)
+  }, [editing])
+
   // The arrow keys move between the cells that can be changed.
   const arrows = (event: KeyboardEvent<HTMLTableSectionElement>) => {
     if (!editing || active || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return
@@ -665,10 +738,11 @@ export function StandardTable<Row>({
   const entryRow = entryKey && rows.length ? rowKey(rows[0]) : null
   // With no row or cell to focus, the scroll area takes the keyboard, so it can be scrolled.
   const scrollFocus = !onOpen && !entryKey
-  const style = { "--kit-st-frz": `${pickWidth}px` } as CSSProperties
+  const style = { "--kit-st-frz": `${pickWidth}px`, "--kit-st-row": `${arrange?.rowHeight ?? ROW_HEIGHT}px` } as CSSProperties
 
   return (
     <div className={cn("kit-st", className)}>
+      {measure}
       <div ref={wrap} className="kit-st-wrap">
         <div className="kit-card kit-st-card">
           <div
@@ -698,6 +772,7 @@ export function StandardTable<Row>({
                       <th
                         key={column.key}
                         scope="col"
+                        data-col={column.key}
                         data-align={column.align}
                         data-frozen={column.frozen ? "" : undefined}
                         aria-sort={sort?.key === column.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
@@ -709,6 +784,8 @@ export function StandardTable<Row>({
                           sortWords={column.sortWords ?? SORT_WORDS}
                           filterOn={filterOn(filters[column.key])}
                           filterWide={column.type === "date"}
+                          open={filtering === column.key}
+                          onOpenChange={(open) => setFiltering(open ? column.key : null)}
                           lock={editing && !column.editable ? (column.lockWhy ?? "") : undefined}
                           filter={(close) => (
                             <ColumnFilter
@@ -717,11 +794,14 @@ export function StandardTable<Row>({
                               onFilter={(next) => onFilter(column.key, next)}
                               values={listValues}
                               whole={columnValues}
+                              count={optionCount}
+                              today={today}
                               words={words}
                               close={close}
                             />
                           )}
                         />
+                        {arranging && <span className="kit-st-widthline" data-width-line="" aria-hidden="true" />}
                       </th>
                     ))}
                   </tr>
@@ -736,6 +816,7 @@ export function StandardTable<Row>({
                         id={id}
                         columns={columns}
                         editing={editing}
+                        sizing={arranging}
                         store={store}
                         active={active?.id === id ? active.key : null}
                         entry={entryRow === id ? entryKey : null}
@@ -784,6 +865,8 @@ function ColumnFilter<Row>({
   onFilter,
   values,
   whole,
+  count,
+  today,
   words,
   close,
 }: {
@@ -792,6 +875,8 @@ function ColumnFilter<Row>({
   onFilter: (filter: TableFilter | null) => void
   values: (key: string) => string[]
   whole: (key: string) => string[]
+  count: ((key: string, option: string) => number) | undefined
+  today: string | undefined
   words: TableWords
   close: () => void
 }) {
@@ -803,9 +888,8 @@ function ColumnFilter<Row>({
     const listed = listedValues(values(column.key), pick)
     const picked = pick === null ? null : pick.keep ? pick.values : listed.filter((value) => !pick.values.includes(value))
     return (
-      <ValuePanel
+      <ColumnValuePanel
         label={column.label}
-        heading={words.listHeading(column.label)}
         values={listed}
         value={picked}
         onChange={(next) => {
@@ -832,6 +916,7 @@ function ColumnFilter<Row>({
         max={column.dayBounds?.max}
         clearLabel={clearLabel}
         onDone={close}
+        column={{ today: today ?? todayIso() }}
       />
     )
   }
@@ -839,39 +924,55 @@ function ColumnFilter<Row>({
     return (
       <NumberRangePanel
         label={column.label}
-        hint={column.filterHint}
         value={range}
         onChange={(next) => onFilter(next ? { range: next } : null)}
         placeholders={column.placeholders}
         clearLabel={clearLabel}
         canReset={filterOn(filter) || (!!range && (range.from !== "" || range.to !== ""))}
         onDone={close}
+        column
       />
     )
   }
-  const optionChips = (column.options ?? []).map((option) => ({
-    value: option,
-    label: column.optionLabel?.(option) ?? option,
-  }))
+  const picked = filter && "options" in filter ? filter.options : []
+  const choices = (column.options ?? []).map((option) => ({ value: option, label: column.optionLabel?.(option) ?? option }))
+  if (column.type === "class") {
+    return (
+      <ChipPanel
+        label={column.label}
+        hint={words.classHint}
+        options={choices}
+        value={picked}
+        onChange={(next) => onFilter(next.length ? { options: next } : null)}
+        clearLabel={clearLabel}
+        onDone={close}
+        column
+      />
+    )
+  }
   const none = column.noneOption ? [{ value: "", label: column.noneOption }] : []
-  const options = column.noneLast ? [...optionChips, ...none] : [...none, ...optionChips]
+  const one = takesOneValue(column)
   return (
-    <ChipPanel
+    <ChoicesPanel
       label={column.label}
-      hint={column.filterHint ?? (column.type === "class" ? words.classHint : words.chipHint)}
-      options={options}
-      noAll
-      half={chipsTwoAcross(column.type, options.map((option) => option.label))}
-      value={filter && "options" in filter ? filter.options : []}
-      onChange={(next) => onFilter(next.length ? { options: next } : null)}
+      many
+      one={one}
+      options={(column.noneLast ? [...choices, ...none] : [...none, ...choices]).map((option) => ({ ...option, count: count?.(column.key, option.value) }))}
+      value={picked}
+      onChange={(next) => {
+        onFilter(next.length ? { options: next } : null)
+        // One value is the whole answer; All leaves the list open.
+        if (one && next.length) close()
+      }}
       clearLabel={clearLabel}
       onDone={close}
+      column
     />
   )
 }
 
 /**
- * The page's pencil (prototype v10): a 40px round button after Filter,
+ * The page's pencil (prototype v10): a 44px round button after Filter,
  * filling indigo while edit mode is on. Hidden on a phone, where the table
  * can't be edited; show it only when the person may change a column.
  */
@@ -889,15 +990,15 @@ export function EditTableButton({
   label?: string
   stopLabel?: string
 }) {
-  return <RoundButton icon="pen" size={40} label={on ? stopLabel : label} aria-pressed={on} className="kit-st-pen" disabled={disabled} onClick={() => onChange(!on)} />
+  return <RoundButton icon="pen" label={on ? stopLabel : label} aria-pressed={on} className="kit-st-pen" disabled={disabled} onClick={() => onChange(!on)} />
 }
 
-/** Whether the screen is a phone's (860px or less); false until the page is drawn, so a laptop's first paint stays as it is. */
-function usePhoneScreen(): boolean {
+/** Whether the screen is a phone's (under 640px); false until the page is drawn, so a laptop's first paint stays as it is. */
+function useNarrowScreen(): boolean {
   const [phone, setPhone] = useState(false)
   useEffect(() => {
     if (typeof matchMedia !== "function") return
-    const query = matchMedia("(max-width: 860px)")
+    const query = matchMedia("(max-width: 639px)")
     const update = () => setPhone(query.matches)
     update()
     query.addEventListener("change", update)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { boardQuery, INTERVIEW_COLUMNS, parseBoard, passes, searchTerms, sortRows, type BoardRow } from "@/app/staff/interviews/board"
-import { isDefaultView, parseView, shownColumns, writeView } from "@/lib/table-board"
+import { isDefaultView, parseView, shownColumns, takesOneValue, writeView } from "@/lib/table-board"
 
 // Interviews on the standard table (#798): every address the list wrote
 // before opens the same rows. The expected S/Ns were read from the list's
@@ -155,18 +155,23 @@ describe("Interviews addresses from before the standard table", () => {
 
 describe("Interviews view", () => {
   it("hides Registered, Admission Number, Status and Gender at first", () => {
-    const hidden = parseView(undefined, INTERVIEW_COLUMNS)
-    expect([...hidden].sort()).toEqual(["admission", "gender", "registered", "status"])
-    expect(isDefaultView(hidden, INTERVIEW_COLUMNS)).toBe(true)
+    const view = parseView(undefined, INTERVIEW_COLUMNS)
+    expect([...view.hidden].sort()).toEqual(["admission", "gender", "registered", "status"])
+    expect(isDefaultView(view, INTERVIEW_COLUMNS)).toBe(true)
   })
 
   it("never hides Student", () => {
-    expect(parseView("-student", INTERVIEW_COLUMNS).has("student")).toBe(false)
-    expect(writeView(new Set(["student", "registered", "admission", "status", "gender"]), INTERVIEW_COLUMNS)).toBeNull()
+    const view = parseView("-student", INTERVIEW_COLUMNS)
+    expect(view.hidden.has("student")).toBe(false)
+    expect(writeView({ ...view, hidden: new Set(["student", ...view.hidden]) }, INTERVIEW_COLUMNS)).toBeNull()
+  })
+
+  it("takes one value for Gender, Day or boarding, Interview fee and Result sent", () => {
+    expect(INTERVIEW_COLUMNS.filter(takesOneValue).map((column) => column.key)).toEqual(["gender", "boarding", "fee", "sent"])
   })
 
   it("shows a hidden column for the visit when the address filters or sorts on it", () => {
-    const hidden = parseView(undefined, INTERVIEW_COLUMNS)
+    const { hidden } = parseView(undefined, INTERVIEW_COLUMNS)
     const filtered = parseBoard(new URLSearchParams("date=2026-09-26"))
     expect(shownColumns(INTERVIEW_COLUMNS, hidden, filtered)).toContain("registered")
     const sorted = parseBoard(new URLSearchParams("sort=registered&dir=asc"))

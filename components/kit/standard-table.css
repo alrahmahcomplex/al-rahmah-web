@@ -1,4 +1,5 @@
-/* The standard table and its parts (standard-table.tsx, table-filters.tsx, table-save.tsx; spec #794, prototype v10).
+/* The standard table and its parts (standard-table.tsx, table-filters.tsx, table-save.tsx; spec #794, prototype v10; #811,
+   prototype v35). Its pop-ups' spacing is in pop-spacing.css.
    Colours come from app/tokens.css only. */
 
 /* ---------- the stage a table page fills: tools, Save bar, filter line, then the table, 14px apart ---------- */
@@ -13,27 +14,43 @@
 /* The scroller reaches the card's right edge, so the row lines run to it while columns wait to the right; at the end
    the room after the table shows. The browser's own bars are hidden: the kit's ScrollBars stand in. */
 .kit-st-scroll {
-  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin-right: -24px; scrollbar-width: none; outline: none;
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0 -24px 0 -8px; scrollbar-width: none; outline: none;
 }
 .kit-st-scroll::-webkit-scrollbar { display: none; }
 .kit-st-scroll:focus-visible { box-shadow: inset 0 0 0 3px var(--gf-focus-ring); border-radius: 12px; }
 .kit-st-inner { display: inline-block; vertical-align: top; min-width: 100%; padding-right: 16px; }
 .kit-st-tbl { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.kit-st-tbl :is(thead th, td, tbody th) { padding-inline: 14px; overflow-wrap: anywhere; }
-.kit-st-tbl thead th { position: sticky; top: 0; z-index: 3; background: var(--gf-paper); vertical-align: bottom; border-bottom: 1px solid var(--gf-mist); }
+.kit-st-tbl :is(thead th, td, tbody th) { padding-inline: 10px; }
+/* The whole head stays at the top, not each name, so the line between two names lies over both. */
+.kit-st-tbl thead { position: sticky; top: 0; z-index: 3; }
+.kit-st-tbl thead th { position: relative; background: var(--gf-paper); vertical-align: bottom; border-bottom: 1px solid var(--gf-mist); user-select: none; }
+/* Every row is the height the person set, 42px to start; the room in a cell is that height's. */
+.kit-st-tbl tbody tr[data-row] { height: var(--kit-st-row, 42px); }
+.kit-st-tbl tbody tr[data-row] > :is(td, th) { padding-block: 0; }
 .kit-st-tbl tbody tr:first-child > * { border-top: 0; }
 .kit-st-tbl thead th .kit-th { display: flex; width: 100%; justify-content: flex-start; }
 .kit-st-tbl thead th[data-align="end"] .kit-th { justify-content: flex-end; }
 .kit-st-tbl [data-align="end"] { text-align: right; }
 .kit-st-tbl .kit-pick { padding-inline: 14px 0; }
 .kit-st-none { color: var(--kit-quiet, var(--gf-quiet)); }
-.kit-st-cv { display: block; min-width: 0; }
+/* One line a row: a column narrower than its value cuts it off. */
+.kit-st-cv { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The row's name too: its parts sit in the line, so a long one ends in the ellipsis. */
+.kit-st-cv :is(.kit-namecell, .kit-namecell-top, .kit-namecell-name) { display: inline; }
+.kit-st-tbl .kit-th-name { min-width: 0; overflow: hidden; }
+.kit-st-tbl .kit-th-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kit-st-tbl :is(.kit-th-sort, .kit-th-lock, .kit-th-dot) { flex: none; }
+/* The longest values, drawn out of sight to size their columns by (table-fit.tsx). */
+.kit-st-fit { position: absolute; left: -20000px; top: 0; width: 10000px; visibility: hidden; pointer-events: none; }
+.kit-st-fit .kit-st-tbl { width: auto; table-layout: auto; }
+.kit-st-fit .kit-st-cv { display: inline-block; overflow: visible; }
 
-/* The row's name (and the tick box) stay on the left; once columns slide under it, a faint line like the row dividers. No shadow. */
+/* The row's name (and the tick box) stay on the left; once columns slide under it, a faint line like the row dividers. No shadow.
+   On a phone (under 640px) nothing stays: they scroll with the row, so the other columns keep their room. */
 .kit-st-tbl :is([data-frozen], [data-pick]) { position: sticky; z-index: 1; background: var(--gf-paper); transition: background var(--gf-t-med) var(--gf-ease-out); }
 .kit-st-tbl [data-pick] { left: 0; z-index: 2; }
 .kit-st-tbl [data-frozen] { left: var(--kit-st-frz, 0px); }
-.kit-st-tbl thead :is([data-frozen], [data-pick]) { z-index: 4; }
+.kit-st-tbl thead :is([data-frozen], [data-pick]) { position: sticky; z-index: 5; }
 /* :where keeps the line under the focus, editor and wrong rings below. */
 :where(.kit-st-wrap[data-pinned]) .kit-st-tbl [data-frozen] { box-shadow: inset -1px 0 0 var(--gf-mist); }
 .kit-st-tbl tbody .kit-tr-open:is(:hover, [data-open]) > :is([data-frozen], [data-pick]) { background: var(--gf-chrome); }
@@ -44,18 +61,17 @@
 /* The kit's ScrollBars: down the card's right edge beside the rows only, and turned sideways 14px under its bottom edge. */
 .kit-st-wrap > .kit-vbar { right: -10px; top: calc(var(--kit-st-head, 36px) + 18px); bottom: 18px; }
 .kit-st-wrap > .kit-hbar { left: 18px; right: 18px; bottom: -14px; }
-.kit-st-foot { margin-top: 20px; }
+.kit-st-foot { margin-top: 34px; }
+@media (max-width: 639px) {
+  .kit-st-tbl :is(thead, tbody) :is([data-frozen], [data-pick]) { position: relative; left: auto; }
+}
 @media (max-width: 860px) {
-  /* On a phone only the name stays; the tick boxes scroll away with the row, so the other columns keep their room. */
-  .kit-st-tbl tbody [data-pick] { position: static; }
-  .kit-st-tbl thead [data-pick] { left: auto; z-index: 3; }
-  .kit-st-tbl [data-frozen] { left: 0; }
   .kit-st-card { padding: 12px 18px 14px; }
   .kit-st-scroll { margin-right: -18px; }
   .kit-st-inner { padding-right: 10px; }
 }
 /* A touch screen has no ScrollBars, so the foot sits closer. */
-@media (max-width: 860px) and (pointer: coarse) { .kit-st-foot { margin-top: 4px; } }
+@media (max-width: 860px) and (pointer: coarse) { .kit-st-foot { margin-top: 18px; } }
 
 /* ---------- the heading's lock: first, in edit mode only ---------- */
 .kit-th-lock { display: inline-flex; flex: none; padding: 2px 2px 2px 0; cursor: help; color: var(--kit-quiet, var(--gf-quiet)); }
@@ -65,14 +81,12 @@
 /* ---------- cells in edit mode ---------- */
 .kit-st-tbl[data-editing] tbody tr, .kit-st-tbl[data-editing] tbody tr:hover { background: none; cursor: default; }
 .kit-st-tbl[data-editing] [data-ed] { cursor: pointer; }
-.kit-st-tbl[data-editing] [data-ed]:hover { box-shadow: inset 0 0 0 1px var(--gf-line-strong); }
+body:not(.kit-st-rowing) .kit-st-tbl[data-editing] [data-ed]:not([data-act]):hover { box-shadow: inset 0 0 0 1px var(--gf-line-strong); }
 .kit-st-tbl :is(td, th)[data-draft] { background: var(--gf-draft); }
 .kit-st-tbl :is(td, th)[data-wrong] { background: var(--gf-red-tint); box-shadow: inset 0 0 0 1px rgb(200 30 30 / 0.35); }
 .kit-st-tbl :is(td, th)[data-ed]:focus { outline: none; box-shadow: inset 0 0 0 2px var(--gf-indigo); }
 .kit-st-tbl :is(td, th)[data-act] { box-shadow: inset 0 0 0 2px var(--gf-indigo); background: var(--gf-paper); }
 .kit-st-tbl :is(td, th)[data-act][data-draft] { background: var(--gf-draft); }
-.kit-st-why { display: block; margin-top: 3px; color: var(--gf-red); font-size: 12px; font-weight: 500; line-height: 1.3; }
-.kit-tbl :is(td, tbody th) small.kit-st-why { color: var(--gf-red); font-size: 12px; font-weight: 500; }
 /* Typed in the cell: the cell's own words, no box. */
 .kit-st-in-text {
   display: block; width: 100%; height: 22px; margin: -1px 0; padding: 0; border: 0; outline: 0; background: transparent;
@@ -80,11 +94,52 @@
 }
 .kit-st-in-text[data-upper] { text-transform: uppercase; }
 [data-align="end"] > .kit-st-in-text { text-align: right; }
-/* Chips and the calendar under the cell. */
-.kit-pop.kit-st-edpop { width: min(260px, calc(100vw - 24px)); max-width: none; padding: 14px; }
-.kit-pop.kit-st-edpop:has(.kit-sgrid > :nth-child(5)) { width: min(312px, calc(100vw - 24px)); }
-.kit-pop.kit-st-edcal { width: min(312px, calc(100vw - 24px)); }
-.kit-st-edh { margin: 0 2px 12px; }
+/* Chips and the calendar under the cell: a class's chips three across, the rest two. */
+.kit-pop.kit-st-edpop[data-pop="framed"] { width: min(276px, calc(100vw - 24px)); }
+.kit-pop.kit-st-edpop.kit-st-edwide { width: min(328px, calc(100vw - 24px)); }
+
+/* ---------- why a cell is red, beside it on hover (table-reason.ts) ---------- */
+.kit-st-tip {
+  position: fixed; z-index: 75; max-width: 280px; padding: 7px 11px; border-radius: 10px; background: var(--gf-paper); color: var(--gf-red);
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; box-shadow: 0 0 0 1px rgb(198 40 40 / 0.18), 0 10px 24px -12px rgb(20 20 40 / 0.35);
+  pointer-events: none;
+}
+
+/* ---------- widths, order and row height by hand, in edit mode (table-arrange.ts) ---------- */
+.kit-st-tbl[data-editing] thead [data-col] { cursor: grab; -webkit-touch-callout: none; }
+/* The line between two column names: a 10px strip over both, the thin indigo line in its middle. */
+.kit-st-widthline { position: absolute; z-index: 4; top: 0; bottom: 0; right: -5px; width: 10px; cursor: col-resize; touch-action: none; }
+.kit-st-widthline::after {
+  content: ""; position: absolute; left: 4.5px; top: 6px; bottom: 8px; width: 1px; background: var(--gf-indigo); opacity: 0; transition: opacity 150ms var(--gf-ease-out);
+}
+.kit-st-widthline:is(:hover, [data-drag])::after { opacity: 1; }
+/* The strip along a row's bottom edge. The last row's stays inside the table, so it brings no scrollbar. */
+.kit-st-tbl[data-editing] tbody :is(td, th):not([data-frozen]) { position: relative; }
+.kit-st-rowline { position: absolute; z-index: 3; left: 0; right: 0; bottom: -4px; height: 8px; cursor: row-resize; touch-action: none; }
+.kit-st-tbl tbody tr:last-child .kit-st-rowline { bottom: 0; height: 5px; }
+/* The indigo line across the table while a width or a height is set. */
+.kit-st-line { position: fixed; z-index: 70; background: var(--gf-indigo); pointer-events: none; }
+body.kit-st-sizing, body.kit-st-sizing * { cursor: col-resize !important; user-select: none !important; }
+body.kit-st-rowing, body.kit-st-rowing * { cursor: row-resize !important; user-select: none !important; }
+body.kit-st-moving, body.kit-st-moving * { cursor: grabbing !important; user-select: none !important; }
+/* The column being moved: its name and cells as one card with one soft shadow, following the pointer. */
+.kit-st-card-up {
+  position: fixed; z-index: 72; overflow: hidden; border-radius: 14px; background: var(--gf-paper); pointer-events: none;
+  transform: translateX(var(--kit-st-by, 0px)); box-shadow: 0 0 0 1px rgb(9 0 187 / 0.08); transition: box-shadow 200ms var(--gf-ease-out);
+}
+.kit-st-card-up[data-up] { box-shadow: 0 0 0 1px rgb(9 0 187 / 0.1), 0 16px 36px -16px rgb(9 0 187 / 0.38), 0 2px 8px -4px rgb(9 0 187 / 0.16); }
+.kit-st-card-up > div { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.kit-st-card-up .kit-st-tbl :is(thead, td, th) { position: static; }
+body.kit-st-settling .kit-st-card-up { transition: transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 170ms var(--gf-ease-out); }
+/* The columns it passes slide aside, and the empty lane shows where it will land. */
+body.kit-st-moving .kit-st-wrap .kit-st-tbl { pointer-events: none; }
+body.kit-st-moving .kit-st-wrap .kit-st-tbl :is([data-col], [data-cell]) { z-index: 1; transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen] { z-index: 3; }
+.kit-st-wrap .kit-st-tbl :is(thead, tbody) :is(td, th)[data-lane] { background: var(--gf-chrome); }
+body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-lane] { z-index: 0; }
+/* The frozen column's lane scrolls with the others while it is the one being moved. */
+body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position: relative; left: auto; }
+.kit-st-tbl [data-lane] > * { visibility: hidden; }
 
 /* ---------- the pencil: pressed, it fills indigo; never on a phone ---------- */
 .kit-round.kit-st-pen[aria-pressed="true"] { background: var(--gf-indigo); border-color: var(--gf-indigo); }
@@ -120,25 +175,15 @@
 .kit-nbox input::placeholder { color: var(--gf-placeholder); }
 
 /* ---------- Change view ---------- */
-.kit-sel.kit-viewpick { width: auto; gap: 10px; padding-right: 12px; }
+.kit-sel.kit-viewpick { width: auto; gap: 10px; padding-right: 14px; }
 .kit-viewpick .kit-sel-v { font-weight: 500; }
 .kit-viewpick[data-on] { border-color: var(--gf-indigo); background: var(--gf-whisper); }
 .kit-viewpick[data-popup-open] { border-color: var(--gf-indigo); box-shadow: 0 0 0 4px rgb(9 0 187 / 0.12); }
 .kit-viewpick[data-popup-open] .kit-sel-chev { transform: rotate(180deg); }
 .kit-viewpick:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
-.kit-pop.kit-viewpop {
-  width: min(280px, calc(100vw - 24px)); max-width: none; padding: 14px; display: flex; flex-direction: column;
-  max-height: min(600px, var(--available-height, 600px)); overflow: hidden;
-}
-.kit-viewpop .kit-fgroups-t { padding: 4px 6px 10px; }
-.kit-viewlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; padding-bottom: 4px; }
-.kit-vrow.kit-viewrow { grid-template-columns: 18px minmax(0, 1fr) auto; min-height: 34px; }
-.kit-viewrow small { font-size: 12px; color: var(--kit-quiet, var(--gf-quiet)); }
-.kit-viewrow[data-always] { cursor: default; }
-.kit-viewrow[data-always]:hover { background: none; }
-.kit-viewrow[data-always] .kit-vbox { opacity: 0.45; }
-.kit-viewrow[data-always] > span { color: var(--gf-ink-soft); }
-.kit-viewpop .kit-pop-foot { margin-top: 0; padding: 12px 2px 0; }
+.kit-pop.kit-viewpop { width: min(280px, calc(100vw - 24px)); max-height: min(600px, var(--available-height, 600px)); }
+.kit-viewlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; }
+.kit-viewpop .kit-viewlist .kit-filter-opt { min-height: 34px; }
 @media (max-width: 860px) { .kit-tools-row > .kit-sel.kit-viewpick { flex: 1 1 0; min-width: 0; justify-content: space-between; } }
 
 /* ---------- the Save bar, under the toolbar ---------- */
@@ -188,5 +233,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kit-st-bar { animation: none; }
-  .kit-st-dlg, .kit-st-tbl :is([data-frozen], [data-pick]) { transition: none; }
+  .kit-st-dlg, .kit-st-tbl :is([data-frozen], [data-pick]), .kit-st-widthline::after { transition: none; }
+  .kit-st-card-up, body.kit-st-settling .kit-st-card-up, body.kit-st-moving .kit-st-wrap .kit-st-tbl :is([data-col], [data-cell]) { transition: none; }
 }

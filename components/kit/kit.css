@@ -1282,6 +1282,9 @@ html.rm .kit-cf { display: none; }
   width: max-content; min-width: min(max(var(--anchor-width), 200px), calc(100vw - 24px)); max-width: calc(100vw - 24px);
   max-height: max(160px, var(--available-height));
 }
+/* A box as wide as its words opens a list of its own width (#811). */
+.kit-sel-pop[data-fit] { min-width: min(var(--anchor-width), calc(100vw - 24px)); }
+@media (max-width: 639px) { .kit-sel-pop[data-fit] { min-width: min(max(var(--anchor-width), 240px), calc(100vw - 24px)); } }
 /* The chip's list is as wide as its longest choice, never narrower than 200px. */
 .kit-sel-pop.kit-sel-pop-chip { width: max-content; min-width: 200px; max-width: calc(100vw - 24px); }
 .kit-sel-head { flex: none; margin: 0; padding: 6px 14px 4px; font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); }

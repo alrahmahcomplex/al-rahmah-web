@@ -73,18 +73,16 @@
 
 /* ---------- Filter button with groups ---------- */
 /* Prototype XmeNSdGyrZk4HWkgc7nJnW v11: a title, then each group under its name (a hint after a dot), the reset and Done at the foot.
-   v13: the room of every chip popup (see "chip popups" below). */
-.kit-fgroups { display: flex; flex-direction: column; max-height: min(680px, calc(100dvh - 120px)); overflow: hidden; }
-.kit-fgroups-t { margin: 0; padding: 4px 12px 6px; font: italic 800 17px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
-.kit-fgroups-body { flex: 1 1 auto; min-height: 0; padding: 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; }
+   Its spacing is pop-spacing.css's, as every framed card's. */
+.kit-fgroups-t { margin: 0; font: italic 800 17px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 .kit-fgroup { padding: 8px 0 10px; }
 .kit-fgroup + .kit-fgroup { border-top: 1px solid var(--gf-mist); }
 .kit-fgroup-h { margin: 0 2px 10px; font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-fgroup-dot { margin: 0 5px; font-weight: 700; }
 .kit-fgroup-hint { font-weight: 400; font-style: italic; }
-.kit-fgroups .kit-pop-foot, .kit-chippanel .kit-pop-foot { margin-top: 0; padding: 12px 2px 0; }
+.kit-chippanel .kit-pop-foot { margin-top: 0; padding: 12px 2px 0; }
 /* A rows group in the menu keeps its rows' own inset. */
-.kit-fgroup:has(> .kit-fchoices) .kit-fgroup-h { margin-inline: 12px; }
+.kit-fgroups .kit-fgroup:has(> .kit-fchoices) .kit-fgroup-h { margin-inline: 12px; }
 
 /* ---------- StickyTools: the list's toolbar stays at the top of the stage once the title scrolls away (v9) ---------- */
 .kit-stick {
@@ -171,9 +169,9 @@
 .kit-colpop { width: 250px; padding: 8px; max-height: min(440px, calc(100dvh - 120px)); overflow-y: auto; overscroll-behavior: contain; }
 .kit-colpop[data-wide] { width: 304px; max-width: calc(100vw - 24px); padding: 14px; }
 
-/* ---------- chip popups: the Class box, the Class column and the Filter menu (prototype XmeNSdGyrZk4HWkgc7nJnW v13) ---------- */
+/* ---------- chip popups: the Class box (prototype XmeNSdGyrZk4HWkgc7nJnW v13) ---------- */
 /* One roomy look: 14px all round, so the chips sit 24px in from the edges and the foot's line stops short of them. */
-.kit-pop:is(.kit-fgroups, .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel)) { width: min(312px, calc(100vw - 24px)); max-width: none; padding: 14px; }
+.kit-pop:is(.kit-chippick-pop, .kit-colpop:has(> .kit-chippanel)) { width: min(312px, calc(100vw - 24px)); max-width: none; padding: 14px; }
 
 /* ---------- list foot ---------- */
 /* The count on the left, the page numbers on the right (v12); on a phone both are centred (v14, below). */
@@ -197,10 +195,18 @@
 /* ---------- the toolbar's row: the search takes what the others leave (ToolsRow) ---------- */
 .kit-tools-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .kit-tools-row > :first-child { flex: 1 1 260px; }
+/* Over a standard table (`table`; #811, prototype v16-v20): every control 44px tall and every word on it 16px. The search
+   gives way to 180px, so the row stays one line down to about 1000px. */
+.kit-tools-row[data-table] > :first-child { flex-basis: 180px; }
+.kit-tools-row[data-table] .kit-round { width: 44px; height: 44px; }
+.kit-tools-row[data-table] .kit-round::after { content: none; }
+.kit-tools-row[data-table] .kit-round .gf-ic { width: 19px; height: 19px; }
+.kit-tools-row[data-table] .kit-st-pen .gf-ic { width: 18px; height: 18px; }
+.kit-tools-row[data-table] :is(.kit-field, .kit-sel, .kit-sel-pre) { font-size: 16px; }
 /* Pills in the row take its spacing, not their own space under them. */
 .kit-tools-row > .kit-tools { margin-bottom: 0; }
 @media (max-width: 860px) {
-  .kit-tools-row > :first-child { flex-basis: 100%; }
+  .kit-tools-row > :first-child, .kit-tools-row[data-table] > :first-child { flex-basis: 100%; }
   /* On a phone the tools sit in one row under the search, as wide as it: the Class box (ChipPicker `grow`) takes the room
      the year, the date and Filter leave, so it keeps one size whatever is picked (prototype XmeNSdGyrZk4HWkgc7nJnW v15). */
   .kit-tools-row { gap: 8px; }

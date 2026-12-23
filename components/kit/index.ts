@@ -112,12 +112,13 @@ export {
   RowsChip,
   SearchField,
   StickyTools,
+  TickRow,
   ToolsRow,
   type FilterChoice,
   type FilterGroup,
   type SortDirection,
 } from "./list-tools"
-export { ValueList, ValuePanel, valueShown, type ValueListProps } from "./value-list"
+export { ColumnValuePanel, ValueList, ValuePanel, valueShown, type ValueListProps } from "./value-list"
 export { DEFAULT_ROWS, ROWS_CHOICES, parseRows, type RowsPerPage } from "./rows"
 export { useRememberedRows } from "./use-remembered-rows"
 export { useInBrowser } from "./use-in-browser"
@@ -155,7 +156,7 @@ export { MenuDangerRow } from "./menu-danger-row"
 export { PublicCard } from "./public-card"
 export { SignInField, SignInPasswordField } from "./sign-in-fields"
 export { SCHOOL_PROBLEMS, SchoolFields, useSchoolFields, type SchoolCheck, type SchoolFieldsProps, type SchoolFieldsState, type SchoolOnFile, type SchoolProblems, type SchoolType } from "./school-fields"
-export { columnWidth, EditTableButton, rowGetter, StandardTable, TABLE_WORDS, TableStage, useWideScreen, wrongCells, type CellGetter, type SortWords, type StandardColumn, type StandardTableProps, type TableEditing, type TableWords } from "./standard-table"
+export { columnWidth, EditTableButton, rowGetter, StandardTable, TABLE_WORDS, TableStage, useWideScreen, wrongCells, type CellGetter, type SortWords, type StandardColumn, type StandardTableProps, type TableArranging, type TableEditing, type TableWords } from "./standard-table"
 export { ChangeView, DateRangePanel, NumberRangePanel, type ViewChoice } from "./table-filters"
 export { ConfirmPopup, SaveCheck, TableSaveBar, type SaveCheckChange, type SaveCheckRow } from "./table-save"
 export { countDrafts, createDraftStore, readDrafts, useDrafts, useRowDrafts, type Draft, type DraftChange, type Drafts, type DraftStore, type RowDrafts } from "./table-drafts"

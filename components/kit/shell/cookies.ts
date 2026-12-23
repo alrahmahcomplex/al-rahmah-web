@@ -13,8 +13,9 @@ export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 // its Rows chip, so the next visit starts there (prototype XmeNSdGyrZk4HWkgc7nJnW
 // v13, the owner's answer B). Read by the list's page with parseRows.
 export const LIST_ROWS_COOKIE = "staff-list-rows"
-// Which columns a standard table shows, one cookie per table, as left in its
-// Change view (spec #794): only what differs from the defaults, by column key
+// How a standard table looks on this computer, one cookie per table: the
+// columns shown, their order, their widths and the rows' height (spec #794,
+// #811), only what differs from the defaults, by column key
 // (lib/table-board.ts, parseView and writeView). Read by the table's page.
 export const LIST_VIEW_COOKIE_PREFIX = "staff-list-view-"
 /** The view cookie of one table, such as "staff-list-view-interviews". */

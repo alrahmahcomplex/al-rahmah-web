@@ -41,7 +41,22 @@ import { schoolOfClass } from "@/lib/school-of-class"
 import { formatDate } from "@/lib/school-calendar"
 import { LEAD_CLASSES } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
-import { chipsTwoAcross, filterOn, hideColumn, isDefaultView, shownColumns, textOf, withFilter, type CellValue, type TableFilter } from "@/lib/table-board"
+import {
+  defaultView,
+  filterChipsTwoAcross,
+  filterOn,
+  hideColumn,
+  inViewOrder,
+  isDefaultView,
+  moveColumn,
+  shownColumns,
+  takesOneValue,
+  textOf,
+  withFilter,
+  type CellValue,
+  type TableFilter,
+  type TableView,
+} from "@/lib/table-board"
 
 import {
   admissionMarks,
@@ -115,10 +130,11 @@ const NAME_SORT_WORDS = {
 
 const quiet = (words: string) => <span className="kit-st-none">{words}</span>
 const day = (value: CellValue) => <span className="kit-nowrap">{formatDate(String(value))}</span>
+const dayWords = (none: string) => (_: BoardRow, value: CellValue) => (value ? formatDate(String(value)) : none)
 const rowLabel = (row: BoardRow) => `${row.studentName}, ${row.admissionNumber}, S/N ${row.serialNumber}: open the interview`
 const rowKey = (row: BoardRow) => row.id
 
-// Each column's look, beside its rules in board.ts. Widths from prototype v10.
+// Each column's look, beside its rules in board.ts. The widths are the first paint's, before the values are measured.
 type Look = Omit<StandardColumn<BoardRow>, keyof (typeof INTERVIEW_COLUMNS)[number]> & {
   // What "Filtered by" calls a pick of more than one, such as "3 students".
   noun?: string
@@ -157,6 +173,7 @@ function tableColumns({
       label: "Registered",
       width: 124,
       dayBounds: { max: today },
+      words: dayWords(""),
       cell: (_, value) => day(value),
     },
     student: {
@@ -203,6 +220,7 @@ function tableColumns({
       width: 124,
       noneLabel: "Not yet",
       dayBounds: { max: today },
+      words: dayWords("Not yet"),
       cell: (_, value) => (value ? day(value) : quiet("Not yet")),
       editBounds: (row) => interviewedBounds(row, today),
     },
@@ -210,6 +228,7 @@ function tableColumns({
       label: "Result",
       width: 124,
       noneOption: "No result yet",
+      noneLabel: "No result yet",
       cell: (_, value) => (value === null ? <span className="kit-st-none kit-nowrap">No result yet</span> : <ResultTag result={value as NonNullable<BoardRow["result"]>} />),
     },
     score: {
@@ -217,8 +236,8 @@ function tableColumns({
       width: 84,
       align: "end",
       noun: "scores",
-      filterHint: "In %.",
       placeholders: ["0", "100"],
+      words: (_, value) => (value === null || value === "" ? "–" : `${value}%`),
       cell: (_, value) => (value === null || value === "" ? quiet("–") : `${value}%`),
     },
     fee: {
@@ -229,6 +248,7 @@ function tableColumns({
     sent: {
       label: "Result sent",
       width: 124,
+      words: (row) => (row.sentOn ? formatDate(row.sentOn) : "Not sent"),
       cell: (row) => sentCell(row) ?? (row.sentOn ? day(row.sentOn) : quiet("Not sent")),
     },
   }
@@ -239,6 +259,14 @@ function tableColumns({
     lockWhy: LOCK_WHY[column.key],
     blockedWhy: CELL_FIELDS[column.key] ? (row: BoardRow, get: CellGetter) => blockedWhy(column.key, row, get) : undefined,
   }))
+}
+
+/** The columns on show in the person's order, the same array until one of them changes, so the rows needn't draw again. */
+function useDrawnColumns<Column extends { key: string }>(columns: readonly Column[], order: readonly string[], onShow: string): Column[] {
+  return useMemo(() => {
+    const keys = onShow.split(",")
+    return inViewOrder(columns, order).filter((column) => keys.includes(column.key))
+  }, [columns, order, onShow])
 }
 
 /** How "Filtered by" says a column's filter. */
@@ -256,10 +284,13 @@ function filterWords(column: StandardColumn<BoardRow> & { noun?: string }, filte
 }
 
 /**
- * The Interviews list on the standard table (spec #794, prototype v10): the
+ * The Interviews list on the standard table (spec #794, prototype v10; #811,
+ * prototype v35): the
  * whole enrollment year, searched, filtered, sorted and paged here as staff
  * type. Each column sorts and filters by its type from its heading; Change
- * view picks the columns, kept on this computer. The state is the address,
+ * view picks the columns, and in edit mode staff set their widths, their
+ * order and the rows' height by hand, all kept on this computer. The state is
+ * the address,
  * written with replaceState, so nothing goes back to the server until the
  * year changes or a save refreshes the rows.
  *
@@ -305,7 +336,7 @@ export function InterviewsBoard({
   // The cookie as the browser holds it now, so a list Back brings from the router's cache (with an older savedRows)
   // still shows what was picked last; the server's value only for the first paint.
   const [rowsHere, rememberRows] = useRememberedRows(savedRows)
-  const [hidden, rememberView] = useRememberedView("interviews", INTERVIEW_COLUMNS, savedView)
+  const [view, rememberView] = useRememberedView("interviews", INTERVIEW_COLUMNS, savedView)
   const state = parseBoard(params, rowsHere)
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const many = useSendMany(rows)
@@ -380,10 +411,10 @@ export function InterviewsBoard({
     [terms, today, rows.length, many.sentCell, rights, sees, openName],
   )
   const address = { filters: state.filters, sort: state.sort }
-  const onShow = shownColumns(INTERVIEW_COLUMNS, hidden, address)
+  const onShow = shownColumns(INTERVIEW_COLUMNS, view.hidden, address)
   // Change view ticks what is on screen, a column the address shows for this visit included; Default view is on while that or the saved view differs from the defaults.
   const offShow = new Set(INTERVIEW_COLUMNS.filter((column) => !onShow.includes(column.key)).map((column) => column.key))
-  const drawn = columns.filter((column) => onShow.includes(column.key))
+  const drawn = useDrawnColumns(columns, view.order, onShow.join(","))
 
   const edit: TableEditing<BoardRow> = {
     store,
@@ -434,6 +465,8 @@ export function InterviewsBoard({
   // A text column's list: the values of the rows the other filters leave; and every value in the year, for the pick.
   const listValues = (key: string) => [...new Set(rows.filter((row) => passes(row, state, terms, key)).map((row) => textOf(columnOf(key).value(row))))]
   const columnValues = (key: string) => [...new Set(rows.map((row) => textOf(columnOf(key).value(row))))]
+  // How many rows a choice would leave, the other filters and the search kept.
+  const optionCount = (key: string, option: string) => rows.filter((row) => passes(row, state, terms, key) && textOf(columnOf(key).value(row)) === option).length
 
   // Hiding a column takes its filter and sort with it; a column the address alone shows hides the same way.
   const hideAll = (keys: readonly string[]) => {
@@ -441,17 +474,24 @@ export function InterviewsBoard({
     // A filter or sort taken away changes the list, so it starts again at page 1.
     if (next.filters !== state.filters || next.sort !== state.sort) set({ filters: next.filters, sort: next.sort, page: 1 })
   }
+  const setView = (changes: Partial<TableView>) => rememberView({ ...view, ...changes })
   const toggleColumn = (key: string, show: boolean) => {
-    const next = new Set(hidden)
+    const next = new Set(view.hidden)
     if (show) next.delete(key)
     else next.add(key)
-    rememberView(next)
+    setView({ hidden: next })
     if (!show) hideAll([key])
   }
-  const defaultView = () => {
-    const next = new Set(INTERVIEW_COLUMNS.filter((column) => column.hidden).map((column) => column.key))
+  const toggleAll = (show: boolean) => {
+    const keys = show ? [] : INTERVIEW_COLUMNS.filter((column) => !column.always).map((column) => column.key)
+    setView({ hidden: new Set(keys) })
+    hideAll(keys)
+  }
+  // The columns shown, their order, their widths and the rows' height, all as they started.
+  const resetView = () => {
+    const next = defaultView(INTERVIEW_COLUMNS)
     rememberView(next)
-    hideAll([...next])
+    hideAll([...next.hidden])
   }
 
   // The Filter menu gathers the chips of every class and choice column on show.
@@ -464,14 +504,15 @@ export function InterviewsBoard({
       label: option,
     }))
     const all = column.noneLast ? [...options, ...none] : [...none, ...options]
+    const one = takesOneValue(column)
     return {
       key: column.key,
       label: column.label,
-      hint: column.type === "class" ? "You can select multiple classes." : "You can select more than one.",
+      hint: one ? undefined : column.type === "class" ? "You can select multiple classes." : "You can select more than one.",
       many: true,
+      one,
       look: "grid",
-      noAll: true,
-      half: chipsTwoAcross(column.type, all.map((option) => option.label)),
+      half: filterChipsTwoAcross(column.type, all.length),
       options: all,
       value: filter && "options" in filter ? filter.options : [],
       onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),
@@ -496,7 +537,7 @@ export function InterviewsBoard({
     <>
       <PageHeader title="Interviews" count={rows.length} countLabel={`${rows.length} ${rows.length === 1 ? "interview" : "interviews"} for ${year}`} />
       <TableStage>
-        <ToolsRow>
+        <ToolsRow table>
           <SearchField
             value={state.q}
             onChange={(q) => set({ q })}
@@ -526,9 +567,10 @@ export function InterviewsBoard({
               always: column.always,
             }))}
             hidden={offShow}
-            isDefault={isDefaultView(offShow, INTERVIEW_COLUMNS) && isDefaultView(hidden, INTERVIEW_COLUMNS)}
+            isDefault={isDefaultView({ ...view, hidden: offShow }, INTERVIEW_COLUMNS) && isDefaultView(view, INTERVIEW_COLUMNS)}
             onToggle={toggleColumn}
-            onReset={defaultView}
+            onToggleAll={toggleAll}
+            onReset={resetView}
           />
           <FilterGroupsMenu title="Filter interviews by" groups={groups} onClear={clearMenu} clearLabel="Clear these filters" />
           {canEditAny && wide && <EditTableButton on={editing} onChange={setEditing} disabled={many.busy && !editing} />}
@@ -562,6 +604,7 @@ export function InterviewsBoard({
           label={`Interviews for ${year}`}
           columns={drawn}
           rows={pageRows}
+          allRows={rows}
           rowKey={rowKey}
           filters={state.filters}
           onFilter={setFilter}
@@ -569,9 +612,23 @@ export function InterviewsBoard({
           onSort={(key) => set({ sort: nextSort(state.sort, key) })}
           listValues={listValues}
           columnValues={columnValues}
+          optionCount={optionCount}
+          today={today}
           onOpen={(row) => set({ open: row.id })}
           editing={editing}
           edit={edit}
+          arrange={{
+            widths: view.widths,
+            rowHeight: view.rowHeight,
+            onWidth: (key, width) => {
+              const next = { ...view.widths }
+              if (width === null) delete next[key]
+              else next[key] = width
+              setView({ widths: next })
+            },
+            onMove: (key, before) => setView({ order: moveColumn(view.order, key, before) }),
+            onRowHeight: (rowHeight) => setView({ rowHeight }),
+          }}
           rowLabel={rowLabel}
           openKey={state.open}
           pick={canSend ? many.pick : undefined}

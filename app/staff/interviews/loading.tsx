@@ -10,7 +10,7 @@ export default function Loading() {
     <SkeletonPage label="Loading interviews…" fill>
       <SkeletonHeader title={170} count />
       <div className="kit-st-stage">
-        <div className="kit-tools-row">
+        <div className="kit-tools-row" data-table="">
           <SkeletonTool box="search" />
           <SkeletonTool box="year" />
           <SkeletonBlock width={150} height={44} shape="pill" />

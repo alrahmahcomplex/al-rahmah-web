@@ -4,16 +4,19 @@ import { pickFrom } from "@/lib/list-board"
 
 import {
   chipsTwoAcross,
+  defaultView,
+  filterOn,
   hideColumn,
+  inViewOrder,
   isDefaultView,
+  moveColumn,
   parseTableAddress,
   parseView,
-  filterOn,
   passesFilters,
   shownColumns,
   sortTable,
-  writeTableAddress,
   withFilter,
+  writeTableAddress,
   writeView,
   type BoardColumn,
   type TableAddress,
@@ -266,19 +269,42 @@ describe("sortTable", () => {
 describe("the view cookie", () => {
   const VIEW = [{ key: "sn" }, { key: "reg", hidden: true }, { key: "name", always: true }, { key: "adm", hidden: true }, { key: "cls" }]
 
+  const usual = defaultView(VIEW)
+
   it("keeps only what differs from the defaults", () => {
-    const hidden = new Set(["adm", "cls"])
-    expect(writeView(hidden, VIEW)).toBe("+reg.-cls")
-    expect(parseView("+reg.-cls", VIEW)).toEqual(hidden)
+    const view = { ...usual, hidden: new Set(["adm", "cls"]) }
+    expect(writeView(view, VIEW)).toBe("+reg.-cls")
+    expect(parseView("+reg.-cls", VIEW)).toEqual(view)
+  })
+
+  it("keeps the widths, the order and the rows' height beside the hidden columns", () => {
+    const view = { hidden: new Set(["adm"]), order: ["name", "sn", "reg", "cls", "adm"], widths: { sn: 64, cls: 120 }, rowHeight: 48 }
+    expect(writeView(view, VIEW)).toBe("+reg|w:sn=64.cls=120|o:name.sn.reg.cls.adm|h:48")
+    expect(parseView(writeView(view, VIEW)!, VIEW)).toEqual(view)
+    expect(parseView(writeView({ ...usual, rowHeight: 60 }, VIEW)!, VIEW)).toEqual({ ...usual, rowHeight: 60 })
   })
 
   it("clears for the default view", () => {
-    expect(writeView(new Set(["reg", "adm"]), VIEW)).toBeNull()
+    expect(writeView(usual, VIEW)).toBeNull()
     expect(isDefaultView(parseView(undefined, VIEW), VIEW)).toBe(true)
+    expect(isDefaultView({ ...usual, widths: { sn: 80 } }, VIEW)).toBe(false)
+    expect(isDefaultView({ ...usual, order: moveColumn(usual.order, "cls", "sn") }, VIEW)).toBe(false)
   })
 
   it("ignores unknown keys, an always-shown column and broken tokens", () => {
-    expect(parseView("-gone.-name.*sn.-SN.+adm", VIEW)).toEqual(new Set(["reg"]))
+    expect(parseView("-gone.-name.*sn.-SN.+adm", VIEW)).toEqual({ ...usual, hidden: new Set(["reg"]) })
+    expect(parseView("|w:gone=90.sn=wide.cls=12.name=9999|o:gone|h:tall", VIEW)).toEqual(usual)
+    expect(parseView("|h:900", VIEW).rowHeight).toBe(42)
+  })
+
+  it("puts a column a saved order doesn't know after the one before it", () => {
+    expect(parseView("|o:cls.name.sn", VIEW).order).toEqual(["cls", "name", "adm", "sn", "reg"])
+  })
+
+  it("moves a column before another, or last", () => {
+    expect(moveColumn(["a", "b", "c"], "c", "a")).toEqual(["c", "a", "b"])
+    expect(moveColumn(["a", "b", "c"], "a", null)).toEqual(["b", "c", "a"])
+    expect(inViewOrder([{ key: "a" }, { key: "b" }, { key: "c" }], ["c", "a", "b"]).map((column) => column.key)).toEqual(["c", "a", "b"])
   })
 
   it("shows a hidden column the address filters or sorts on, for the visit", () => {

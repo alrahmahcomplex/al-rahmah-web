@@ -1,12 +1,15 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 
 import {
   Button,
   Card,
   ChangeView,
+  ChipPanel,
+  ChoicesPanel,
   ColumnHeader,
+  ColumnValuePanel,
   ConfirmPopup,
   createDraftStore,
   DateRangePanel,
@@ -34,17 +37,22 @@ import {
   type RowsPerPage,
   type SaveCheckRow,
   type StandardColumn,
+  type TableArranging,
   type TableEditing,
 } from "@/components/kit"
 import { nextSort, pageOf, searchTerms, startsNameWord } from "@/lib/list-board"
 import {
-  chipsTwoAcross,
+  defaultView,
+  filterChipsTwoAcross,
   filterOn,
   hideColumn,
+  inViewOrder,
   isDefaultView,
+  moveColumn,
   passesFilters,
   shownColumns,
   sortTable,
+  takesOneValue,
   textOf,
   withFilter,
   writeTableAddress,
@@ -52,9 +60,10 @@ import {
   type Range,
   type TableAddress,
   type TableFilter,
+  type TableView,
 } from "@/lib/table-board"
 
-// The standard table and its parts (spec #794, prototype v10), built in
+// The standard table and its parts (spec #794, prototype v10; #811, prototype v35), built in
 // components/kit/ and shown here before a screen uses them (DESIGN.md, The Kit
 // First Rule). Made-up interviews only.
 
@@ -262,6 +271,7 @@ function interviewColumns(role: Role): StandardColumn<Interview>[] {
       value: (r) => r.ivd,
       noneLabel: "Not yet",
       editable: may("rec"),
+      words: (r, v) => (v ? shortDay(String(v)) : "Not yet"),
       cell: (r, v) => (v ? shortDay(String(v)) : quiet("Not yet")),
       dayBounds: { max: TODAY },
       editBounds: (r) => ({ min: r.reg, max: TODAY }),
@@ -289,7 +299,6 @@ function interviewColumns(role: Role): StandardColumn<Interview>[] {
       align: "end",
       value: (r) => r.score,
       editable: may("rec"),
-      filterHint: "In %.",
       placeholders: ["0", "100"],
       cell: (r, v) => (v === null || v === "" ? quiet("–") : `${v}%`),
       blockedWhy: (r, get) => (get("res") ? null : "Pick a Result first. The date and score come with it."),
@@ -356,6 +365,31 @@ function shown(column: StandardColumn<Interview>, value: CellValue): string {
   return String(value)
 }
 
+/** The hidden columns with one shown or hidden. */
+function withColumn(hidden: ReadonlySet<string>, key: string, show: boolean): Set<string> {
+  const next = new Set(hidden)
+  if (show) next.delete(key)
+  else next.add(key)
+  return next
+}
+
+/** What a drag in edit mode changes in the view. */
+function arranging(view: TableView, setView: (change: (now: TableView) => TableView) => void): TableArranging {
+  return {
+    widths: view.widths,
+    rowHeight: view.rowHeight,
+    onWidth: (key, width) =>
+      setView((now) => {
+        const widths = { ...now.widths }
+        if (width === null) delete widths[key]
+        else widths[key] = width
+        return { ...now, widths }
+      }),
+    onMove: (key, before) => setView((now) => ({ ...now, order: moveColumn(now.order, key, before) })),
+    onRowHeight: (rowHeight) => setView((now) => ({ ...now, rowHeight })),
+  }
+}
+
 export function StandardTableCard() {
   const store = useMemo(() => createDraftStore({ storage: null }), [])
   const drafts = useDrafts(store)
@@ -367,7 +401,7 @@ export function StandardTableCard() {
     filters: {},
     sort: null,
   })
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set(ALL_COLUMNS.filter((c) => c.hidden).map((c) => c.key)))
+  const [view, setView] = useState<TableView>(() => defaultView(ALL_COLUMNS))
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState<RowsPerPage>(25)
   const [editing, setEditing] = useState(false)
@@ -380,9 +414,12 @@ export function StandardTableCard() {
   const columns = useMemo(() => interviewColumns(role), [role])
   const canEdit = columns.some((column) => column.editable)
   const editOn = editing && wide && canEdit
-  const keys = shownColumns(columns, hidden, address)
+  const keys = shownColumns(columns, view.hidden, address)
   const keyList = keys.join(",")
-  const onShow = useMemo(() => columns.filter((column) => keyList.split(",").includes(column.key)), [columns, keyList])
+  const onShow = useMemo(
+    () => inViewOrder(columns, view.order).filter((column) => keyList.split(",").includes(column.key)),
+    [columns, view.order, keyList],
+  )
   const terms = searchTerms(q)
 
   // Changed rows stay in the list whatever the filters say, so a row never leaves while it is being edited.
@@ -504,8 +541,9 @@ export function StandardTableCard() {
     <Card stack id="standard-table" title="Standard table" data-bento="full">
       <p className="kit-spec">
         Every list page&apos;s table. A column&apos;s type picks its filter, sort and editor. The card fills its box: the column names stay, only the rows
-        scroll, the ScrollBar runs down the right edge and sideways under the bottom edge. Student stays on the left. Press the pencil to edit (not on a phone).
-        Pick who is signed in to see the locks change.
+        scroll, the ScrollBar runs down the right edge and sideways under the bottom edge. Every row is one line, 42px tall, and every column fits its longest
+        value. Student stays on the left, except on a phone. Press the pencil to edit (not on a phone), and to set the widths, the order and the rows&apos;
+        height by hand. Pick who is signed in to see the locks change.
       </p>
       <div className="kp-rowx">
         <Select
@@ -518,7 +556,7 @@ export function StandardTableCard() {
         <Switch label="Someone else changed a row" checked={clash} onCheckedChange={setClash} />
       </div>
       <div className="kp-st-demo">
-        <ToolsRow>
+        <ToolsRow table>
           <SearchField
             value={q}
             onChange={(next) => (setQ(next), setPage(1))}
@@ -531,18 +569,18 @@ export function StandardTableCard() {
               label: column.label,
               always: column.always,
             }))}
-            hidden={hidden}
-            isDefault={isDefaultView(hidden, columns)}
+            hidden={view.hidden}
+            isDefault={isDefaultView(view, columns)}
             onToggle={(key, show) => {
-              const next = new Set(hidden)
-              if (show) next.delete(key)
-              else {
-                next.add(key)
-                setAddress((now) => hideColumn(now, key))
-              }
-              setHidden(next)
+              setView((now) => ({ ...now, hidden: withColumn(now.hidden, key, show) }))
+              if (!show) setAddress((now) => hideColumn(now, key))
             }}
-            onReset={() => setHidden(new Set(columns.filter((c) => c.hidden).map((c) => c.key)))}
+            onToggleAll={(show) => {
+              const keys = show ? [] : columns.filter((c) => !c.always).map((c) => c.key)
+              setView((now) => ({ ...now, hidden: new Set(keys) }))
+              setAddress((now) => keys.reduce<TableAddress>(hideColumn, now))
+            }}
+            onReset={() => setView(defaultView(columns))}
           />
           <FilterGroupsMenu
             title="Filter interviews by"
@@ -554,14 +592,15 @@ export function StandardTableCard() {
                 label: o,
               }))
               const all = column.noneLast ? [...options, ...none] : [...none, ...options]
+              const one = takesOneValue(column)
               return {
                 key: column.key,
                 label: column.label,
-                hint: column.type === "class" ? "You can select multiple classes." : "You can select more than one.",
+                hint: one ? undefined : column.type === "class" ? "You can select multiple classes." : "You can select more than one.",
                 many: true as const,
+                one,
                 look: "grid" as const,
-                noAll: true,
-                half: chipsTwoAcross(column.type, all.map((option) => option.label)),
+                half: filterChipsTwoAcross(column.type, all.length),
                 options: all,
                 value: filter && "options" in filter ? filter.options : [],
                 onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),
@@ -586,6 +625,7 @@ export function StandardTableCard() {
           label="Interviews for 2027"
           columns={onShow}
           rows={cut.rows}
+          allRows={rows}
           page={cut.page}
           rowKey={(row) => row.id}
           filters={address.filters}
@@ -600,6 +640,11 @@ export function StandardTableCard() {
             const column = columns.find((each) => each.key === key)!
             return [...new Set(rows.map((row) => textOf(column.value(row))))]
           }}
+          optionCount={(key, option) => {
+            const column = columns.find((each) => each.key === key)!
+            return rows.filter((row) => passes(row, key) && textOf(column.value(row)) === option).length
+          }}
+          today={TODAY}
           rowLabel={nameOf}
           onOpen={(row) => toast(`Opens ${row.name}’s interview.`, { tone: "info" })}
           pick={
@@ -615,6 +660,7 @@ export function StandardTableCard() {
           }
           editing={editOn}
           edit={edit}
+          arrange={arranging(view, setView)}
           words={{ formatDay: shortDay }}
           empty={<p className="kp-st-empty">No interviews match these filters.</p>}
           foot={
@@ -691,7 +737,7 @@ export function TableHeaderCard() {
       </div>
       <p className="kit-spec">
         The lock first (edit mode only), then the name that opens the filter, then the sort arrows right beside it. A column is never narrower than its heading
-        needs; pressing the pencil widens only the columns that gain a lock.
+        needs, unless it is dragged narrower; pressing the pencil widens only the columns that gain a lock.
       </p>
     </Card>
   )
@@ -722,39 +768,296 @@ export function RangeFiltersCard() {
         </div>
       </div>
       <p className="kit-spec">
-        A date column: a From–To calendar; the first day pressed starts and ends the range, the second closes it. A number column: From and To boxes. Text
-        columns take the tick-box value list; class and choice columns small select chips with no All chip.
+        On their own, under a heading: a From–To calendar, where the first day pressed starts and ends the range and the second closes it, and From and To boxes
+        for a number. Under a standard table&apos;s column name they take the Column filters look.
       </p>
     </Card>
   )
 }
 
+const noFilter = () => {}
+
+/** A filter's card drawn open in place, as it opens under a column's name. */
+const Pop = ({ children }: { children: ReactNode }) => <div className="kit-pop kit-colpop kp-st-pop">{children}</div>
+
+const NAMES = [...new Set(ROWS.map((row) => row.name))].sort()
+const RESULT_CHOICES = ["", ...RESULTS]
+const withResult = (result: string) => ROWS.filter((row) => (row.res ?? "") === result).length
+
+function NameFilter() {
+  const [names, setNames] = useState<string[] | null>(null)
+  return (
+    <ColumnValuePanel
+      label="Student"
+      values={NAMES}
+      value={names}
+      onChange={setNames}
+      onReset={() => setNames(null)}
+      canReset={names !== null}
+      clearLabel="Show every student"
+      onDone={noFilter}
+    />
+  )
+}
+
+function DayFilter() {
+  const [days, setDays] = useState<Range | null>({ from: "2026-12-08", to: "2026-12-12" })
+  return <DateRangePanel label="Interviewed" value={days} onChange={setDays} formatDay={shortDay} max={TODAY} onDone={noFilter} column={{ today: TODAY }} />
+}
+
+function ScoreFilter() {
+  const [scores, setScores] = useState<Range | null>({ from: "50", to: "" })
+  return (
+    <NumberRangePanel label="Score" value={scores} onChange={setScores} placeholders={["0", "100"]} clearLabel="Show every score" onDone={noFilter} column />
+  )
+}
+
+function BoardingFilter() {
+  const [boarding, setBoarding] = useState<string[]>(["Day"])
+  return (
+    <ChoicesPanel
+      label="Day or boarding"
+      many
+      one
+      options={["Day", "Boarding"].map((value) => ({ value, label: value, count: ROWS.filter((row) => row.db === value).length }))}
+      value={boarding}
+      onChange={setBoarding}
+      clearLabel="Show every day or boarding"
+      onDone={noFilter}
+      column
+    />
+  )
+}
+
+function ResultFilter() {
+  const [results, setResults] = useState<string[]>(["Passed", "Conditional"])
+  return (
+    <ChoicesPanel
+      label="Result"
+      many
+      options={RESULT_CHOICES.map((value) => ({ value, label: value || "No result yet", count: withResult(value) }))}
+      value={results}
+      onChange={setResults}
+      clearLabel="Show every result"
+      onDone={noFilter}
+      column
+    />
+  )
+}
+
+function ClassFilter() {
+  const [classes, setClasses] = useState<string[]>([])
+  return (
+    <ChipPanel
+      label="Class"
+      hint="You can select multiple classes."
+      options={CLASSES.map((value) => ({ value, label: value }))}
+      value={classes}
+      onChange={setClasses}
+      clearLabel="Show every class"
+      onDone={noFilter}
+      column
+    />
+  )
+}
+
+export function ColumnFiltersCard() {
+  return (
+    <Card stack id="column-filters" title="Column filters" data-bento="full">
+      <div className="kp-st-pops">
+        <Pop>
+          <NameFilter />
+        </Pop>
+        <Pop>
+          <DayFilter />
+        </Pop>
+        <Pop>
+          <ScoreFilter />
+        </Pop>
+        <Pop>
+          <BoardingFilter />
+        </Pop>
+        <Pop>
+          <ResultFilter />
+        </Pop>
+        <Pop>
+          <ClassFilter />
+        </Pop>
+      </div>
+      <p className="kit-spec">
+        The filter cards as they open from a column&apos;s name (<code>column</code>), so none has a heading. Text: a tick-box list with search and Select all.
+        Date: the calendar with Any date and Today at its foot, a range by two presses, later days greyed. Number: From and To boxes. Two values: rows, All
+        first, one value at a time; a pick closes the card. Status and Result: the same rows with tick boxes. Class: chips with All first, under one italic
+        line. The cards elsewhere keep their heading, hint and Done.
+      </p>
+    </Card>
+  )
+}
+
+export function PopSpacingCard() {
+  return (
+    <Card stack id="pop-spacing" title="Pop-up spacing" data-bento="full">
+      <div className="kp-st-pops">
+        <Pop>
+          <ClassFilter />
+        </Pop>
+        <Pop>
+          <BoardingFilter />
+        </Pop>
+        <Pop>
+          <DayFilter />
+        </Pop>
+      </div>
+      <p className="kit-spec">
+        One set of numbers for every pop-up card, by kind (<code>data-pop</code>). Framed parts (chips, fields, outlined buttons): 16px from every edge, 8px
+        between chips, a name or hint 8px above, 16px between groups, 16px above and below the foot&apos;s line. Rows with a highlight: rows 8px from the edge
+        and 2px apart; the foot 16px round its line and from the edges. Calendars: 304px wide, 14px from the edges, 8px above the foot&apos;s line and 10px
+        below. A card that scrolls keeps its scrollbar in the edge space, 8px from the border.
+      </p>
+    </Card>
+  )
+}
+
+export function TableToolbarCard() {
+  const [q, setQ] = useState("")
+  const [year, setYear] = useState("2027")
+  const [view, setView] = useState<TableView>(() => defaultView(ALL_COLUMNS))
+  const [on, setOn] = useState(false)
+  const [boarding, setBoarding] = useState<string[]>([])
+  return (
+    <Card stack id="table-toolbar" title="Standard table toolbar" data-bento="full">
+      <ToolsRow table>
+        <SearchField value={q} onChange={setQ} label="Search the list by name or Admission Number" placeholder="Search a name or Admission Number" />
+        <Select
+          aria-label="Enrollment year"
+          prefix="Enrollment year"
+          fit
+          value={year}
+          onValueChange={setYear}
+          options={[
+            { value: "2026", label: "2026", hint: "· 48 interviews" },
+            { value: "2027", label: "2027", hint: "· 86 interviews" },
+          ]}
+        />
+        <ViewPill view={view} setView={setView} />
+        <FilterGroupsMenu
+          title="Filter interviews by"
+          groups={[
+            {
+              key: "db",
+              label: "Day or boarding",
+              many: true,
+              one: true,
+              look: "grid",
+              half: true,
+              options: ["Day", "Boarding"].map((value) => ({ value, label: value })),
+              value: boarding,
+              onChange: setBoarding,
+            },
+          ]}
+          onClear={() => setBoarding([])}
+          clearLabel="Clear these filters"
+        />
+        <EditTableButton on={on} onChange={setOn} />
+      </ToolsRow>
+      <p className="kit-spec">
+        Over every standard table (<code>table</code>): search, Enrollment year, Change view, Filter and the pencil, in that order. Every control is 44px tall
+        and every word on it 16px. The year&apos;s list is as wide as its button and gives each year&apos;s count.
+      </p>
+    </Card>
+  )
+}
+
+const ViewPill = ({ view, setView }: { view: TableView; setView: (view: TableView) => void }) => (
+  <ChangeView
+    columns={ALL_COLUMNS.map((column) => ({ key: column.key, label: column.label, always: column.always }))}
+    hidden={view.hidden}
+    isDefault={isDefaultView(view, ALL_COLUMNS)}
+    onToggle={(key, show) => setView({ ...view, hidden: withColumn(view.hidden, key, show) })}
+    onToggleAll={(show) => setView({ ...view, hidden: new Set(show ? [] : ALL_COLUMNS.filter((c) => !c.always).map((c) => c.key)) })}
+    onReset={() => setView(defaultView(ALL_COLUMNS))}
+  />
+)
+
 export function ChangeViewCard() {
-  const view = ALL_COLUMNS.map((column) => ({
-    key: column.key,
-    label: column.label,
-    always: column.always,
-  }))
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set(ALL_COLUMNS.filter((c) => c.hidden).map((c) => c.key)))
+  const [view, setView] = useState<TableView>(() => defaultView(ALL_COLUMNS))
   return (
     <Card stack id="change-view" title="Change view">
       <div className="kp-rowx">
-        <ChangeView
-          columns={view}
-          hidden={hidden}
-          isDefault={isDefaultView(hidden, ALL_COLUMNS)}
-          onToggle={(key, show) => {
-            const next = new Set(hidden)
-            if (show) next.delete(key)
-            else next.add(key)
-            setHidden(next)
-          }}
-          onReset={() => setHidden(new Set(ALL_COLUMNS.filter((c) => c.hidden).map((c) => c.key)))}
-        />
+        <ViewPill view={view} setView={setView} />
       </div>
       <p className="kit-spec">
-        The columns a table shows, a tick box each; the row&apos;s name is always shown. Lavender while the view isn&apos;t the default. The page keeps it in
-        the table&apos;s cookie (<code>useRememberedView</code>): only what differs, by column key.
+        The columns a table shows, a tick box each, Show all columns first; the row&apos;s name is always shown. Lavender while the view isn&apos;t the default.
+        Default view puts everything back: the starting columns, their order, their fit widths and 42px rows. The page keeps it in the table&apos;s cookie (
+        <code>useRememberedView</code>): only what differs, by column key.
+      </p>
+    </Card>
+  )
+}
+
+const ARRANGE_KEYS = ["name", "cls", "db", "ivd", "res"]
+const ARRANGE_COLUMNS = ALL_COLUMNS.filter((column) => ARRANGE_KEYS.includes(column.key)).map((column) => ({ ...column, frozen: false }))
+
+/** A small table in edit mode, to drag its widths, its columns and its rows. */
+function ArrangeDemo() {
+  const store = useMemo(() => createDraftStore({ storage: null }), [])
+  const [view, setView] = useState<TableView>(() => defaultView(ARRANGE_COLUMNS))
+  const columns = useMemo(() => inViewOrder(ARRANGE_COLUMNS, view.order), [view.order])
+  return (
+    <div className="kp-st-states">
+      <StandardTable
+        label="Interviews to arrange"
+        columns={columns}
+        rows={ROWS.slice(0, 3)}
+        rowKey={(row) => row.id}
+        filters={{}}
+        onFilter={noFilter}
+        sort={null}
+        onSort={noFilter}
+        listValues={() => []}
+        columnValues={() => []}
+        rowLabel={nameOf}
+        editing
+        edit={{ store }}
+        arrange={arranging(view, setView)}
+      />
+    </div>
+  )
+}
+
+export function ColumnWidthCard() {
+  return (
+    <Card stack id="column-width" title="Column width" data-bento="full">
+      <ArrangeDemo />
+      <p className="kit-spec">
+        The line between two column names. Under the pointer the cursor turns into the resize arrows and a thin indigo line shows; drag it to widen or narrow
+        the column. Every column starts at its fit width, wide enough for its name and its longest value; pressing the line twice goes back to that. A value too
+        long for its column is cut off, so rows never get taller. Edit mode only, with a mouse, a trackpad or a finger.
+      </p>
+    </Card>
+  )
+}
+
+export function MoveColumnCard() {
+  return (
+    <Card stack id="move-column" title="Move a column" data-bento="full">
+      <ArrangeDemo />
+      <p className="kit-spec">
+        Edit mode only. Hold a column name and drag it sideways. The whole column, its name and its cells, lifts as one card with one soft shadow and follows the
+        pointer; its place shows as an empty lane. Once the card covers the next column, that column slides over and the lane moves to where the card will land.
+        Escape, or leaving the window, puts it back. Near the card&apos;s edge the table scrolls along.
+      </p>
+    </Card>
+  )
+}
+
+export function RowHeightCard() {
+  return (
+    <Card stack id="row-height" title="Row height" data-bento="full">
+      <ArrangeDemo />
+      <p className="kit-spec">
+        Edit mode only. Rows start at 42px. Drag the line under any row, from 30px to 120px: it turns indigo and only that row grows or shrinks. Let go and every
+        row takes the new height, so the rows stay even. Kept on this computer with the widths and the order.
       </p>
     </Card>
   )
@@ -836,8 +1139,8 @@ export function CellStatesCard() {
         />
       </div>
       <p className="kit-spec">
-        The pencil fills indigo while edit mode is on. A cell that can be changed shows a line under the pointer; changed, it is lavender; wrong, red with why
-        under it; the cell in use has the indigo ring. Text and numbers are typed in the cell, classes and choices picked from chips, days from the calendar,
+        The pencil fills indigo while edit mode is on. A cell that can be changed shows a line under the pointer; changed, it is lavender; wrong, red, saying why
+        beside it under the pointer or the keyboard, so the row never gets taller; the cell in use has the indigo ring. Text and numbers are typed in the cell, classes and choices picked from chips, days from the calendar,
         each under the cell. Enter, Tab or a pick finishes and stays on the cell; Escape puts it back; the arrow keys move between cells.
       </p>
     </Card>

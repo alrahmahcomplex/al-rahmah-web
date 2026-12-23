@@ -10,10 +10,9 @@ import { cn } from "@/lib/utils"
 import { Button } from "./button"
 import { MonthGrid } from "./calendar"
 import "./kit.css"
-import { PopFoot } from "./list-tools"
+import { PopFoot, TickRow } from "./list-tools"
 import "./list-tools.css"
 import "./standard-table.css"
-import "./value-list.css"
 
 // The standard table's own filters and Change view (spec #794, prototype v10):
 // a From–To calendar for a date column, From and To boxes for a number column,
@@ -23,7 +22,9 @@ import "./value-list.css"
 /**
  * A date column's filter: the column's name, the days picked, and the month
  * grid. The first day pressed is the range's start and end; the second closes
- * the range, in either order. The reset (Any date) and Done at the foot.
+ * the range, in either order. The reset (Any date) and Done at the foot. With
+ * `column`, the filter under a standard table's column name: no heading, and
+ * Today in Done's place, which picks today and stays open.
  */
 export function DateRangePanel({
   label,
@@ -35,6 +36,8 @@ export function DateRangePanel({
   clearLabel = "Any date",
   doneLabel = "Done",
   onDone,
+  column,
+  todayLabel = "Today",
 }: {
   label: string
   value: Range | null
@@ -46,7 +49,12 @@ export function DateRangePanel({
   clearLabel?: string
   doneLabel?: string
   onDone: () => void
+  /** The variant under a column's name; `today`, "YYYY-MM-DD", is the day its Today button picks. */
+  column?: { today: string }
+  todayLabel?: string
 }) {
+  // Today brings its month back, so the calendar is drawn again from it.
+  const [shownAgain, setShownAgain] = useState(0)
   // After the first day pressed, the next one closes the range.
   const [half, setHalf] = useState(false)
   const range = value ?? { from: "", to: "" }
@@ -79,14 +87,14 @@ export function DateRangePanel({
       </>
     ) : null
   return (
-    <div className="kit-rangepanel">
-      <p className="kit-fgroup-h kit-range-h">{label}</p>
+    <div className={column ? "kit-colf" : "kit-rangepanel"} data-pop={column ? "calendar" : undefined}>
+      {!column && <p className="kit-fgroup-h kit-range-h">{label}</p>}
       {said && (
         <p className="kit-range-line" aria-live="polite">
           {said}
         </p>
       )}
-      <MonthGrid value="" range={range} onPick={pick} min={min} max={max} autoFocus />
+      <MonthGrid key={shownAgain} value="" range={range} onPick={pick} min={min} max={max} autoFocus />
       <PopFoot
         onReset={() => {
           onChange(null)
@@ -95,9 +103,23 @@ export function DateRangePanel({
         resetLabel={clearLabel}
         canReset={!!value}
       >
-        <Button variant="ghost" size="small" onClick={onDone}>
-          {doneLabel}
-        </Button>
+        {column ? (
+          <Button
+            variant="ghost"
+            size="small"
+            onClick={() => {
+              onChange({ from: column.today, to: column.today })
+              setHalf(false)
+              setShownAgain((now) => now + 1)
+            }}
+          >
+            {todayLabel}
+          </Button>
+        ) : (
+          <Button variant="ghost" size="small" onClick={onDone}>
+            {doneLabel}
+          </Button>
+        )}
       </PopFoot>
     </div>
   )
@@ -106,7 +128,9 @@ export function DateRangePanel({
 /**
  * A number column's filter: the column's name (and a hint after a dot, such
  * as "In %."), then From and To boxes in the kit's 44px pills. The list
- * narrows as a box changes; an empty box leaves that end open.
+ * narrows as a box changes; an empty box leaves that end open. With `column`,
+ * the filter under a standard table's column name: no heading or hint, and
+ * the boxes take whole numbers of up to six figures.
  */
 export function NumberRangePanel({
   label,
@@ -119,6 +143,7 @@ export function NumberRangePanel({
   onDone,
   canReset,
   words = { from: "From", to: "To", between: "to" },
+  column,
 }: {
   label: string
   hint?: string
@@ -134,6 +159,8 @@ export function NumberRangePanel({
   /** Whether the reset is on; while the column is filtered at all, an old link's list included. */
   canReset?: boolean
   words?: { from: string; to: string; between: string }
+  /** The variant under a column's name. */
+  column?: boolean
 }) {
   const id = useId()
   // The boxes keep what is typed. The page may read it back in order, or drop it while an end can't be read
@@ -158,30 +185,33 @@ export function NumberRangePanel({
     <label className="kit-nbox">
       <span>{word}</span>
       <input
-        type="number"
-        inputMode="decimal"
+        type={column ? "text" : "number"}
+        inputMode={column ? "numeric" : "decimal"}
+        autoComplete="off"
         value={range[end]}
         placeholder={placeholder}
-        onChange={(event) => set(end, event.target.value)}
+        onChange={(event) => set(end, column ? event.target.value.replace(/\D/g, "").slice(0, 6) : event.target.value)}
         aria-label={`${label}, ${word.toLowerCase()}`}
-        aria-describedby={hint ? `${id}-h` : undefined}
+        aria-describedby={hint && !column ? `${id}-h` : undefined}
       />
     </label>
   )
   return (
-    <div className="kit-numpanel">
+    <div className={column ? "kit-colf kit-colf-num" : "kit-numpanel"} data-pop={column ? "framed" : undefined}>
       <section className="kit-fgroup">
-        <p className="kit-fgroup-h" aria-hidden="true">
-          {label}
-          {hint && (
-            <>
-              <span className="kit-fgroup-dot">·</span>
-              <span className="kit-fgroup-hint" id={`${id}-h`}>
-                {hint}
-              </span>
-            </>
-          )}
-        </p>
+        {!column && (
+          <p className="kit-fgroup-h" aria-hidden="true">
+            {label}
+            {hint && (
+              <>
+                <span className="kit-fgroup-dot">·</span>
+                <span className="kit-fgroup-hint" id={`${id}-h`}>
+                  {hint}
+                </span>
+              </>
+            )}
+          </p>
+        )}
         <div className="kit-nrange">
           {box("from", words.from, placeholders[0])}
           <span className="kit-nrange-to" aria-hidden="true">
@@ -208,18 +238,22 @@ export type ViewChoice = { key: string; label: string; always?: boolean }
 /**
  * The toolbar's Change view (prototype v10): the Select's 44px pill, Lavender
  * Whisper with the indigo line while the view isn't the default, opening
- * "Show these columns" with a tick box a column. An always-shown column is
- * faded with "Always shown". The reset (Default view) and Done at the foot.
- * The page keeps the view in the table's cookie (useRememberedView).
+ * "Show these columns" with a tick box a column. Show all columns comes first,
+ * with a dash while some are hidden; pressed when every column shows, it hides
+ * all but the always-shown ones, which are faded with "Always shown". The
+ * reset (Default view) and Done at the foot. The page keeps the view in the
+ * table's cookie (useRememberedView).
  */
 export function ChangeView({
   columns,
   hidden,
   onToggle,
+  onToggleAll,
   onReset,
   isDefault,
   label = "Change view",
   title = "Show these columns",
+  allLabel = "Show all columns",
   alwaysLabel = "Always shown",
   resetLabel = "Default view",
   doneLabel = "Done",
@@ -229,10 +263,14 @@ export function ChangeView({
   hidden: ReadonlySet<string>
   /** Shows or hides a column. */
   onToggle: (key: string, show: boolean) => void
+  /** Shows every column, or hides every one that can be hidden. */
+  onToggleAll: (show: boolean) => void
+  /** Puts everything back: the columns shown, their order, their widths and the rows' height. */
   onReset: () => void
   isDefault: boolean
   label?: string
   title?: string
+  allLabel?: string
   alwaysLabel?: string
   resetLabel?: string
   doneLabel?: string
@@ -240,6 +278,8 @@ export function ChangeView({
 }) {
   const [open, setOpen] = useState(false)
   const titleId = useId()
+  const optional = columns.filter((column) => !column.always)
+  const on = optional.filter((column) => !hidden.has(column.key)).length
   return (
     <BasePopover.Root open={open} onOpenChange={setOpen} modal="trap-focus">
       <BasePopover.Trigger
@@ -252,30 +292,20 @@ export function ChangeView({
       />
       <BasePopover.Portal>
         <BasePopover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
-          <BasePopover.Popup aria-labelledby={titleId} className="kit-pop kit-viewpop">
+          <BasePopover.Popup aria-labelledby={titleId} className="kit-pop kit-viewpop" data-pop="rows">
             <p className="kit-fgroups-t" id={titleId}>
               {title}
             </p>
             <div className="kit-viewlist" role="group" aria-labelledby={titleId}>
+              <TickRow strong checked={on === optional.length ? true : on > 0 ? "mixed" : false} onClick={() => onToggleAll(on < optional.length)}>
+                {allLabel}
+              </TickRow>
               {columns.map((column) => {
                 const shown = column.always || !hidden.has(column.key)
                 return (
-                  <button
-                    key={column.key}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={shown}
-                    aria-disabled={column.always ? true : undefined}
-                    className="kit-vrow kit-viewrow"
-                    data-always={column.always ? "" : undefined}
-                    onClick={() => !column.always && onToggle(column.key, !shown)}
-                  >
-                    <i className="kit-vbox" aria-hidden="true">
-                      <Icon name="check" size={16} />
-                    </i>
-                    <span>{column.label}</span>
-                    {column.always && <small>{alwaysLabel}</small>}
-                  </button>
+                  <TickRow key={column.key} checked={shown} always={column.always} note={column.always ? alwaysLabel : undefined} onClick={() => onToggle(column.key, !shown)}>
+                    {column.label}
+                  </TickRow>
                 )
               })}
             </div>

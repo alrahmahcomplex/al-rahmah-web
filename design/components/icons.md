@@ -11,5 +11,5 @@
 - **Every icon button lights up:** a button, link or row that shows a set 1 icon marks itself `data-icon-host` (#507), so hovering it turns its icon active. A one-line icon has no detail, so its button only tints; the Admission form's call link is left unmarked (prototype v64). Under reduced motion the colour still changes, faster (120ms), and nothing moves.
 - **Names:** today, checkin, register, applicants, interviews, followups, reapps, agents, promo, groups, fees, seats, discounts, reopen, reports, roles, audit, search, bell, panel, menu, back, right, check, plus, x, reset, alert, info, phone, user, school, house (the Home entry), link, filter, the form parts' down, calendar and upload, the password field's eye and eye-off, Seats' up (Bring up) and pen (the pencil on a stream), pin (the previous school's region field), tag (a stream's label in a named field), and shift (the Shift key in the search's key hint).
 - The prototype holds each path.
-- A new icon follows the same grid and splits into a main line and a detail. Add it to the library. Never draw it inline in a page.
+- Ask the owner before adding a new icon (The Kit First Rule). With a yes, the icon follows the same grid and splits into a main line and a detail. Add it to the library. Never draw it inline in a page.
 - Icons are `aria-hidden`. The button or link around them carries the name.

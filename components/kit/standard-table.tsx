@@ -638,8 +638,11 @@ export function StandardTable<Row>({
         if (store && (to !== get(column.key) || refused)) {
           if (refused) store.drop(id, column.key)
           const after = edit?.afterEdit?.(row, column.key, to, (key) => (key === column.key ? to : get(key))) ?? []
+          // So do the refused cells it changes with it, such as the score a reset empties.
+          const rewritten = after.filter((change) => edit?.refused?.[change.id]?.[change.key])
+          for (const change of rewritten) store.drop(change.id, change.key)
           store.set([{ id, key: column.key, from: column.value(row), to }, ...after])
-          edit?.onEdit?.(id, column.key)
+          for (const change of [{ id, key: column.key }, ...rewritten]) edit?.onEdit?.(change.id, change.key)
         }
         setActive(null)
         if (stay) focusCell(id, column.key)

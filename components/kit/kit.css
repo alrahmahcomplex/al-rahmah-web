@@ -1139,7 +1139,8 @@ html.rm .kit-bone { animation: none; }
 /* Over the page area, by the edges Toaster measures; the whole window without them. */
 .kit-toasts { display: contents; }
 .kit-toaster[data-sonner-toaster][data-x-position] { left: var(--kit-toast-left, 0px); right: var(--kit-toast-right, 0px); width: auto; transform: none; }
-.kit-toaster [data-sonner-toast] {
+/* Sonner's own styles load later, so these say more: its phone rule would push the toast to the left. */
+.kit-toaster[data-sonner-toaster] [data-sonner-toast] {
   left: 0; right: 0; width: 100%; box-sizing: border-box; padding: 0 16px; display: flex; justify-content: center; pointer-events: none;
   transition: transform var(--gf-t-med) var(--gf-ease-out), opacity var(--gf-t-med) var(--gf-ease-out);
 }

@@ -246,8 +246,19 @@ test("a saved result goes back to No result yet after the question", async ({ pa
   await cell("result").click()
   await chips.getByRole("button", { name: "No result yet" }).click()
   await question.getByRole("button", { name: "Yes, reset the result" }).click()
-  await bar.getByRole("button", { name: "Save" }).click()
-  await page.getByRole("dialog", { name: "Check your 3 changes" }).getByRole("button", { name: "Save 3 changes" }).click()
+  // A colleague corrects the score meanwhile: nothing is reset, and choosing it again starts from their value.
+  const other = await saveLeadCells(await signedIn(MANAGER), a.leadId, a.interviewId, [{ field: "score", from: 80, to: 85 }])
+  if (!other.ok || other.data.cells.some((each) => each.outcome !== "saved")) throw new Error(`colleague's change failed: ${JSON.stringify(other)}`)
+  const saveAll = async () => {
+    await bar.getByRole("button", { name: "Save" }).click()
+    await page.getByRole("dialog", { name: "Check your 3 changes" }).getByRole("button", { name: "Save 3 changes" }).click()
+  }
+  await saveAll()
+  await expect(cell("score")).toContainText("It now says 85%.", { timeout: 15_000 })
+  await cell("result").click()
+  await chips.getByRole("button", { name: "No result yet" }).click()
+  await expect(cell("score")).not.toContainText("It now says")
+  await saveAll()
   await expect(page.getByText("3 changes saved.", { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(cell("result")).toContainText("No result yet")
 

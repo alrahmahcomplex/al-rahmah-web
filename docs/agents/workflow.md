@@ -64,7 +64,7 @@ The full suite runs as parallel jobs:
 
 - **Browser shards.** `e2e/shards.json` holds the number of shards and each spec file's measured seconds, and `scripts/e2e-shards.mjs` gives every spec file on disk to exactly one shard. A new spec file needs no entry. After each green run on main, the `Browser shard seconds` workflow saves that run's seconds to the Actions cache; pull requests and main plan their shards from the newest entry, and the nightly run from the committed file. CI fails if Playwright lists a test no shard holds, if a shard ran anything but its own files, or if a browser test was skipped: `test.skip` and `test.fixme` fail the shard. To change the number of shards, change `shards` in that file and the `browser` matrix in the workflow together; a test keeps them equal.
 - **Sign-in in browser tests.** A test that signs in only to reach a screen uses `signInOnce` from `e2e/log-in.ts`, which signs in on the page once per worker and reuses the session. A test about signing in itself uses `logIn`.
-- **What a browser test checks.** What the screen does: what staff or a parent can reach, do and read. Not how it looks. No pixel sizes or positions, no "fits the screen", no colours or fonts, no animation timings. Screenshots attached to the PR prove the look ([Evidence](#evidence)). When a look check sits inside a test of behaviour, write the behaviour and leave the look check out.
+- **What a browser test checks.** What the screen does: what staff or a parent can reach, do and read. Not how it looks. No pixel sizes or positions, no "fits the screen", no colours or fonts, no animation timings. The builder checks the look by hand against the approved prototype ([Evidence](#evidence)). When a look check sits inside a test of behaviour, write the behaviour and leave the look check out.
 - **The one exception: skeleton outlines.** `e2e/skeleton-outline.spec.ts` compares the layout class names of a staff page's loading skeleton with those of the loaded page ([Loading](../../design/states/loading.md)). Names only, never sizes or colours; it opens no door to other look checks.
 - **Axe scans.** A test tagged `@nightly` runs only in the nightly run and in a run started by hand, where `E2E_NIGHTLY` is set. Every axe scan carries the tag, so a pull request never waits on one.
 - **Retries.** In CI, Playwright retries a failed test once, and Vitest retries an integration test up to two times when it fails with `unavailable` or `AuthRetryableFetchError`. Any other integration failure fails at once.
@@ -76,25 +76,17 @@ The full suite runs as parallel jobs:
 
 Choose evidence that demonstrates the acceptance criteria:
 
-- **Appearance:** inspect relevant viewport sizes and attach screenshots. Use `before-and-after` for a production/Preview pair when comparison makes the change assessable. Agent branches get no Preview, so compare against a local build, or ask the lead for one ([Hosted services → Deployment limit and Previews](hosted-services.md#deployment-limit-and-previews)); a focused screenshot can be enough for a small styling change.
-- **Interaction:** exercise the changed user journey, including relevant failure paths. Use `evidence-driven-testing` when a recording explains a sequence better than test results or screenshots. UI work still requires hands-on inspection.
+- **Appearance:** look at the changed screens yourself in a local build, at the widths they are used at, and compare them with the approved prototype (for a fix under the live-bug exception, with how the screen was before the bug). Say in the PR body what you checked and what you found.
+- **Interaction:** go through the changed user journey by hand, including relevant failure paths, and say in the PR body what you did and what happened. UI work still needs this hands-on check.
 - **Bug:** capture the failing behavior or regression test before fixing it, then the passing result. Existing reliable reproduction evidence may serve as the before state.
 - **Data or permissions:** provide migration/integration results and negative authorization checks, using fixtures.
-- **Documentation or workflow policy:** show the diff, checked links and scenario outcomes. Browser recordings and production comparisons are unnecessary unless the change affects a UI.
+- **Documentation or workflow policy:** show the diff, checked links and scenario outcomes. A browser check is needed only when the change affects a UI.
 
-Evidence need not be duplicated across local runs and Preview. Record which environment and revision each artifact proves. Use [Hosted services](hosted-services.md) when checking a hosted page.
+Record which environment and revision each result comes from. Use [Hosted services](hosted-services.md) when checking a hosted page.
 
-### Attaching evidence to a PR
+### No files on PRs
 
-Screenshots, recordings and report files (such as Lighthouse HTML and JSON) go into the PR through GitHub's own uploader, which stores them as `https://github.com/user-attachments/...` links:
-
-1. In the signed-in in-app browser, open the PR and give the files to its comment box's file input (`#fc-new_comment_field`), at most 20 per upload.
-2. Wait until every `Uploading …` placeholder has become a link. Put those links in the PR description, then empty the comment box and check that no comment was posted.
-3. If uploads start failing, GitHub's upload rate limit (HTTP 429) is the usual cause. Wait for it to reset and carry on. A file GitHub refuses for its size is trimmed, re-encoded (a video with `ffmpeg`, for example) or split; a file type it refuses is zipped.
-
-This is the only way to attach evidence. Never push it to a branch (no `evidence/*` branches and no screenshots committed to any branch), never use a gist or `IMAGE_ADAPTER=gist`, never link files as `blob/...?raw=true`, and never use a third-party file host. `before-and-after` and `evidence-driven-testing` are for capturing only: skip their upload steps (`upload-and-copy.sh` with any adapter, 0x0.st included) and attach their files as above. Vercel builds every pushed branch outside `claude/**`, `codex/**` and `t3/**`, so each push to an evidence branch also spends one of the day's deployments, fails a Preview build and emails the owner.
-
-If no tab is open or GitHub looks signed out, open the PR's URL in the in-app browser yourself and follow [Hosted services](hosted-services.md) to get back in before you ask the human. A sub-agent that cannot ask the human reports the blocker to its parent, with what it tried. Do not switch to another way of hosting the files while you wait.
+Evidence is written in the PR body as words: what was checked, how, and the result. A PR carries no screenshots, recordings, before/after pairs or report files, whether uploaded to GitHub, pushed to a branch or linked from a gist or another host. The owner sees a UI change in its prototype before it is built and in the live app after it ships, so pictures on the PR add nothing. A skill or recipe that captures screenshots or recordings for a PR, or uploads files to one, does not apply here. Screenshots you take for your own hands-on check stay in your scratch or temp folder.
 
 ## Review and acceptance
 
@@ -115,7 +107,7 @@ Resolve verified blocking defects and unmet acceptance criteria. Record accepted
 1. Confirm scope and acceptance criteria, finish applicable local checks, and assemble only relevant evidence. Classify whether this is an app release under [Releasing](releasing.md); add a changelog file in `changes/` only for an app release.
 2. Inspect the diff, apply `unslop` to changed prose and commit. Fetch, and rebase onto `origin/main` only under [Behind main](#behind-main).
 3. Push your branch, using `--force-with-lease` only when rebasing your own pushed branch. Open the PR with its tier/reason, behavior changed, actual verification results, relevant evidence, release classification and risks.
-4. Complete the independent review where required and resolve findings. Wait for the final head's applicable CI to pass. When fixes change the head, update evidence and review only the affected scope.
+4. Complete the independent review where required and resolve findings. Wait for the final head's applicable CI to pass. When fixes change the head, update the reported results and review only the affected scope.
 5. Present the PR URL, any material limitations and the worktree path. Keep the worktree until the PR merges or closes. Then merge under [Releasing → When to merge](releasing.md#when-to-merge), or wait for the owner when it does not hold.
 
 ### Behind main
@@ -128,10 +120,12 @@ Use these cases when changing this workflow; they are checks of the rules, not r
 
 | Example | Expected result |
 |---|---|
-| Correct a README typo | Editorial; document checks; no independent review, browser evidence or app version |
+| Correct a README typo | Editorial; document checks; no independent review, browser check or app version |
 | Change which actions an agent can authorize | Sensitive; policy scenarios and independent review; no runtime tests for Markdown alone; no app version |
 | Change one button's spacing | Prototype first and stop. After the owner says to build it: Routine; relevant static checks, hands-on visual inspection and one review; full CI; app release |
 | Replace a label with words the owner supplied | Prototype first and stop, even for copy only |
+| Open the PR for an approved UI change | Check the screens by hand against the prototype; describe the check and its result in the PR body; attach no screenshots, recordings or before/after pairs |
+| A skill's steps say to capture before/after screenshots or upload a recording to the PR | Skip those steps; report the check in words |
 | Restore a broken Submit button that blocks parents to how it was before the bug | Fix through the normal workflow without a prototype, then tell the owner |
 | Build an approved concept that needs a screen the prototype did not show | Build the approved parts; prototype the new screen and stop |
 | A screen needs a field, card, banner or icon the design kit lacks | Ask the owner first and draw nothing until they agree. With a yes, draw the part on the prototype's Design system page and on the screen, then stop. After the owner says to build it: add it to the kit and the kit page, then use it; Routine |

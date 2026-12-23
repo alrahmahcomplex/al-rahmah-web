@@ -8,7 +8,7 @@ Take the lock before any of these, and release it straight after:
 
 - `npm run db:reset`
 - `npm run test:integration` or `npm run test:e2e`
-- `npm run build`, `npm run e2e:serve`, or an evidence server
+- `npm run build`, `npm run e2e:serve`, or a local server for hands-on checks
 
 Run it through `node scripts/with-db-lock.mjs [--reset] -- <command>`, which waits its turn, releases the lock when it ends, and after a reset puts main's schema back if your migrations differ (`--help` lists the options). The same lock by hand:
 
@@ -27,7 +27,7 @@ If `mkdir` fails, someone holds it: read `owner`, wait, and try again. Never bui
 ## Ports
 
 - Browser tests use 3100, under the lock. Playwright reuses a server already on 3100 only when it serves this worktree's build, and fails otherwise. It also starts the same build on 3101 with a Turnstile secret that always fails, for the public forms' rejection path; stop that one too when a run leaves it behind.
-- Evidence servers use 3200 plus the ticket number's last two digits: #67 uses 3267, and so does #167. Before you use a port, check that nothing listens on it, or that the listener is your own server.
+- Servers for hands-on checks use 3200 plus the ticket number's last two digits: #67 uses 3267, and so does #167. Before you use a port, check that nothing listens on it, or that the listener is your own server.
 - Stop every server you start before you report. On Windows, stopping the shell that ran `next start` can leave the server running; check the port and stop the process that owns it:
 
   ```powershell

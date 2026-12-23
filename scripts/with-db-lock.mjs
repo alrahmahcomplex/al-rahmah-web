@@ -29,6 +29,8 @@ Exit codes: the command's own code; 64 wrong usage; 69 database not ready;
 70 main's schema was not put back; 75 gave up waiting; 130/143 interrupted.`
 
 const NO_PID_STALE_MS = 60 * 60_000
+// How long Postgres gets to recover after a failed reset. Only the tests shorten it.
+const RECOVERY_MS = Number(process.env.WITH_DB_LOCK_RECOVERY_MS) || 25_000
 const LOCK_ENV = "WITH_DB_LOCK_TOKEN"
 const DB_COMMAND = /test:integration|tests[/\\]integration|test:e2e|playwright|\bdb:reset\b|\bsupabase\b|--project integration/
 const SCHEMA_COMMAND = /\bdb:reset\b|\bdb reset\b|\bmigration up\b|\bdb push\b/
@@ -423,7 +425,7 @@ async function main() {
     if (first.code === 0 || signals > allowedSignals || !RESET_FLAKE.test(first.output)) return first.code
     const { project } = supabaseConfig(root)
     for (let attempt = 0; attempt < 6; attempt++) {
-      if (attempt) await sleep(Math.min(5000, options.poll))
+      if (attempt) await sleep(RECOVERY_MS / 5)
       if (signals > allowedSignals) return first.code
       if (containers(project)?.find((container) => container.name === `supabase_db_${project}`)?.healthy) {
         say("The reset hit the known Windows container error and Postgres is healthy. Trying once more in the same hold.")

@@ -367,10 +367,23 @@ setTimeout(() => process.exit(9), 60_000)`)
     assert.equal((await start(fx, ["--reset", ...job(fx, "never", 0)]).done).code, 1)
     assert.deepEqual(log(fx), ["reset"])
     failNext(fx, "reset", 1, FLAKE, "supabase_db_fake|running|Up (unhealthy)")
-    const unhealthy = await start(fx, ["--reset", ...job(fx, "never", 0)]).done
+    const unhealthy = await start(fx, ["--reset", ...job(fx, "never", 0)], { env: { WITH_DB_LOCK_RECOVERY_MS: "500" } }).done
     assert.equal(unhealthy.code, 1)
     assert.match(unhealthy.output, /did not become healthy/)
     assert.deepEqual(log(fx), ["reset", "reset"])
+  })
+
+  test("--reset waits for Postgres to recover, however short --poll is", async (t) => {
+    const fx = fixture(t)
+    await withApi(fx, t)
+    const healthy = readFileSync(fx.dockerState, "utf8")
+    failNext(fx, "reset", 1, FLAKE, "supabase_db_fake|running|Up (unhealthy)")
+    const run = start(fx, ["--poll", "10ms", "--reset", ...job(fx, "tests", 0)])
+    await until(() => run.output().includes("DbSetupError"), "the failed reset")
+    await wait(1500) // longer than six short polls
+    writeFileSync(fx.dockerState, healthy)
+    assert.equal((await run.done).code, 0, run.output())
+    assert.deepEqual(log(fx), ["reset", "reset", "tests start", "tests end"])
   })
 
   test("a failed restore is reported, and does not hide the command's own failure", async (t) => {

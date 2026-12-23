@@ -2103,6 +2103,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { filters: "'{}'::jsonb", columns: "array['admission_number']" },
     agent: { refused: "not_permitted" },
   },
+  "public.record_table_export(kind text, columns text[], row_count integer, output text, filters jsonb)": {
+    roles: ["authenticated"],
+    args: {
+      kind: "'interviews'",
+      columns: "array['sn', 'student']",
+      row_count: "1",
+      output: "'xlsx'",
+      filters: `'{"enrollment_year": 2027, "scope": "current_view"}'::jsonb`,
+    },
+    agent: { refused: "not_permitted" },
+  },
 }
 
 export const RELATIONS: Record<string, RelationEntry> = {
@@ -3173,6 +3184,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.record_agent_invite(attempt_id uuid, result text, error_code text)": {
     category: "no_student_data",
     reason: "an agent's invite",
+  },
+  "public.record_table_export(kind text, columns text[], row_count integer, output text, filters jsonb)": {
+    category: "no_student_data",
+    reason: "records that a table was exported or printed: its columns, how many rows and the year, never a student",
   },
   "public.recreate_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, reason text)": {
     category: "count",

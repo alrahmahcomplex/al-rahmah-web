@@ -157,6 +157,8 @@ export type ChoiceTilesProps = {
   layout?: "rows" | "two" | "three" | "four" | "pair"
   /** Segmented tiles only: 56px, the label in Exo 800 italic indigo, as the kit page shows a class choice. */
   big?: boolean
+  /** Segmented tiles only: 44px, the label in Exo 600 italic 14px indigo, for a short choice under a sheet's ruled title (the Export sheet's Kind of file, #811). */
+  compact?: boolean
   describedBy?: string
   /** Native required: the form will not submit until one is chosen. */
   required?: boolean
@@ -164,7 +166,7 @@ export type ChoiceTilesProps = {
 }
 
 /** Real radios drawn as pills. The fieldset keeps arrow-key movement and the legend. */
-export function ChoiceTiles({ name, legend, options, value, onChange, layout = "rows", big, describedBy, required, children }: ChoiceTilesProps) {
+export function ChoiceTiles({ name, legend, options, value, onChange, layout = "rows", big, compact, describedBy, required, children }: ChoiceTilesProps) {
   const radio = (o: ChoiceOption) => (
     <input type="radio" name={name} value={o.value} required={required} checked={value === o.value} onChange={() => onChange(o.value)} aria-describedby={describedBy} />
   )
@@ -187,7 +189,7 @@ export function ChoiceTiles({ name, legend, options, value, onChange, layout = "
           </label>
         ))
       ) : (
-        <div className={cn("gf-seg", layout === "pair" ? "gf-two gf-pair" : `gf-${layout}`, big && "gf-big")}>
+        <div className={cn("gf-seg", layout === "pair" ? "gf-two gf-pair" : `gf-${layout}`, big && "gf-big", compact && "gf-compact")}>
           {options.map((o) => (
             <label key={o.value} lang={o.lang}>
               {radio(o)}

@@ -451,6 +451,7 @@ export function SkeletonHeader({
   subtitle,
   chips,
   actions,
+  more,
   actionHeight = 44,
   flush,
 }: {
@@ -466,12 +467,14 @@ export function SkeletonHeader({
   /** A subtitle of chips instead, one width per chip. */
   chips?: readonly CSSProperties["width"][]
   actions?: readonly CSSProperties["width"][]
+  /** The page's round More button, as `PageHeader more`. */
+  more?: boolean
   actionHeight?: 36 | 44
   /** No space under it, as its page's `PageHeader flush`. */
   flush?: boolean
 }) {
   return (
-    <header className="kit-ph" data-flush={flush ? "" : undefined}>
+    <header className="kit-ph" data-flush={flush ? "" : undefined} data-act={more ? "more" : undefined}>
       <div>
         <div className="kit-ph-line">
           {back && <SkeletonBlock width={40} height={40} shape="pill" />}
@@ -496,9 +499,10 @@ export function SkeletonHeader({
           </span>
         </p>
       )}
-      {actions && actions.length > 0 && (
+      {(more || (actions && actions.length > 0)) && (
         <div className="kit-ph-act">
-          {actions.map((width, index) => (
+          {more && <SkeletonBlock width={44} height={44} shape="pill" />}
+          {actions?.map((width, index) => (
             <SkeletonBlock key={index} width={width} height={actionHeight} shape="pill" />
           ))}
         </div>

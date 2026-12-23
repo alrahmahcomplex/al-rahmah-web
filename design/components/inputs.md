@@ -116,3 +116,6 @@
 
 **Two names side by side** (`NamePair`)
 - Two names to compare, each 15px under a 13px Ink Soft label, in a 0.75px Indigo outline with 20px corners and a dashed line between. Register students and the applicant record use the same part.
+
+**A file to pick** (`FilePicker`)
+- In a sheet, one large dashed area takes the file (`look="area"`): 20px corners, an upload icon, "Choose a file" and the kinds it takes under it. Once a file is picked the line is whole and Indigo, with a tick, the file's name and how many rows it holds. The Import sheet uses it.

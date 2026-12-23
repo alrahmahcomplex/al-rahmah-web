@@ -24,6 +24,8 @@ export function showReasons(scroller: HTMLElement): () => void {
     if (!cell?.dataset.why || picking || isArranging()) return hide()
     const box = cell.getBoundingClientRect()
     tip.textContent = cell.dataset.why
+    // Measured from the window's edge: where it last stood would squeeze it.
+    tip.style.left = "0"
     tip.hidden = false
     const below = box.bottom + 6
     tip.style.top = `${below + tip.offsetHeight + 8 > window.innerHeight ? box.top - tip.offsetHeight - 6 : below}px`

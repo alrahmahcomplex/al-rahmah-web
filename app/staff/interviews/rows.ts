@@ -2,6 +2,9 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import type { InterviewListItem } from "@/lib/services/interview-list"
 import type { ReleaseStatus } from "@/lib/services/result-release"
 
+import { closedState } from "../applicants/[id]/closed-state"
+import type { BoardRow } from "./board"
+
 export type InterviewRow = InterviewListItem & {
   // The day the result on show was last sent, in Tanzania ("YYYY-MM-DD");
   // null when never sent, or changed since, which counts as not sent.
@@ -31,4 +34,27 @@ export function interviewRows(
       readyToSend: status.readyToSend,
     }
   })
+}
+
+// The year's rows as the table, its files and its printed pages hold them.
+export function boardRows(interviews: readonly InterviewListItem[], statuses: ReadonlyMap<string, ReleaseStatus>): BoardRow[] {
+  return interviewRows(interviews, statuses).map((interview) => ({
+    id: interview.id,
+    leadId: interview.lead.id,
+    serialNumber: interview.serialNumber,
+    admissionNumber: interview.lead.admissionNumber,
+    studentName: interview.lead.studentName,
+    className: interview.lead.className,
+    dayOrBoarding: interview.lead.dayOrBoarding,
+    gender: interview.lead.gender,
+    status: interview.lead.closed ? closedState(interview.lead) : "Open",
+    registeredOn: tanzaniaToday(new Date(interview.registeredAt)),
+    interviewedOn: interview.interviewDate,
+    result: interview.result,
+    score: interview.score,
+    feeStatus: interview.feeStatus,
+    sentOn: interview.sentOn,
+    readyToSend: interview.readyToSend,
+    closed: interview.lead.closed ? { text: closedState(interview.lead), declined: interview.lead.status === "Declined" } : null,
+  }))
 }

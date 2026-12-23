@@ -9,13 +9,12 @@ import { listInterviewYearCounts, listYearInterviews } from "@/lib/services/inte
 import { listYearReleaseStatus } from "@/lib/services/result-release"
 import { createClient } from "@/utils/supabase/server"
 
-import { closedState } from "../applicants/[id]/closed-state"
 import { NoAccessPage } from "../no-access/no-access-page"
 import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { requireStaff } from "../session"
-import { defaultInterviewYear, parseYear, type BoardRow } from "./board"
+import { defaultInterviewYear, parseYear } from "./board"
 import { InterviewsBoard } from "./interviews-board"
-import { interviewRows } from "./rows"
+import { boardRows } from "./rows"
 
 // Edit mode saves through a Server Action of this page, which stops starting
 // students at 45 seconds (edit-actions.ts). Sixty seconds is within Vercel
@@ -66,25 +65,7 @@ export default async function InterviewsPage({
   const [list, statuses] = askedYear ?? (await readYear(year))
   if (!list.ok || !statuses.ok) return <Unavailable />
 
-  const rows: BoardRow[] = interviewRows(list.data, statuses.data).map((interview) => ({
-    id: interview.id,
-    leadId: interview.lead.id,
-    serialNumber: interview.serialNumber,
-    admissionNumber: interview.lead.admissionNumber,
-    studentName: interview.lead.studentName,
-    className: interview.lead.className,
-    dayOrBoarding: interview.lead.dayOrBoarding,
-    gender: interview.lead.gender,
-    status: interview.lead.closed ? closedState(interview.lead) : "Open",
-    registeredOn: tanzaniaToday(new Date(interview.registeredAt)),
-    interviewedOn: interview.interviewDate,
-    result: interview.result,
-    score: interview.score,
-    feeStatus: interview.feeStatus,
-    sentOn: interview.sentOn,
-    readyToSend: interview.readyToSend,
-    closed: interview.lead.closed ? { text: closedState(interview.lead), declined: interview.lead.status === "Declined" } : null,
-  }))
+  const rows = boardRows(list.data, statuses.data)
 
   // The year on show is offered even when it has no registrations, so the
   // year list always says which one is open.

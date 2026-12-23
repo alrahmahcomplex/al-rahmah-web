@@ -273,6 +273,27 @@ export const upload = icon({
   detail: <path d="M12 15.5V4.5M7.5 8.5 12 4l4.5 4.5" />,
 })
 
+// The More button and Print (#811, prototype AWArJ7kASGbcg3GeC7UyVM v35).
+export const more = icon({
+  outline: <path d="M12 5.5h.01M12 12h.01" strokeWidth={3.2} />,
+  detail: <path d="M12 18.5h.01" strokeWidth={3.2} />,
+})
+
+export const print = icon({
+  outline: (
+    <>
+      <path d="M7 17H5.5A2.5 2.5 0 0 1 3 14.5v-4A2.5 2.5 0 0 1 5.5 8h13a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-2.5 2.5H17" />
+      <path d="M7 8V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V8" />
+    </>
+  ),
+  detail: (
+    <>
+      <path d="M7 14h10v6.5H7z" />
+      <path d="M9.5 17.2h5" />
+    </>
+  ),
+})
+
 // Export's icon, upload turned round (Applicants, prototype D7FoCbSoow7QWMMDAf1MVf
 // v2): the same tray, the arrow pointing down as the detail.
 export const download = icon({
@@ -383,6 +404,8 @@ export const ICONS = {
   calendar,
   upload,
   download,
+  more,
+  print,
   eye,
   "eye-off": eyeOff,
   up,

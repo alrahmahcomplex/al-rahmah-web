@@ -22,12 +22,15 @@ export const PAGE_ACTIONS_ID = "kit-page-actions"
  * v2). Before the title an optional Round Back; after it an optional count,
  * School tag and status tags. On a phone the actions go under the subtitle. A
  * page passes its actions here; a client part deeper in the page can add one
- * through PageActions instead.
+ * through PageActions instead. A table page's More button (`more`) sits at
+ * the right end of the title's row at every width, or just before the page's
+ * own button when it has one.
  */
 export function PageHeader({
   title,
   subtitle,
   actions,
+  more,
   count,
   countLabel,
   trail,
@@ -42,6 +45,8 @@ export function PageHeader({
   title: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
+  /** A `MoreMenu`: Import, Export and Print on a page with a table (#811). It keeps the actions beside the title on a phone too, while there is room. */
+  more?: ReactNode
   /** A total after the title, in a pill of the title's height, such as the year's interviews. */
   count?: number
   /** The count's name for a screen reader, such as "142 interviews". */
@@ -74,7 +79,7 @@ export function PageHeader({
   // line up with the title rather than with the title and subtitle together.
   // It comes before the actions in the page's order, as on a phone's screen.
   return (
-    <header className={cn("kit-ph", className)} data-flush={flush ? "" : undefined} data-act={actionsStay ? "stay" : undefined}>
+    <header className={cn("kit-ph", className)} data-flush={flush ? "" : undefined} data-act={actionsStay ? "stay" : more ? "more" : undefined}>
       <div>
         <div className="kit-ph-line">
           {back && <BackButton {...back} size={40} className="kit-ph-back" />}
@@ -87,6 +92,7 @@ export function PageHeader({
       </div>
       {subtitle && <p className="kit-ph-sub">{subtitle}</p>}
       <div id={level === 1 ? PAGE_ACTIONS_ID : undefined} className="kit-ph-act">
+        {more}
         {actions}
       </div>
     </header>

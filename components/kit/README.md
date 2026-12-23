@@ -69,7 +69,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `PersonNameBoxes`, `StudentNameBoxes`, `FatherNameBoxes`, `FullNameBox`, `CodeBox` from the guided form | one free-text name field, a code field without the hyphen |
 | `Disclosure` | `ui/collapsible`, `<details>` |
 | `LinkBox` (a saved link in mono on Lavender Whisper under its 13.5px label; `urlRef` lets a refused copy select it) | a link shown as plain text in a card (WhatsApp groups, the agents' waiting code and profile) |
-| `FilePicker` | a bare `<input type="file">` |
+| `FilePicker` (`look="area"` for the large dashed area a sheet has) | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
 | `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen, a struck price written by hand (`Change strike`) |
@@ -104,7 +104,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |
 | `Sheet`, `ConfirmSheet` (a decision: its button and Cancel), `InlineEditor`, `InlineFields`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, the guided form's old bottom sheet |
-| `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
+| `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `MoreMenu` (a page's round More button, `PageHeader more`), `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
+| `ExportSheet`, `PrintSheet`, `ImportSheet` (a standard table's files), `PrintTable`, `PaperPages` (the printed page) | an export, print or import sheet of a page's own, print rules in screen CSS |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`, `under`); `searchBoxKey` for its box's arrows and Esc | a hand-made list of search results under a search box, screen CSS that hides its key foot or tags on a phone or places it under its box, or a hand-written arrow and Esc handler |
 | `StatCard`, `StatCardHoverButton`, `StatColumn` (stat cards beside a chart) | a hand-made number card, screen CSS that hides a card's button until hover, a screen's own grid of stat cards |
@@ -461,7 +462,7 @@ It draws the dashed line and the small Save and Cancel; when it closes, focus go
 </FilterPopover>
 ```
 
-`ActionMenu` is a menu of actions: the narrow popover titled More actions (or `title="Move to…"`), its full-width Small buttons left-aligned, 6px apart. Each `ActionMenuItem` closes it, then runs; a page goes in as a `ButtonLink size="small"`. `FilterPopover` is a panel's filter: the 40px round Filter button, its dot lit while `on`, opening a popover of choice lists 12px apart that apply at once.
+`ActionMenu` is a menu of actions: a narrow popover of full-width 34px rows, no title unless it is given one (`title="Move to…"`). `MoreMenu` is the page's own: the round More button in `PageHeader more`, holding what a page needs now and then, such as Import, Export and Print; its `ref` is the button, for a sheet's `finalFocus`. Each `ActionMenuItem` closes it, then runs; a page goes in as a `ButtonLink size="small"`. `FilterPopover` is a panel's filter: the 40px round Filter button, its dot lit while `on`, opening a popover of choice lists 12px apart that apply at once.
 
 ## Toasts and confetti
 

@@ -1,0 +1,9 @@
+/* ---------- the Import sheet (#811, prototype AWArJ7kASGbcg3GeC7UyVM v35) ---------- */
+.kit-link.kit-imp-tpl { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+.kit-imp-file { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gf-indigo); overflow-wrap: anywhere; }
+.kit-imp-file > .gf-ic, .kit-imp-bad > .gf-ic { flex: none; }
+.kit-imp-sum { display: flex; flex-direction: column; gap: 8px; }
+.kit-imp-sum p { margin: 0; }
+.kit-imp-bad { display: flex; align-items: center; gap: 6px; color: var(--gf-red); }
+.kit-imp-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 22px; list-style: disc; color: var(--gf-ink-soft); font-size: 13.5px; overflow-wrap: anywhere; }
+.kit-imp-quiet { color: var(--kit-quiet, var(--gf-quiet)); font-size: 13.5px; }

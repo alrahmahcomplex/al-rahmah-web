@@ -1,7 +1,7 @@
 "use client"
 
 import { Popover as BasePopover } from "@base-ui/react/popover"
-import type { MouseEvent, ReactElement, ReactNode } from "react"
+import type { MouseEvent, ReactElement, ReactNode, Ref } from "react"
 
 import type { IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -14,6 +14,10 @@ export type PopoverProps = {
   trigger: ReactElement
   /** The heading, in the Card title style; it names the popover. */
   title: ReactNode
+  /** The title only names the popover for a screen reader (a More menu); nothing shows. */
+  titleHidden?: boolean
+  /** The side of its button it lines up with: the right (`end`) by default. */
+  align?: "start" | "end"
   /** A line under the heading. */
   description?: ReactNode
   /** `wide` 340px (the bell's list), `narrow` 230px (the account menu). */
@@ -32,14 +36,14 @@ export type PopoverProps = {
  * button's corner. Tab stays inside; Escape and a click outside close it,
  * and focus returns to the button.
  */
-export function Popover({ trigger, title, description, size = "wide", closeLabel, open, onOpenChange, children, className }: PopoverProps) {
+export function Popover({ trigger, title, titleHidden, align = "end", description, size = "wide", closeLabel, open, onOpenChange, children, className }: PopoverProps) {
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined} modal="trap-focus">
       <BasePopover.Trigger render={trigger} />
       <BasePopover.Portal>
-        <BasePopover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
+        <BasePopover.Positioner side="bottom" align={align} sideOffset={8} collisionPadding={16} className="kit-pop-pos">
           <BasePopover.Popup data-size={size} className={cn("kit-pop", className)}>
-            <BasePopover.Title className="kit-card-title">{title}</BasePopover.Title>
+            <BasePopover.Title className={titleHidden ? "sr-only" : "kit-card-title"}>{title}</BasePopover.Title>
             {description && <BasePopover.Description className="kit-pop-desc">{description}</BasePopover.Description>}
             {children}
             <BasePopover.Close className="sr-only" tabIndex={-1}>
@@ -76,27 +80,48 @@ export function PopoverClose({ render }: { render: ReactElement }) {
 }
 
 /**
- * A menu of actions (an applicant's or an agent's More, Roles' Move to…): the
- * narrow popover holding full-width small buttons, left-aligned, 6px apart,
- * each one closing it. A `ButtonLink` in it takes `size="small"` too.
+ * A menu of actions (a table page's, an applicant's or an agent's More,
+ * Roles' Move to…): full-width small buttons, left-aligned, 8px apart, 16px
+ * from the card's edges and 180px across or as wide as the longest, each one
+ * closing it. A More menu shows no title; one that asks something
+ * ("Move to…") does. A `ButtonLink` in it takes `size="small"` too.
  */
 export function ActionMenu({
   trigger,
-  title = "More actions",
+  title,
+  align,
   closeLabel = "Close",
   children,
 }: {
   /** The More button. */
   trigger: ReactElement
+  /** Shown over the actions; left out, the menu is "More actions" to a screen reader only. */
   title?: ReactNode
+  align?: "start" | "end"
   closeLabel?: string
   /** `ActionMenuItem`s, or a `ButtonLink` for an action that is a page. */
   children: ReactNode
 }) {
   return (
-    <Popover size="narrow" trigger={trigger} title={title} closeLabel={closeLabel}>
+    <Popover trigger={trigger} title={title ?? "More actions"} titleHidden={title === undefined} align={align} closeLabel={closeLabel} className="kit-actpop">
       <div className="kit-actmenu">{children}</div>
     </Popover>
+  )
+}
+
+/**
+ * A page's More button and its menu (#811, prototype AWArJ7kASGbcg3GeC7UyVM
+ * v35): round, 44px, three dots, at the right end of the title's row
+ * (`PageHeader more`). A page with an orange button keeps that at the right
+ * end, with More just before it and its menu opening from its left (`beside`).
+ * `ref` is the button, for a sheet's `finalFocus`: the item that opened the
+ * sheet has gone by then.
+ */
+export function MoreMenu({ beside, children, ref }: { beside?: boolean; children: ReactNode; ref?: Ref<HTMLButtonElement> }) {
+  return (
+    <ActionMenu trigger={<RoundButton ref={ref} icon="more" label="More actions" size={44} className="kit-more" />} align={beside ? "start" : "end"}>
+      {children}
+    </ActionMenu>
   )
 }
 

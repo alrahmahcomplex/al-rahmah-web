@@ -9,6 +9,7 @@ import {
   type CellGetter,
   ChangeView,
   createDraftStore,
+  type DraftChange,
   type DraftStore,
   EditTableButton,
   EmptyState,
@@ -36,7 +37,6 @@ import {
   useWideScreen,
   writeListAddress,
 } from "@/components/kit"
-import { pickWords } from "@/lib/list-board"
 import { schoolOfClass } from "@/lib/school-of-class"
 import { formatDate } from "@/lib/school-calendar"
 import { LEAD_CLASSES } from "@/lib/services/leads"
@@ -44,7 +44,6 @@ import type { School } from "@/lib/services/no-access"
 import {
   defaultView,
   filterChipsTwoAcross,
-  filterOn,
   hideColumn,
   inViewOrder,
   isDefaultView,
@@ -75,8 +74,10 @@ import {
   type BoardState,
   type ColumnKey,
 } from "./board"
+import { COLUMN_LABELS, filtersOnWords, listedValues, NONE_OPTIONS } from "./column-words"
 import type { EditModeProps, Refused } from "./edit-mode"
 import { InterviewSheet } from "./interview-sheet"
+import { MoreActions } from "./more-actions"
 import { recordFromInterviews } from "./record-link"
 import { afterEdit, blockedWhy, checkCell, CELL_FIELDS, interviewedBounds } from "./rules"
 import { useSendMany } from "./send-many"
@@ -135,11 +136,7 @@ const rowLabel = (row: BoardRow) => `${row.studentName}, ${row.admissionNumber},
 const rowKey = (row: BoardRow) => row.id
 
 // Each column's look, beside its rules in board.ts. The widths are the first paint's, before the values are measured.
-type Look = Omit<StandardColumn<BoardRow>, keyof (typeof INTERVIEW_COLUMNS)[number]> & {
-  // What "Filtered by" calls a pick of more than one, such as "3 students".
-  noun?: string
-  noneOption?: string
-}
+type Look = Omit<StandardColumn<BoardRow>, keyof (typeof INTERVIEW_COLUMNS)[number] | "label" | "noneOption">
 
 /** The Interviews columns as the table draws them. */
 function tableColumns({
@@ -158,38 +155,31 @@ function tableColumns({
   rights: InterviewEditRights
   sees: readonly School[]
   openName: (row: BoardRow) => void
-}): (StandardColumn<BoardRow> & { key: ColumnKey; noun?: string })[] {
+}): (StandardColumn<BoardRow> & { key: ColumnKey })[] {
   // A class change goes only to the classes of the schools the person sees, as on the record (ADR 0011).
   const seenClasses = LEAD_CLASSES.filter((className) => sees.includes(schoolOfClass(className)))
   const looks: Record<ColumnKey, Look> = {
     sn: {
-      label: "S/N",
       width: 64,
-      noun: "numbers",
       placeholders: ["1", String(Math.max(count, 1))],
       cell: (row) => <span className="kit-strong">{row.serialNumber}</span>,
     },
     registered: {
-      label: "Registered",
       width: 124,
       dayBounds: { max: today },
       words: dayWords(""),
       cell: (_, value) => day(value),
     },
     student: {
-      label: "Student",
       width: 236,
       frozen: true,
-      noun: "students",
       sortWords: NAME_SORT_WORDS,
       cell: (row) => <NameCell name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />} closed={!!row.closed} />,
       // The name saves from its own sheet, at once, never as a draft.
       editor: openName,
     },
     admission: {
-      label: "Admission Number",
       width: 156,
-      noun: "numbers",
       cell: (row) => (
         <span className="kit-nowrap">
           <Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />
@@ -197,26 +187,21 @@ function tableColumns({
       ),
     },
     status: {
-      label: "Status",
       width: 168,
       cell: (row) => (row.closed ? <Tag tone={row.closed.declined ? "bad" : "line"}>{row.closed.text}</Tag> : quiet("Open")),
     },
     gender: {
-      label: "Gender",
       width: 104,
-      noneOption: "Not given",
       noneLast: true,
       noneLabel: "Not given",
     },
     class: {
-      label: "Class",
       width: 100,
       cell: (_, value) => <span className="kit-nowrap">{String(value)}</span>,
       editOptions: () => seenClasses,
     },
-    boarding: { label: "Day or boarding", width: 136 },
+    boarding: { width: 136 },
     interviewed: {
-      label: "Interviewed",
       width: 124,
       noneLabel: "Not yet",
       dayBounds: { max: today },
@@ -225,28 +210,22 @@ function tableColumns({
       editBounds: (row) => interviewedBounds(row, today),
     },
     result: {
-      label: "Result",
       width: 124,
-      noneOption: "No result yet",
       noneLabel: "No result yet",
       cell: (_, value) => (value === null ? <span className="kit-st-none kit-nowrap">No result yet</span> : <ResultTag result={value as NonNullable<BoardRow["result"]>} />),
     },
     score: {
-      label: "Score",
       width: 84,
       align: "end",
-      noun: "scores",
       placeholders: ["0", "100"],
       words: (_, value) => (value === null || value === "" ? "–" : `${value}%`),
       cell: (_, value) => (value === null || value === "" ? quiet("–") : `${value}%`),
     },
     fee: {
-      label: "Interview fee",
       width: 128,
       cell: (_, value) => <Tag tone={value === "Paid" ? "ok" : "wait"}>{String(value)}</Tag>,
     },
     sent: {
-      label: "Result sent",
       width: 124,
       words: (row) => (row.sentOn ? formatDate(row.sentOn) : "Not sent"),
       cell: (row) => sentCell(row) ?? (row.sentOn ? day(row.sentOn) : quiet("Not sent")),
@@ -255,6 +234,8 @@ function tableColumns({
   return INTERVIEW_COLUMNS.map((column) => ({
     ...column,
     ...looks[column.key],
+    label: COLUMN_LABELS[column.key],
+    noneOption: NONE_OPTIONS[column.key],
     editable: mayEdit(column.key, rights),
     lockWhy: LOCK_WHY[column.key],
     blockedWhy: CELL_FIELDS[column.key] ? (row: BoardRow, get: CellGetter) => blockedWhy(column.key, row, get) : undefined,
@@ -267,20 +248,6 @@ function useDrawnColumns<Column extends { key: string }>(columns: readonly Colum
     const keys = onShow.split(",")
     return inViewOrder(columns, order).filter((column) => keys.includes(column.key))
   }, [columns, order, onShow])
-}
-
-/** How "Filtered by" says a column's filter. */
-function filterWords(column: StandardColumn<BoardRow> & { noun?: string }, filter: TableFilter, listed: readonly string[]): string {
-  const show = (value: string) => (column.type === "date" ? formatDate(value) : column.key === "score" ? `${value}%` : value)
-  if ("pick" in filter)
-    return `${column.label}: ${pickWords(filter.pick, listed, column.noun ?? "values", (value) => (value === "" ? (column.noneOption ?? "none") : show(value)))}`
-  if ("range" in filter) {
-    const { from, to } = filter.range
-    const range = from && to ? (from === to ? show(from) : `${show(from)} to ${show(to)}`) : from ? `from ${show(from)}` : `up to ${show(to)}`
-    return `${column.label} ${range}`
-  }
-  if (column.key === "sent") return `Result ${filter.options.map((option) => option.toLowerCase()).join(", ")}`
-  return filter.options.map((option) => (option === "" ? (column.noneOption ?? "None") : option)).join(", ")
 }
 
 /**
@@ -397,6 +364,17 @@ export function InterviewsBoard({
     }
   }
 
+  // A file's changes wait in the table as typed ones do. A cell the last save refused starts again from the value saved now.
+  const putChanges = (changes: readonly DraftChange[]) => {
+    setEditing(true)
+    for (const { id, key } of changes) {
+      if (!refused[id]?.[key]) continue
+      store.drop(id, key)
+      edit.onEdit?.(id, key)
+    }
+    store.set(changes)
+  }
+
   const columns = useMemo(
     () =>
       tableColumns({
@@ -463,7 +441,7 @@ export function InterviewsBoard({
   const setFilter = (key: string, filter: TableFilter | null) => set({ filters: withFilter(state.filters, key, filter) })
   const columnOf = (key: string) => columns.find((column) => column.key === key)!
   // A text column's list: the values of the rows the other filters leave; and every value in the year, for the pick.
-  const listValues = (key: string) => [...new Set(rows.filter((row) => passes(row, state, terms, key)).map((row) => textOf(columnOf(key).value(row))))]
+  const listValues = (key: string) => listedValues(key as ColumnKey, rows, state, terms)
   const columnValues = (key: string) => [...new Set(rows.map((row) => textOf(columnOf(key).value(row))))]
   // How many rows a choice would leave, the other filters and the search kept.
   const optionCount = (key: string, option: string) => rows.filter((row) => passes(row, state, terms, key) && textOf(columnOf(key).value(row)) === option).length
@@ -525,9 +503,11 @@ export function InterviewsBoard({
   }
   const clearFilters = () => set({ filters: {} })
 
-  const on = drawn
-    .filter((column) => filterOn(state.filters[column.key]))
-    .map((column) => filterWords(column, state.filters[column.key], listValues(column.key)))
+  const on = filtersOnWords(
+    drawn.map((column) => column.key),
+    rows,
+    state,
+  )
 
   const open = state.open ? (rows.find((row) => row.id === state.open) ?? null) : null
   const matching = state.q.trim() !== "" || on.length > 0
@@ -535,7 +515,25 @@ export function InterviewsBoard({
 
   return (
     <>
-      <PageHeader title="Interviews" count={rows.length} countLabel={`${rows.length} ${rows.length === 1 ? "interview" : "interviews"} for ${year}`} />
+      <PageHeader
+        title="Interviews"
+        count={rows.length}
+        countLabel={`${rows.length} ${rows.length === 1 ? "interview" : "interviews"} for ${year}`}
+        more={
+          <MoreActions
+            year={year}
+            rows={rows}
+            state={state}
+            shown={drawn.map((column) => column.key)}
+            canImport={canEditAny && wide}
+            mayEdit={(key) => mayEdit(key, rights)}
+            sees={sees}
+            today={today}
+            drafts={(id) => store.row(id)}
+            onImport={putChanges}
+          />
+        }
+      />
       <TableStage>
         <ToolsRow table>
           <SearchField

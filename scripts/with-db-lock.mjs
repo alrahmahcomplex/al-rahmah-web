@@ -30,7 +30,7 @@ Exit codes: the command's own code; 64 wrong usage; 69 database not ready;
 
 const NO_PID_STALE_MS = 60 * 60_000
 const LOCK_ENV = "WITH_DB_LOCK_TOKEN"
-const DB_COMMAND = /test:integration|test:e2e|playwright|\bdb:reset\b|\bsupabase\b|--project integration/
+const DB_COMMAND = /test:integration|tests[/\\]integration|test:e2e|playwright|\bdb:reset\b|\bsupabase\b|--project integration/
 const SCHEMA_COMMAND = /\bdb:reset\b|\bdb reset\b|\bmigration up\b|\bdb push\b/
 const RESET_FLAKE = /DbSetupError|error running container/i
 
@@ -116,7 +116,11 @@ function stillRuns(pid, file) {
 function commandStillRuns(shell, file) {
   if (stillRuns(shell, file)) return true
   if (process.platform !== "win32") return isAlive(-shell)
-  const result = powershell(`@(Get-CimInstance Win32_Process -Filter 'ParentProcessId=${shell}' -ErrorAction Stop).Count`)
+  // If the shell's number now belongs to a newer process, that one's children do not count.
+  const result = powershell(
+    `$new = Get-CimInstance Win32_Process -Filter 'ProcessId=${shell}' -ErrorAction Stop; ` +
+      `@(Get-CimInstance Win32_Process -Filter 'ParentProcessId=${shell}' -ErrorAction Stop | Where-Object { -not $new -or $_.CreationDate -lt $new.CreationDate }).Count`,
+  )
   return result.status !== 0 || result.stdout.trim() !== "0"
 }
 
@@ -371,7 +375,8 @@ async function main() {
   const nested = Boolean(inherited) && readIfThere(path.join(lock, "owner")).includes(`token=${inherited}`)
   const token = nested ? inherited : randomUUID().slice(0, 8)
   const label = options.label ?? (git("branch", "--show-current") || "detached")
-  const ownerLine = `${label.replace(/\s+/g, " ")} pid=${process.pid} worktree=${root} started=${new Date().toISOString()} token=${token}`
+  // The PID is read back from this line, so the label may not hold one.
+  const ownerLine = `${label.replace(/\s+/g, " ").replace(/pid=/g, "pid ")} pid=${process.pid} worktree=${root} started=${new Date().toISOString()} token=${token}`
 
   let current = null
   let signalCode = 0
@@ -418,11 +423,12 @@ async function main() {
     if (first.code === 0 || signals > allowedSignals || !RESET_FLAKE.test(first.output)) return first.code
     const { project } = supabaseConfig(root)
     for (let attempt = 0; attempt < 6; attempt++) {
+      if (attempt) await sleep(Math.min(5000, options.poll))
+      if (signals > allowedSignals) return first.code
       if (containers(project)?.find((container) => container.name === `supabase_db_${project}`)?.healthy) {
         say("The reset hit the known Windows container error and Postgres is healthy. Trying once more in the same hold.")
         return (await run(line, cwd, true)).code
       }
-      await sleep(5000)
     }
     say("The reset failed and Postgres did not become healthy, so I did not retry.")
     return first.code
@@ -448,8 +454,10 @@ async function main() {
     if (!(nested && options.restore === false)) appendFileSync(touchedFile, `${root}\n`)
   }
   const usesDatabase = options.db ?? Boolean(options.reset || options.restore || DB_COMMAND.test(command))
+  let databaseReady = !usesDatabase
   try {
     if (usesDatabase) await checkDatabase(root, mainCheckout, interrupted)
+    databaseReady = true
     if (options.reset && !interrupted()) {
       noteSchemaChange()
       code = await resetDatabase("npm run db:reset", root)
@@ -476,6 +484,7 @@ async function main() {
   return code
 
   async function restoreMain() {
+    if (!databaseReady) return true // the check failed, so nothing ran and nothing changed
     const different = [...new Set((options.restore ? [root, ...touched()] : touched()).flatMap(migrationsDiffer))]
     if (options.restore === false) {
       if (different.length) say("The database keeps this branch's schema (--no-restore-main). Tell the next session.")

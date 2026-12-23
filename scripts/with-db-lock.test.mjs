@@ -7,7 +7,7 @@ import http from "node:http"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { describe, test } from "node:test"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "with-db-lock.mjs")
 const windows = process.platform === "win32"
@@ -37,12 +37,16 @@ function fixture(t) {
   writeFileSync(path.join(repo, "supabase", "config.toml"), 'project_id = "fake"\n[api]\nport = 1\n')
   writeFileSync(path.join(repo, ".gitignore"), "node_modules\n")
   writeFileSync(path.join(repo, "reset.mjs"), `
-import { appendFileSync, existsSync, readFileSync } from "node:fs"
-const events = ${JSON.stringify(events)}
-appendFileSync(events, process.argv.includes("--workdir") ? "restore-main\\n" : "reset\\n")
-const flake = ${JSON.stringify(path.join(base, "flake"))}
-if (existsSync(flake) && readFileSync(events, "utf8").split("\\n").length <= 2) {
-  console.error("DbSetupError: error running container: exit 1")
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs"
+const kind = process.argv.includes("--workdir") ? "restore-main" : "reset"
+const locked = existsSync(${JSON.stringify(path.join(repo, ".git", "local-supabase.lock"))})
+appendFileSync(${JSON.stringify(events)}, kind + (locked ? "\\n" : " WITHOUT THE LOCK\\n"))
+const plan = ${JSON.stringify(path.join(base, "failures.json"))}
+const failure = existsSync(plan) ? JSON.parse(readFileSync(plan, "utf8")) : {}
+if (failure.kind === kind && failure.times > 0) {
+  writeFileSync(plan, JSON.stringify({ ...failure, times: failure.times - 1 }))
+  if (failure.docker) writeFileSync(${JSON.stringify(path.join(base, "docker.txt"))}, failure.docker)
+  console.error(failure.message)
   process.exit(1)
 }
 `)
@@ -105,6 +109,25 @@ appendFileSync(events, "${name} start\\n")
 setInterval(() => { if (existsSync(${JSON.stringify(go)})) { appendFileSync(events, "${name} end\\n"); process.exit(0) } }, 25)
 setTimeout(() => process.exit(9), 60_000)`)
   return { args: ["--", "node", file], finish: () => writeFileSync(go, "") }
+}
+const FLAKE = "DbSetupError: error running container: exit 1"
+const failNext = (fx, kind, times, message, docker) => writeFileSync(path.join(fx.base, "failures.json"), JSON.stringify({ kind, times, message, docker }))
+const addMigration = (fx) => writeFileSync(path.join(fx.branch, "supabase", "migrations", "2.sql"), "select 2;\n") // uncommitted
+
+// Windows cannot send SIGINT or SIGTERM to another process, so a preload raises
+// the signal inside the helper once the command has started.
+async function interrupt(fx, signal, args, cwd = fx.repo) {
+  const now = path.join(fx.base, "now")
+  rmSync(now, { force: true })
+  const preload = path.join(fx.base, "signal.mjs")
+  writeFileSync(preload, `import { existsSync } from "node:fs"
+const timer = setInterval(() => { if (existsSync(${JSON.stringify(now)})) { clearInterval(timer); process.emit("${signal}", "${signal}") } }, 25)
+timer.unref()`)
+  const child = spawn(process.execPath, ["--import", pathToFileURL(preload).href, SCRIPT, "--poll", "100ms", ...args, ...job(fx, signal, 20_000)], { cwd, env: fx.env, stdio: "ignore" })
+  const done = new Promise((resolve) => child.on("close", resolve))
+  await until(() => log(fx).includes(`${signal} start`), "the command")
+  writeFileSync(now, "")
+  return done
 }
 const deadPid = () => spawnSync(process.execPath, ["-e", ""]).pid
 const holdByHand = (fx, owner, ageMinutes = 0) => {
@@ -186,6 +209,28 @@ describe("with-db-lock", { concurrency: 4, timeout: 170_000 }, () => {
     assert.deepEqual(log(fx), ["next start", "next end"])
   })
 
+  test("the children of a process that reused the command's number do not keep the lock", async (t) => {
+    const fx = fixture(t)
+    holdByHand(fx, `gone pid=${deadPid()} worktree=x started=y`)
+    const child = path.join(fx.lock, "child")
+    writeFileSync(child, String(process.pid)) // this process has children: the run below is one
+    const before = new Date(Date.now() - 2 * 3_600_000)
+    utimesSync(child, before, before)
+    const result = await start(fx, ["--timeout", "20s", ...job(fx, "next", 0)]).done
+    assert.equal(result.code, 0, result.output)
+  })
+
+  test("a PID in the label is not taken for the holder's", async (t) => {
+    const fx = fixture(t)
+    const held = heldJob(fx, "first")
+    const first = start(fx, ["--label", `x pid=${deadPid()}`, ...held.args])
+    await until(() => log(fx).includes("first start"), "the first run")
+    rmSync(path.join(fx.lock, "child"))
+    assert.equal((await start(fx, ["--timeout", "500ms", ...job(fx, "never", 0)]).done).code, 75)
+    held.finish()
+    assert.equal((await first.done).code, 0)
+  })
+
   test("a dead holder whose reset still runs is not cleared", async (t) => {
     const fx = fixture(t)
     holdByHand(fx, `gone pid=${deadPid()} worktree=x started=y`)
@@ -216,24 +261,20 @@ describe("with-db-lock", { concurrency: 4, timeout: 170_000 }, () => {
 
   test("a signal stops the command, releases the lock and reports the interruption", async (t) => {
     const fx = fixture(t)
-    // Windows cannot send SIGINT or SIGTERM to another process, so the preload raises them inside it.
-    const preload = path.join(fx.base, "signal.mjs")
-    writeFileSync(preload, `import { existsSync } from "node:fs"
-const timer = setInterval(() => { if (existsSync(${JSON.stringify(path.join(fx.base, "now"))})) { clearInterval(timer); process.emit(process.env.TEST_SIGNAL, process.env.TEST_SIGNAL) } }, 25)
-timer.unref()`)
     for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
-      rmSync(path.join(fx.base, "now"), { force: true })
-      const child = spawn(process.execPath, ["--import", `file://${windows ? "/" : ""}${preload.replaceAll("\\", "/").replaceAll(" ", "%20")}`, SCRIPT, ...job(fx, signal, 20_000)], {
-        cwd: fx.repo,
-        env: { ...fx.env, TEST_SIGNAL: signal },
-      })
-      const done = new Promise((resolve) => child.on("close", resolve))
-      await until(() => log(fx).includes(`${signal} start`), "the command")
-      writeFileSync(path.join(fx.base, "now"), "")
-      assert.equal(await done, code)
+      assert.equal(await interrupt(fx, signal, []), code)
       assert.equal(existsSync(fx.lock), false)
       assert.equal(log(fx).includes(`${signal} end`), false)
     }
+  })
+
+  test("an interrupted run still puts main's schema back", async (t) => {
+    const fx = fixture(t)
+    await withApi(fx, t)
+    addMigration(fx)
+    assert.equal(await interrupt(fx, "SIGTERM", ["--reset"], fx.branch), 143)
+    assert.deepEqual(log(fx), ["reset", "SIGTERM start", "restore-main"])
+    assert.equal(existsSync(fx.lock), false)
   })
 
   test("a worker that finishes its work after SIGTERM still holds the lock", { skip: windows && "taskkill ends the whole tree at once" }, async (t) => {
@@ -281,7 +322,9 @@ setTimeout(() => process.exit(9), 60_000)`)
     assert.match(kong.output, /npx supabase stop\n\s+npm run db:start/)
     assert.ok(kong.output.includes(`cd "${fx.repo}"`), "the fix runs in the main checkout")
     writeFileSync(fx.dockerState, "supabase_db_fake|exited|Exited (0)\n")
-    assert.match((await start(fx, ["--db", ...job(fx, "never", 0)]).done).output, /is stopped/)
+    const stopped = await start(fx, ["--restore-main", ...job(fx, "never", 0)]).done
+    assert.equal(stopped.code, 69)
+    assert.match(stopped.output, /is stopped/)
     rmSync(fx.dockerState)
     assert.match((await start(fx, ["--db", ...job(fx, "never", 0)]).done).output, /Start Docker Desktop/)
     assert.deepEqual(log(fx), [])
@@ -302,16 +345,51 @@ setTimeout(() => process.exit(9), 60_000)`)
   test("--reset retries the known container error once, then runs the command", async (t) => {
     const fx = fixture(t)
     await withApi(fx, t)
-    writeFileSync(path.join(fx.base, "flake"), "")
+    failNext(fx, "reset", 1, FLAKE)
     const result = await start(fx, ["--reset", ...job(fx, "tests", 0)]).done
     assert.equal(result.code, 0, result.output)
     assert.deepEqual(log(fx), ["reset", "reset", "tests start", "tests end"])
   })
 
+  test("--reset gives up after the second container error", async (t) => {
+    const fx = fixture(t)
+    await withApi(fx, t)
+    failNext(fx, "reset", 9, FLAKE)
+    assert.equal((await start(fx, ["--reset", ...job(fx, "never", 0)]).done).code, 1)
+    assert.deepEqual(log(fx), ["reset", "reset"])
+    assert.equal(existsSync(fx.lock), false)
+  })
+
+  test("--reset does not retry another error, or while Postgres is unhealthy", async (t) => {
+    const fx = fixture(t)
+    await withApi(fx, t)
+    failNext(fx, "reset", 1, "ERROR: syntax error at or near selec (SQLSTATE 42601)")
+    assert.equal((await start(fx, ["--reset", ...job(fx, "never", 0)]).done).code, 1)
+    assert.deepEqual(log(fx), ["reset"])
+    failNext(fx, "reset", 1, FLAKE, "supabase_db_fake|running|Up (unhealthy)")
+    const unhealthy = await start(fx, ["--reset", ...job(fx, "never", 0)]).done
+    assert.equal(unhealthy.code, 1)
+    assert.match(unhealthy.output, /did not become healthy/)
+    assert.deepEqual(log(fx), ["reset", "reset"])
+  })
+
+  test("a failed restore is reported, and does not hide the command's own failure", async (t) => {
+    const fx = fixture(t)
+    await withApi(fx, t)
+    addMigration(fx)
+    for (const [commandCode, expected] of [[0, 70], [3, 3]]) {
+      failNext(fx, "restore-main", 1, "ERROR: broken")
+      const result = await start(fx, ["--reset", ...job(fx, "tests", 0, commandCode)], { cwd: fx.branch }).done
+      assert.equal(result.code, expected)
+      assert.match(result.output, /MAIN'S SCHEMA WAS NOT RESTORED/)
+      assert.equal(existsSync(fx.lock), false)
+    }
+  })
+
   test("after a reset with a new migration, main's schema goes back before the lock is free", async (t) => {
     const fx = fixture(t)
     await withApi(fx, t)
-    writeFileSync(path.join(fx.branch, "supabase", "migrations", "2.sql"), "select 2;\n") // uncommitted
+    addMigration(fx)
     const first = start(fx, ["--reset", ...job(fx, "tests", 0, 3)], { cwd: fx.branch })
     await until(() => log(fx).includes("reset"), "the reset")
     const second = start(fx, job(fx, "next", 0))
@@ -323,7 +401,7 @@ setTimeout(() => process.exit(9), 60_000)`)
   test("a reset by a nested run is undone by the run that holds the lock", async (t) => {
     const fx = fixture(t)
     await withApi(fx, t)
-    writeFileSync(path.join(fx.branch, "supabase", "migrations", "2.sql"), "select 2;\n")
+    addMigration(fx)
     const { code, output } = await start(fx, ["--", `node "${SCRIPT}" --reset`], { cwd: fx.branch }).done
     assert.equal(code, 0, output)
     assert.deepEqual(log(fx), ["reset", "restore-main"])
@@ -333,7 +411,7 @@ setTimeout(() => process.exit(9), 60_000)`)
   test("without a reset, or with --no-restore-main, main's schema is not touched", async (t) => {
     const fx = fixture(t)
     await withApi(fx, t)
-    writeFileSync(path.join(fx.branch, "supabase", "migrations", "2.sql"), "select 2;\n")
+    addMigration(fx)
     await start(fx, job(fx, "plain", 0), { cwd: fx.branch }).done
     const kept = await start(fx, ["--reset", "--no-restore-main"], { cwd: fx.branch }).done
     assert.match(kept.output, /keeps this branch's schema/)

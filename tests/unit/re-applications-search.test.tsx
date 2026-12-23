@@ -55,7 +55,7 @@ describe("the box", () => {
   const pill = (name: string) => screen.getByRole("link", { name })
 
   it("asks once, after a pause in the typing, from the first page of the same filter", () => {
-    render(<ReApplicationTools search={{ filter: "reviewed", q: "", page: 4 }} />)
+    render(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "", page: 4 }} />)
     type("zu")
     wait(200)
     type("zub")
@@ -66,45 +66,68 @@ describe("the box", () => {
   })
 
   it("keeps a space typed at the end, and letters typed before the results arrive", () => {
-    const { rerender } = render(<ReApplicationTools search={NONE} />)
+    const { rerender } = render(<ReApplicationTools found={null} search={NONE} />)
     type("juma ")
     wait(250)
-    rerender(<ReApplicationTools search={{ ...NONE, q: "juma" }} />)
+    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
     expect(box().value).toBe("juma ")
 
     type("juma a")
     wait(250)
     type("juma al")
-    rerender(<ReApplicationTools search={{ ...NONE, q: "juma a" }} />)
+    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma a" }} />)
     expect(box().value).toBe("juma al")
     wait(250)
     expect(router.replace).toHaveBeenLastCalledWith("/staff/re-applications?q=juma+al", { scroll: false })
   })
 
   it("takes the URL's search when Back or Clear the search changes it, and asks nothing", () => {
-    const { rerender } = render(<ReApplicationTools search={NONE} />)
+    const { rerender } = render(<ReApplicationTools found={null} search={NONE} />)
     type("juma")
     wait(250)
-    rerender(<ReApplicationTools search={{ ...NONE, q: "juma" }} />)
+    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
     router.replace.mockReset()
 
-    rerender(<ReApplicationTools search={NONE} />)
+    rerender(<ReApplicationTools found={null} search={NONE} />)
     expect(box().value).toBe("")
-    rerender(<ReApplicationTools search={{ ...NONE, q: "asha" }} />)
+    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "asha" }} />)
     expect(box().value).toBe("asha")
     wait(1000)
     expect(router.replace).not.toHaveBeenCalled()
   })
 
+  it("drops letters not asked for yet when Back changes the URL's search, and does not bring them back", () => {
+    const { rerender } = render(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
+    type("juma a")
+    wait(100)
+    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "asha" }} />)
+    expect(box().value).toBe("asha")
+    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
+    expect(box().value).toBe("juma")
+    wait(1000)
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+
+  it("reads out each search's count, the same count again too", () => {
+    const { rerender, container } = render(<ReApplicationTools found="1 match" search={{ ...NONE, q: "juma" }} />)
+    const region = () => container.querySelector("[aria-live=polite]")!.textContent
+    wait(40)
+    expect(region()).toBe("1 match")
+    rerender(<ReApplicationTools found="1 match" search={{ ...NONE, q: "asha" }} />)
+    expect(region()).toBe("")
+    wait(40)
+    expect(region()).toBe("1 match")
+  })
+
   it("removes the search from the URL when it is cleared", () => {
-    render(<ReApplicationTools search={{ filter: "reviewed", q: "juma", page: 2 }} />)
+    render(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "juma", page: 2 }} />)
     fireEvent.click(screen.getByRole("button", { name: "Clear the search" }))
     wait(250)
     expect(router.replace).toHaveBeenCalledWith("/staff/re-applications?reviewed=1", { scroll: false })
   })
 
   it("keeps the search in both pills", () => {
-    render(<ReApplicationTools search={{ filter: "reviewed", q: "juma", page: 2 }} />)
+    render(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "juma", page: 2 }} />)
     expect(pill("Unreviewed").getAttribute("href")).toBe("/staff/re-applications?q=juma")
     expect(pill("Reviewed").getAttribute("href")).toBe("/staff/re-applications?reviewed=1&q=juma")
     expect(pill("Reviewed").getAttribute("aria-current")).toBe("page")

@@ -50,7 +50,7 @@ export default async function ReApplicationsPage({
     <>
       <PageHeader title="Re-applications" subtitle="Admission forms that named a child already on file." />
       <PageStack>
-        <ReApplicationTools search={search} />
+        <ReApplicationTools search={search} found={search.q && results.ok && results.data.total > 0 ? countWords(results.data.total, search) : null} />
 
         {!results.ok ? (
           <Note tone="bad" role="alert">
@@ -64,10 +64,14 @@ export default async function ReApplicationsPage({
   )
 }
 
+// "3 matching unreviewed re-applications", the count under the list.
+function countWords(total: number, { filter, q }: ReApplicationSearch) {
+  return `${total} ${q ? "matching " : ""}${filter} ${total === 1 ? "re-application" : "re-applications"}`
+}
+
 function Results({ results, search }: { results: ReApplicationList; search: ReApplicationSearch }) {
   const { reApplications, total, page, pageCount } = results
   const reviewed = search.filter === "reviewed"
-  const counted = `${total} ${search.q ? "matching " : ""}${reviewed ? "reviewed" : "unreviewed"} ${total === 1 ? "re-application" : "re-applications"}`
   const rows: ReApplicationRow[] = reApplications.map((entry) => ({
     id: entry.id,
     admissionNumber: entry.admissionNumber,
@@ -84,9 +88,6 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
 
   return (
     <PageStack as="section" aria-label="Results">
-      <p className="sr-only" aria-live="polite">
-        {search.q && total > 0 ? counted : ""}
-      </p>
       {total === 0 ? (
         <Card role="status">
           {search.q ? (
@@ -116,7 +117,7 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
 
       {total > 0 && (
         <ListFoot
-          summary={counted}
+          summary={countWords(total, search)}
           pagination={{
             label: "Re-application pages",
             page,

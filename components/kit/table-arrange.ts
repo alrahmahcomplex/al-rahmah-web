@@ -100,19 +100,19 @@ export function arrangeTable(wrap: HTMLElement, handlers: () => ArrangeHandlers)
     line.hidden = false
   }
 
-  /** Follows one pointer until it lets go, is lost, or came up where we couldn't see it. */
-  const follow = (el: HTMLElement, id: number, onDrag: (event: PointerEvent) => void, onEnd: () => void) => {
+  /** Follows one pointer until it lets go or came up where we couldn't see it. `kept` is false when Escape or the browser took the drag back. */
+  const follow = (el: HTMLElement, id: number, onDrag: (event: PointerEvent) => void, onEnd: (kept: boolean) => void) => {
     try {
       el.setPointerCapture(id)
     } catch {
       // The pointer has gone already; the first move or release ends it.
     }
     const drag = new AbortController()
-    const end = () => {
+    const end = (kept: boolean) => {
       if (drag.signal.aborted) return
       drag.abort()
       ended = Date.now()
-      onEnd()
+      onEnd(kept)
     }
     const options = { signal: drag.signal }
     signal.addEventListener("abort", () => drag.abort(), options)
@@ -120,12 +120,23 @@ export function arrangeTable(wrap: HTMLElement, handlers: () => ArrangeHandlers)
       "pointermove",
       (event) => {
         if (event.pointerId !== id) return
-        if (event.pointerType === "mouse" && event.buttons === 0) end()
+        if (event.pointerType === "mouse" && event.buttons === 0) end(true)
         else onDrag(event)
       },
       options,
     )
-    for (const name of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.addEventListener(name, end, options)
+    el.addEventListener("pointerup", () => end(true), options)
+    for (const name of ["pointercancel", "lostpointercapture"] as const) el.addEventListener(name, () => end(false), options)
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape") return
+        event.preventDefault()
+        event.stopPropagation()
+        end(false)
+      },
+      { ...options, capture: true },
+    )
   }
 
   // ---------- a row's height ----------
@@ -150,11 +161,11 @@ export function arrangeTable(wrap: HTMLElement, handlers: () => ArrangeHandlers)
         tr.style.height = `${height}px`
         lineUnder(tr)
       },
-      () => {
+      (kept) => {
         document.body.classList.remove("kit-st-rowing")
         lineOff()
         tr.style.height = ""
-        if (moved) handlers().onRowHeight(height)
+        if (moved && kept) handlers().onRowHeight(height)
       },
     )
   }
@@ -178,6 +189,7 @@ export function arrangeTable(wrap: HTMLElement, handlers: () => ArrangeHandlers)
     // The table is never narrower than its card, so a column may stand wider than its own width.
     const others = Array.from(table.querySelectorAll<HTMLElement>("col")).reduce((sum, each) => (each === col ? sum : sum + parseFloat(each.style.width)), 0)
     const from = th.getBoundingClientRect().width
+    const before = { column: col.style.width, table: table.style.width }
     let width = from
     let moved = false
     handle.dataset.drag = ""
@@ -194,12 +206,17 @@ export function arrangeTable(wrap: HTMLElement, handlers: () => ArrangeHandlers)
         table.style.width = `${others + width}px`
         lineBeside(th)
       },
-      () => {
+      (kept) => {
         delete handle.dataset.drag
         document.body.classList.remove("kit-st-sizing")
         lineOff()
         if (!moved) return
         lastLine = null
+        if (!kept) {
+          col.style.width = before.column
+          table.style.width = before.table
+          return
+        }
         handlers().onWidth(key, width)
       },
     )

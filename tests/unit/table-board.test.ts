@@ -293,8 +293,8 @@ describe("the view cookie", () => {
 
   it("ignores unknown keys, an always-shown column and broken tokens", () => {
     expect(parseView("-gone.-name.*sn.-SN.+adm", VIEW)).toEqual({ ...usual, hidden: new Set(["reg"]) })
-    expect(parseView("|w:gone=90.sn=wide.cls=12|o:gone|h:tall", VIEW)).toEqual({ ...usual, widths: { cls: 56 } })
-    expect(parseView("|h:900", VIEW).rowHeight).toBe(120)
+    expect(parseView("|w:gone=90.sn=wide.cls=12.name=9999|o:gone|h:tall", VIEW)).toEqual(usual)
+    expect(parseView("|h:900", VIEW).rowHeight).toBe(42)
   })
 
   it("puts a column a saved order doesn't know after the one before it", () => {

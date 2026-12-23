@@ -313,6 +313,7 @@ const VIEW_KEY = /^[a-z][a-z0-9_]{0,39}$/
 const VIEW_MOST = 60
 const PIXELS = /^\d{1,4}$/
 
+const inBounds = (value: number, { min, max }: { min: number; max: number }) => value >= min && value <= max
 const within = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value))
 
 /** A column's width in px, kept within what a drag allows. */
@@ -336,7 +337,7 @@ export function defaultView(columns: readonly ViewColumn[]): TableView {
  * (`+key`), joined by dots, which is all an older cookie holds; then the
  * widths (`w:sn=64.class=120`), the order (`o:sn.class.student`) and the
  * rows' height (`h:48`). Unknown keys, an always-shown column hidden and
- * anything unreadable are ignored, and a column the order doesn't name
+ * anything unreadable or out of bounds are ignored, and a column the order doesn't name
  * stands after the one before it in the usual order.
  */
 export function parseView(value: string | undefined, columns: readonly ViewColumn[]): TableView {
@@ -361,7 +362,7 @@ export function parseView(value: string | undefined, columns: readonly ViewColum
   const widths: Record<string, number> = {}
   for (const token of part("w")) {
     const [key, pixels = ""] = token.split("=")
-    if (known(key) && PIXELS.test(pixels)) widths[key] = boundWidth(Number(pixels))
+    if (known(key) && PIXELS.test(pixels) && inBounds(Number(pixels), COLUMN_WIDTH_BOUNDS)) widths[key] = Number(pixels)
   }
 
   const order = [...new Set(part("o").filter(known))]
@@ -378,7 +379,7 @@ export function parseView(value: string | undefined, columns: readonly ViewColum
     hidden,
     order: order.length ? order : view.order,
     widths,
-    rowHeight: PIXELS.test(height) ? boundRowHeight(Number(height)) : ROW_HEIGHT,
+    rowHeight: PIXELS.test(height) && inBounds(Number(height), ROW_HEIGHT_BOUNDS) ? Number(height) : ROW_HEIGHT,
   }
 }
 

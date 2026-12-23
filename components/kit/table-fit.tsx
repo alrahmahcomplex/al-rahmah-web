@@ -19,6 +19,7 @@ const ROOM = 20 + 8
 /** A column with this many different values or fewer has them all measured; a longer one, its longest few. */
 const MEASURE_ALL = 12
 const MEASURE_LONGEST = 5
+const NO_DRAFTS: Drafts = {}
 
 type Candidate<Row> = { id: string; column: StandardColumn<Row>; row: Row; value: CellValue }
 
@@ -72,7 +73,22 @@ export function useFitWidths<Row>(
   const browser = useInBrowser()
   const box = useRef<HTMLDivElement>(null)
   const [known, setKnown] = useState<Readonly<Record<string, number>>>({})
-  const candidates = useMemo(() => (browser ? candidatesOf(columns, rows, rowKey, drafts) : []), [browser, columns, rows, rowKey, drafts])
+  // The saved values once, then only the columns with a change again, so an edit doesn't read the whole year for every column.
+  const saved = useMemo(() => (browser ? candidatesOf(columns, rows, rowKey, NO_DRAFTS) : []), [browser, columns, rows, rowKey])
+  const candidates = useMemo(() => {
+    if (!browser) return []
+    const changed = new Set(Object.values(drafts).flatMap((cells) => Object.keys(cells)))
+    if (changed.size === 0) return saved
+    return [
+      ...saved.filter((each) => !changed.has(each.column.key)),
+      ...candidatesOf(
+        columns.filter((column) => changed.has(column.key)),
+        rows,
+        rowKey,
+        drafts,
+      ),
+    ]
+  }, [browser, saved, columns, rows, rowKey, drafts])
   const missing = candidates.filter((each) => !(each.id in known))
 
   // Words measured before the fonts came in are measured again with them.

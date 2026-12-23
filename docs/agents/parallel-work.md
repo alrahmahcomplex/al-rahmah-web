@@ -10,6 +10,8 @@ Take the lock before any of these, and release it straight after:
 - `npm run test:integration` or `npm run test:e2e`
 - `npm run build`, `npm run e2e:serve`, or an evidence server
 
+Run it through `node scripts/with-db-lock.mjs [--reset] -- <command>`, which waits its turn, releases the lock when it ends, and after a reset puts main's schema back if your migrations differ (`--help` lists the options). The same lock by hand:
+
 ```bash
 LOCK="$(git rev-parse --git-common-dir)/local-supabase.lock"
 mkdir "$LOCK" && echo "<ticket> <branch>" > "$LOCK/owner"   # fails while someone else holds it

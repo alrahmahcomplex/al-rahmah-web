@@ -7,8 +7,10 @@ vi.mock("server-only", () => ({}))
 import type { AdmissionChild, AdmissionForm, AdmissionParent } from "@/lib/admission-form"
 import { admissionYears } from "@/lib/admission-form"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
+import { listReApplications, RE_APPLICATIONS_PER_PAGE, type ReApplicationFilter } from "@/lib/services/re-applications"
 
-import { asSystem, inRolledBackTransaction, secretClient, unusedAdmissionNumber } from "../support/db"
+import { asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn, unusedAdmissionNumber } from "../support/db"
+import { MANAGER } from "../support/fixtures"
 
 // Re-applications (#76): an Admission form child who is already on file,
 // against local Supabase. Each test makes its own leads, with invented names
@@ -188,5 +190,94 @@ describe("the closed lead guard's re-application path", () => {
       }
     })
     expect(answers).toEqual({ flag: null, flagAndClass: "lead_closed", reopen: "lead_closed", unflag: "lead_closed" })
+  })
+})
+
+describe("searching the list (#726)", () => {
+  // A lead with `count` re-applications, the first `reviewed` of them reviewed.
+  // Its own made-up last name, so a search finds only this test's rows.
+  async function reApplied({ count = 1, reviewed = 0, className = "STD 3" }: { count?: number; reviewed?: number; className?: string } = {}) {
+    const lead = await onFile()
+    const last = `Tafuta${randomUUID().replaceAll("-", "").slice(0, 10)}`
+    const studentName = `Zuhura Marudio ${last}`
+    await asSystem(async (sql) => {
+      await sql.query("update public.leads set student_name = $2, class_name = $3 where id = $1", [lead.id, studentName, className])
+      await sql.query(
+        `insert into public.re_applications
+           (lead_id, submission_key, contact_name, relationship, phone, phone_as_sent, student_name, class_name, enrollment_year, day_or_boarding, reviewed_at, reviewed_by)
+         select $1, gen_random_uuid(), 'Mama Marudio', 'Mother', $2, $3, $4, $5, $6, 'Day',
+           case when n <= $8 then now() end, case when n <= $8 then $9::uuid end
+         from generate_series(1, $7::int) as n`,
+        [lead.id, stored(lead.parent.phone), lead.parent.phone, studentName, className, nextYear, count, reviewed, MANAGER.id],
+      )
+    })
+    return { ...lead, last }
+  }
+
+  async function search(client: Awaited<ReturnType<typeof signedIn>>, q: string, filter: ReApplicationFilter = "unreviewed", page = 1) {
+    const result = await listReApplications(client, { filter, q, page })
+    if (!result.ok) throw new Error(`the search ${q} failed`)
+    return result.data
+  }
+
+  test("finds the student by any part of the name or by Admission Number, whatever the case, in each filter", async () => {
+    const [lead, manager] = await Promise.all([reApplied({ count: 3, reviewed: 1 }), signedIn(MANAGER)])
+    const digits = lead.admissionNumber.replace(/\D/g, "").replace(/^0+/, "")
+
+    for (const q of [lead.last, `  ${lead.last.slice(0, 12).toUpperCase()} `, `${lead.last.toLowerCase()} zuh`, lead.admissionNumber.toLowerCase(), `zuhura ${digits}`]) {
+      const waiting = await search(manager, q)
+      expect(waiting.reApplications.map((row) => row.leadId), q).toEqual([lead.id, lead.id])
+      expect(waiting).toMatchObject({ total: 2, page: 1, pageCount: 1 })
+      const reviewed = await search(manager, q, "reviewed")
+      expect(reviewed.reApplications.map((row) => row.leadId), q).toEqual([lead.id])
+      expect(reviewed.total).toBe(1)
+    }
+    expect(await search(manager, `${lead.last}x`)).toEqual({ reApplications: [], total: 0, page: 1, pageCount: 1 })
+  })
+
+  test("takes special characters as text: no error, no wildcard, no filter of their own", async () => {
+    const [lead, manager] = await Promise.all([reApplied(), signedIn(MANAGER)])
+
+    for (const q of ["%", "_", "*", "\\", ",", "()", '"', "%_*\\,()\"", "\u0000"]) {
+      expect((await search(manager, q)).total, q).toBe(0)
+    }
+    // Only the last name is unique, so a character read as a wildcard would find this lead.
+    for (const wild of ["%", "_", "*", "."]) {
+      expect((await search(manager, `${lead.last.slice(0, 6)}${wild}${lead.last.slice(7)}`)).total, wild).toBe(0)
+    }
+    for (const q of [`${lead.last}"),id.not.is.(null`, `${lead.last}),or(id.not.is.null`, `x,id.not.is.null`]) {
+      expect((await search(manager, q)).total, q).toBe(0)
+    }
+    // Around a name they are left out.
+    expect((await search(manager, `(${lead.last}), %`)).total).toBe(1)
+  })
+
+  test("counts and pages only the matches, and a page past the last still says how many there are", async () => {
+    const count = RE_APPLICATIONS_PER_PAGE + 1
+    const [lead, manager] = await Promise.all([reApplied({ count }), signedIn(MANAGER)])
+
+    const first = await search(manager, lead.last)
+    expect(first).toMatchObject({ total: count, page: 1, pageCount: 2 })
+    expect(first.reApplications).toHaveLength(RE_APPLICATIONS_PER_PAGE)
+    const second = await search(manager, lead.last, "unreviewed", 2)
+    expect(second.reApplications).toHaveLength(1)
+    expect(new Set([...first.reApplications, ...second.reApplications].map((row) => row.id)).size).toBe(count)
+
+    expect(await search(manager, lead.last, "unreviewed", 9)).toEqual({ reApplications: [], total: count, page: 9, pageCount: 2 })
+  })
+
+  test("never shows staff of one school a re-application of the other, by name or Admission Number", async () => {
+    const [primary, secondary] = await Promise.all([reApplied(), reApplied({ className: "FORM 2" })])
+    const staff = await createThrowawayStaff(["leads.view", "school.primary"])
+    const [client, manager] = await Promise.all([signedIn(staff), signedIn(MANAGER)])
+
+    for (const q of [secondary.last, secondary.admissionNumber]) {
+      expect((await search(manager, q)).total, q).toBe(1)
+      expect(await search(client, q), q).toEqual({ reApplications: [], total: 0, page: 1, pageCount: 1 })
+    }
+    expect((await search(client, primary.last)).reApplications.map((row) => row.leadId)).toEqual([primary.id])
+    // A search of both finds only their own school's.
+    const both = await search(client, "zuhura tafuta")
+    expect(both.reApplications.map((row) => row.leadId)).not.toContain(secondary.id)
   })
 })

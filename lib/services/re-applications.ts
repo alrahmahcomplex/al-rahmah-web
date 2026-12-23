@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { DayOrBoarding, LeadClass, LeadClosure, LeadStatus, Relationship } from "./leads"
 import type { Result } from "./result"
 import { noAccess, type NoAccess } from "./no-access"
+import { studentFilters } from "./staff-search"
 
 // The re-application module: staff reading and reviewing Re-applications.
 // The Admission form records them (record_re_application, through the
@@ -209,15 +210,21 @@ function toSummary(row: Row, { names, numbers }: Lookups): ReApplicationSummary 
 
 // One page of the queue. Unreviewed is oldest first, the order they are
 // reviewed in; reviewed is the latest review first. Staff without leads.view
-// read an empty list.
+// read an empty list. `q` keeps the ones whose student's name or Admission
+// Number it matches, as the top bar search matches them.
 export async function listReApplications(
   supabase: SupabaseClient,
-  search: { filter: ReApplicationFilter; page: number },
+  search: { filter: ReApplicationFilter; q?: string; page: number },
 ): Promise<Result<ReApplicationList, "unavailable">> {
   const page = Number.isInteger(search.page) && search.page > 0 ? search.page : 1
 
+  const filters = search.q?.trim() ? studentFilters(search.q) : []
+  // Something was typed, but nothing a name or an Admission Number holds.
+  if (!filters) return { ok: true, data: { reApplications: [], total: 0, page, pageCount: 1 } }
+
   const build = (head = false) => {
-    const list = supabase.from("re_applications").select(COLUMNS, { count: "exact", head })
+    let list = supabase.from("re_applications").select(COLUMNS, { count: "exact", head })
+    for (const filter of filters) list = list.or(filter, { referencedTable: "lead" })
     if (search.filter === "reviewed") {
       return list.not("reviewed_at", "is", null).order("reviewed_at", { ascending: false }).order("id")
     }

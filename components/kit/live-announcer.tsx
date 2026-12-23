@@ -3,7 +3,8 @@
 import { useCallback, useState } from "react"
 
 // A screen reader hears a change the page makes by itself, such as the next
-// question's title (kit inventory #508, step 4). Used by the Admission form.
+// question's title (kit inventory #508, step 4). Used by the Admission form and
+// Re-applications.
 
 /**
  * `announce(text)` empties the region, then puts the words in 40 ms later,

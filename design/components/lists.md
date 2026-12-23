@@ -55,7 +55,7 @@
 - A round 32px Clear shows once something is typed. Escape clears too.
 - A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
 - The list changes on every letter typed. There is no Search button.
-- The row is `ToolsRow`; the search is its first part. A list with pills alone (Re-applications) puts them in `ToolsRow` too, with no space of their own under them.
+- The row is `ToolsRow`; the search is its first part. Filter pills after the search (Re-applications) sit in `ToolsRow` too, with no space of their own under them.
 - On a phone the search takes the first line. The rest share one row under it, as wide as the search: the year's pill with its value alone, the chip picker taking the room left (so it keeps one size), the round date button and Filter.
 - Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 380px and under it takes less inner room so the longest class name fits; at 360px and under, always the value alone.
 

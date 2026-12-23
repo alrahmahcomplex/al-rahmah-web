@@ -494,7 +494,7 @@ export function AnnouncerCard() {
       <LiveAnnouncer text={announcement} />
       <p className="kit-spec">
         <code>useAnnouncer()</code> gives <code>announce(text)</code> for a change the page makes by itself, and <code>&lt;LiveAnnouncer /&gt;</code> is the
-        hidden region it fills. The region empties first, so the same words are read again. Used on one screen: the Admission form.
+        hidden region it fills. The region empties first, so the same words are read again. Used on the Admission form and Re-applications.
       </p>
     </Card>
   )

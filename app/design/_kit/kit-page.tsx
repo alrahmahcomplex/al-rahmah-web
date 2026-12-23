@@ -2775,7 +2775,7 @@ function SkeletonCard() {
       <FieldStack>
         <p className="kit-spec">
           <code>SkeletonList</code>: a list page&apos;s whole outline, the header, the tools at their own widths, the table&apos;s card and the count line.
-          Interviews and Applicants; Re-applications with its two pill tabs. <code>status</code> puts the Status box in place of the Enrollment year,
+          Interviews and Applicants; Re-applications with the search and its two pill tabs. <code>status</code> puts the Status box in place of the Enrollment year,
           Class and date boxes: Marketing Agents.
         </p>
         <SkeletonList label="Loading interviews…" title={170} count table={120} />

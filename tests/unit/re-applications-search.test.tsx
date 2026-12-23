@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { ComponentProps } from "react"
+import { startTransition, Suspense, use, useEffect, useState, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ReApplicationTools } from "@/app/staff/re-applications/re-application-tools"
@@ -47,126 +47,166 @@ describe("the URL", () => {
   })
 })
 
+// The router as Next has it: replace() opens the URL in a transition that
+// waits for the server, and a later navigation takes the place of one waiting.
+const answers: ((search: ReApplicationSearch) => void)[] = []
+let goTo: (search: ReApplicationSearch | Promise<ReApplicationSearch>) => void
+const searchOf = (href: string) => parseReApplicationSearch(Object.fromEntries(new URL(href, "http://localhost").searchParams))
+
+function Page({ from, found }: { from: ReApplicationSearch; found: string | null }) {
+  const [at, setAt] = useState<ReApplicationSearch | Promise<ReApplicationSearch>>(from)
+  useEffect(() => {
+    goTo = setAt
+  }, [])
+  return <ReApplicationTools search={at instanceof Promise ? use(at) : at} found={found} />
+}
+
 describe("the box", () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    answers.length = 0
     router.replace.mockReset()
+    router.replace.mockImplementation(() => goTo(new Promise((resolve) => answers.push(resolve))))
   })
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
   })
 
+  const open = (from: Partial<ReApplicationSearch> = {}, found: string | null = null) =>
+    render(
+      <Suspense>
+        <Page from={{ ...NONE, ...from }} found={found} />
+      </Suspense>,
+    )
   const box = () => screen.getByRole<HTMLInputElement>("searchbox", { name: "Search re-applications by name or Admission Number" })
   const type = (value: string) => fireEvent.change(box(), { target: { value } })
-  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
   const pill = (name: string) => screen.getByRole("link", { name })
+  const asked = () => router.replace.mock.calls.map(([href]) => href)
+  // The server answers the last search asked for.
+  const answer = () => act(async () => answers.at(-1)!(searchOf(asked().at(-1))))
+  // Back, a pill or Clear the search lands.
+  const land = (search: Partial<ReApplicationSearch>) => act(async () => startTransition(() => goTo({ ...NONE, ...search })))
+  const search = async (text: string) => {
+    type(text)
+    await wait(250)
+    await answer()
+  }
 
-  it("asks once, after a pause in the typing, from the first page of the same filter", () => {
-    render(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "", page: 4 }} />)
+  it("asks once, after a pause in the typing, from the first page of the same filter", async () => {
+    open({ filter: "reviewed", page: 4 })
     type("zu")
-    wait(200)
+    await wait(200)
     type("zub")
-    wait(200)
-    expect(router.replace).not.toHaveBeenCalled()
-    wait(50)
+    await wait(200)
+    expect(asked()).toEqual([])
+    await wait(50)
     expect(router.replace.mock.calls).toEqual([["/staff/re-applications?reviewed=1&q=zub", { scroll: false }]])
   })
 
-  it("keeps a space typed at the end, and letters typed before the results arrive", () => {
-    const { rerender } = render(<ReApplicationTools found={null} search={NONE} />)
+  it("keeps what is typed while results are on their way, and a space typed at the end", async () => {
+    open()
     type("juma ")
-    wait(250)
-    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
+    await wait(250)
+    expect(box().value).toBe("juma ")
+    await answer()
     expect(box().value).toBe("juma ")
 
     type("juma a")
-    wait(250)
+    await wait(250)
     type("juma al")
-    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma a" }} />)
+    await answer()
     expect(box().value).toBe("juma al")
-    wait(250)
-    expect(router.replace).toHaveBeenLastCalledWith("/staff/re-applications?q=juma+al", { scroll: false })
+    await wait(250)
+    expect(asked()).toEqual(["/staff/re-applications?q=juma", "/staff/re-applications?q=juma+a", "/staff/re-applications?q=juma+al"])
+    await answer()
+    expect(box().value).toBe("juma al")
   })
 
-  it("takes the URL's search when Back or Clear the search changes it, and asks nothing", () => {
-    const { rerender } = render(<ReApplicationTools found={null} search={NONE} />)
-    type("juma")
-    wait(250)
-    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
-    router.replace.mockReset()
-
-    rerender(<ReApplicationTools found={null} search={NONE} />)
+  it("takes the URL's search when Back or Clear the search changes it, and asks nothing", async () => {
+    open()
+    await search("juma")
+    await land({ q: "" })
     expect(box().value).toBe("")
-    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "asha" }} />)
+    await land({ q: "asha" })
     expect(box().value).toBe("asha")
-    wait(1000)
-    expect(router.replace).not.toHaveBeenCalled()
+    await wait(1000)
+    expect(asked()).toHaveLength(1)
   })
 
-  it("drops letters not asked for yet when Back changes the URL's search, and does not bring them back", () => {
-    const { rerender } = render(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
-    type("juma a")
-    wait(100)
-    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "asha" }} />)
-    expect(box().value).toBe("asha")
-    rerender(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
+  it("drops letters not asked for yet when Back changes the URL's search, and does not bring them back", async () => {
+    open()
+    await search("juma")
+    await land({ q: "" })
+    type("a")
+    await wait(100)
+    await land({ q: "juma" })
     expect(box().value).toBe("juma")
-    wait(1000)
-    expect(router.replace).not.toHaveBeenCalled()
+    await land({ q: "" })
+    expect(box().value).toBe("")
+    await wait(1000)
+    expect(asked()).toHaveLength(1)
   })
 
-  it("lets a pill pressed during the pause go first, then asks for the letters under its filter", () => {
-    const { rerender } = render(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
+  it("lets a pill pressed during the pause go first, then asks for the letters under its filter", async () => {
+    open({ q: "juma" })
     type("juma a")
-    wait(100)
+    await wait(100)
     fireEvent.click(pill("Reviewed"))
-    wait(1000)
-    expect(router.replace).not.toHaveBeenCalled()
+    await wait(1000)
+    expect(asked()).toEqual([])
 
-    rerender(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "juma", page: 1 }} />)
+    await land({ filter: "reviewed", q: "juma" })
     expect(box().value).toBe("juma a")
-    wait(250)
-    expect(router.replace.mock.calls).toEqual([["/staff/re-applications?reviewed=1&q=juma+a", { scroll: false }]])
+    await wait(250)
+    expect(asked()).toEqual(["/staff/re-applications?reviewed=1&q=juma+a"])
   })
 
-  it("asks nothing for a space more, unless another search is on its way", () => {
-    render(<ReApplicationTools found={null} search={{ ...NONE, q: "juma", page: 3 }} />)
-    type("juma ")
-    wait(250)
-    expect(box().value).toBe("juma ")
-    expect(router.replace).not.toHaveBeenCalled()
+  it("stays on the page for a space more, unless another search is on its way", async () => {
+    open()
+    await search("juma")
+    await land({ q: "", page: 2 })
+    type(" ")
+    await wait(250)
+    expect(box().value).toBe(" ")
+    expect(asked()).toHaveLength(1)
 
-    type("juma a")
-    wait(250)
-    type("juma ")
-    wait(250)
-    expect(router.replace).toHaveBeenLastCalledWith("/staff/re-applications?q=juma", { scroll: false })
+    type("a")
+    await wait(250)
+    type("")
+    await wait(250)
+    expect(asked().slice(1)).toEqual(["/staff/re-applications?q=a", "/staff/re-applications"])
+    await answer()
+    expect(box().value).toBe("")
   })
 
-  it("reads out each search's count, the same count again too", () => {
-    const { rerender, container } = render(<ReApplicationTools found="1 match" search={{ ...NONE, q: "juma" }} />)
+  it("reads out each search's count, the same count again too", async () => {
+    const { container } = open({ q: "juma" }, "1 match")
     const region = () => container.querySelector("[aria-live=polite]")!.textContent
-    wait(40)
+    await wait(40)
     expect(region()).toBe("1 match")
-    rerender(<ReApplicationTools found="1 match" search={{ ...NONE, q: "asha" }} />)
+    await land({ q: "asha" })
     expect(region()).toBe("")
-    wait(40)
+    await wait(40)
     expect(region()).toBe("1 match")
   })
 
-  it("removes the search from the URL when it is cleared", () => {
-    render(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "juma", page: 2 }} />)
+  it("removes the search from the URL when it is cleared", async () => {
+    open({ filter: "reviewed", q: "juma", page: 2 })
     fireEvent.click(screen.getByRole("button", { name: "Clear the search" }))
-    wait(250)
-    expect(router.replace).toHaveBeenCalledWith("/staff/re-applications?reviewed=1", { scroll: false })
+    await wait(250)
+    expect(asked()).toEqual(["/staff/re-applications?reviewed=1"])
   })
 
-  it("keeps the search in both pills", () => {
-    render(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "juma", page: 2 }} />)
+  it("keeps the search in both pills, the one on its way too", async () => {
+    open({ filter: "reviewed", q: "juma", page: 2 })
     expect(pill("Unreviewed").getAttribute("href")).toBe("/staff/re-applications?q=juma")
     expect(pill("Reviewed").getAttribute("href")).toBe("/staff/re-applications?reviewed=1&q=juma")
     expect(pill("Reviewed").getAttribute("aria-current")).toBe("page")
     expect(pill("Unreviewed").getAttribute("aria-current")).toBeNull()
+    type("asha")
+    await wait(250)
+    expect(pill("Unreviewed").getAttribute("href")).toBe("/staff/re-applications?q=asha")
   })
 })

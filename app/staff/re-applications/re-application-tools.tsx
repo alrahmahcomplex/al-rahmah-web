@@ -10,9 +10,9 @@ import { reApplicationsHref, searchText, type ReApplicationSearch } from "./sear
 // How long the box waits after a letter before it asks the server.
 const PAUSE = 250
 
-// What staff typed: not asked for yet, asked for, or on the page. `over` is
-// the search the URL held at the last letter, and `asked` the last one asked for.
-type Typed = { text: string; stage: "typing" | "asked" | "shown"; over: string; asked: string | null }
+// What staff typed: not asked for yet, asked for, or on the page. `asked` is
+// the search on its way from the server, null when none is.
+type Typed = { text: string; stage: "typing" | "asked" | "shown"; asked: string | null }
 
 /**
  * The search box and the Unreviewed and Reviewed pills (#726). The server
@@ -28,29 +28,34 @@ export function ReApplicationTools({ search, found }: { search: ReApplicationSea
   const [, startTransition] = useTransition()
   const [typed, setTyped] = useState<Typed | null>(null)
 
-  // The URL's search changed under letters not asked for yet, and not to the one
-  // last asked for: staff went Back, so those letters go.
-  if (typed?.stage === "typing" && search.q !== typed.over && search.q !== typed.asked) setTyped(null)
+  // The URL's search changed. Either the one asked for has landed, or staff
+  // went Back or cleared it, and what they had typed goes.
+  const [shownQ, setShownQ] = useState(search.q)
+  if (search.q !== shownQ) {
+    setShownQ(search.q)
+    const landed = typed?.stage === "shown" ? searchText(typed.text) : typed?.asked
+    setTyped(typed && landed === search.q ? { ...typed, asked: null } : null)
+  }
 
   useEffect(() => {
     if (typed?.stage !== "typing") return
     const timer = setTimeout(() => {
       const asked = searchText(typed.text)
       // Only a space more, or a letter typed and taken back, with nothing on its way: the page has it.
-      if (asked === search.q && (typed.asked ?? search.q) === search.q) return setTyped({ ...typed, stage: "shown", asked })
-      setTyped({ ...typed, stage: "asked", asked })
+      if (asked === search.q && typed.asked === null) return setTyped({ text: typed.text, stage: "shown", asked: null })
+      setTyped({ text: typed.text, stage: "asked", asked })
       startTransition(() => {
         router.replace(reApplicationsHref(search, { q: asked, page: 1 }), { scroll: false })
         // Lands with the new results, and never over letters typed since.
-        setTyped({ ...typed, stage: "shown", asked })
+        setTyped({ text: typed.text, stage: "shown", asked: null })
       })
     }, PAUSE)
     // A link pressed during the pause goes first. When it lands on this list
     // with the same search in the URL, the pause starts again and the letters
     // are asked for there.
     const linkPressed = (event: MouseEvent) => {
-      const newTab = event.ctrlKey || event.metaKey || event.shiftKey
-      if (!newTab && event.target instanceof Element && event.target.closest("a[href]")) clearTimeout(timer)
+      const staysHere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+      if (!staysHere && event.target instanceof Element && event.target.closest("a[href]")) clearTimeout(timer)
     }
     document.addEventListener("click", linkPressed, true)
     return () => {
@@ -72,7 +77,7 @@ export function ReApplicationTools({ search, found }: { search: ReApplicationSea
       <ToolsRow>
         <SearchField
           value={box}
-          onChange={(text) => setTyped({ text, stage: "typing", over: search.q, asked: typed?.asked ?? null })}
+          onChange={(text) => setTyped({ text, stage: "typing", asked: typed?.asked ?? null })}
           label="Search re-applications by name or Admission Number"
           placeholder="Search a name or Admission Number"
         />

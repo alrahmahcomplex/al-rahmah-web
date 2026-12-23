@@ -15,10 +15,10 @@ const TAB_NAMES: Record<ChartTab["kind"], string> = { classes: "Classes", months
  * (24tWDhYZ28Qs6CsJowG1h9) draws it: the sliding-track tabs across the top,
  * Sources first, one chart each in one indigo hue, and along the bottom the
  * Seats key (on Seats) and the admission-year list (#518), which picks the
- * year every tab but Seats counts; Seats is always the coming opening. The
- * card fills its place in Home's grid, so the chart takes the room left
- * over. A mark whose number the chart does not print shows it in a tooltip
- * on hover and on keyboard focus: the number in bold, what it is underneath.
+ * year every tab counts, Seats included (#605). The card fills its place in
+ * Home's grid, so the chart takes the room left over. A mark whose number
+ * the chart does not print shows it in a tooltip on hover and on keyboard
+ * focus: the number in bold, what it is underneath.
  */
 export function ChartCard({
   tabs,

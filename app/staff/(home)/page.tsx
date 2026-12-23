@@ -19,7 +19,7 @@ import { Notices } from "../_home/notices"
 import { mayCallBack, mayDecideDiscounts, mayOpenSeats, quickActions } from "../_home/quick-action-list"
 import { QuickActions } from "../_home/quick-actions"
 import { namedSeatsTab, needCaption } from "../_home/seats-named"
-import { seatsOnOpening } from "../_home/seats-on-opening"
+import { seatsOnOpening, seatsToDraw } from "../_home/seats-on-opening"
 import { StatCard } from "../_home/stat-card"
 import { appliedCard, appliedRange, homeDate, interviewCard, interviewRange, pickedDay, pickedWeek } from "../_home/stats"
 import { mayRegister } from "../check-in/new/permissions"
@@ -106,7 +106,10 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const years = chartYears?.ok ? [...new Set([admissionYear, ...chartYears.data])].toSorted((a, b) => b - a) : []
   // A year the list does not offer (an old link, or a year whose last applicant has gone) shows the current one.
   const chartYear = years.includes(askedYear) ? askedYear : admissionYear
-  const chartCounts = chartYear === askedYear ? askedCounts : canView ? await getHomeChartCounts(supabase, chartYear) : null
+  const [chartCounts, chartSeats] = await Promise.all([
+    chartYear === askedYear ? askedCounts : canView ? getHomeChartCounts(supabase, chartYear) : null,
+    seats?.ok ? seatsToDraw(supabase, seats.data, chartYear, today) : seats,
+  ])
 
   const actions = quickActions({
     permissions,
@@ -119,7 +122,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     (appliedCounts && !appliedCounts.ok) ||
     (chartCounts && !chartCounts.ok) ||
     (chartYears && !chartYears.ok) ||
-    (canSeeSeats && seats && !seats.ok)
+    (chartSeats && !chartSeats.ok)
   const counts = chartCounts?.ok ? chartCounts.data : null
   // A year still taking applicants: Months runs on to this month.
   const open = chartYear >= admissionYear
@@ -129,7 +132,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     counts && classesTab(counts),
     counts && monthsTab(counts, today, open),
     counts && statusTab(counts),
-    canSeeSeats && seats?.ok && seats.data.figures ? namedSeatsTab(seats.data.figures, seats.data.year) : null,
+    chartSeats?.ok && chartSeats.data ? namedSeatsTab(chartSeats.data, chartYear) : null,
   ].filter((tab): tab is ChartTab => !!tab)
 
   return (

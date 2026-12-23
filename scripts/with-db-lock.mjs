@@ -8,7 +8,7 @@
 // alongside a session that takes it by hand with `mkdir`.
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 const HELP = `Usage: node scripts/with-db-lock.mjs [options] -- <command>
@@ -245,12 +245,30 @@ function killTree(child) {
   }
 }
 
+// On Windows taskkill has already ended the whole tree. Elsewhere a worker may
+// catch SIGTERM and outlive its shell, so wait for the group, then force it.
+async function groupEnds(pid) {
+  if (process.platform === "win32") return
+  for (const [signal, ms] of [["SIGTERM", 10_000], ["SIGKILL", 5000]]) {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (!isAlive(-pid)) return
+    if (signal === "SIGTERM") {
+      say("The command did not stop within 10 seconds, so I am forcing it.")
+      try {
+        process.kill(-pid, "SIGKILL")
+      } catch {}
+    }
+  }
+}
+
 // ---- local Supabase ----------------------------------------------------------
 
 function supabaseConfig(root) {
   const text = readFileSync(path.join(root, "supabase", "config.toml"), "utf8")
   const api = text.split(/^\[/m).find((section) => section.startsWith("api]"))
-  return { project: /^project_id\s*=\s*"([^"]+)"/m.exec(text)?.[1], port: Number(/^port\s*=\s*(\d+)/m.exec(api ?? "")?.[1]) }
+  const project = /^project_id\s*=\s*"([^"]+)"/m.exec(text)?.[1] ?? ""
+  // It goes into a shell command below, so it may hold nothing a shell acts on.
+  if (!/^[\w.-]+$/.test(project)) throw new Stop(69, `supabase/config.toml has no usable project_id ("${project}").`)
+  return { project, port: Number(/^port\s*=\s*(\d+)/m.exec(api ?? "")?.[1]) }
 }
 
 // Through the shell, because `docker` may be a .cmd on Windows.
@@ -386,7 +404,12 @@ async function main() {
       }
       if (!nested && child.pid) writeFileSync(path.join(lock, "child"), String(child.pid))
       child.on("error", (error) => ((current = null), reject(error)))
-      child.on("close", (code) => ((current = null), resolve({ code: code ?? 1, output })))
+      const signalsBefore = signals
+      child.on("close", async (code) => {
+        if (signals > signalsBefore) await groupEnds(child.pid)
+        current = null
+        resolve({ code: code ?? 1, output })
+      })
     })
 
   const resetDatabase = async (line, cwd) => {
@@ -417,23 +440,30 @@ async function main() {
   }
 
   let code = 0
-  let schemaTouched = false
+  // The worktrees that changed the schema in this hold. Kept in the lock, so the
+  // run that holds it also knows about a reset by a run nested inside it.
+  const touchedFile = path.join(lock, "schema-changed-by")
+  const touched = () => [...new Set(readIfThere(touchedFile).split("\n").filter(Boolean))]
+  const noteSchemaChange = () => {
+    if (!(nested && options.restore === false)) appendFileSync(touchedFile, `${root}\n`)
+  }
   const usesDatabase = options.db ?? Boolean(options.reset || options.restore || DB_COMMAND.test(command))
   try {
     if (usesDatabase) await checkDatabase(root, mainCheckout, interrupted)
     if (options.reset && !interrupted()) {
-      schemaTouched = true
+      noteSchemaChange()
       code = await resetDatabase("npm run db:reset", root)
       if (code) say(`The reset failed (exit ${code}), so the command did not run.`)
     }
     if (!code && command && !interrupted()) {
-      schemaTouched ||= SCHEMA_COMMAND.test(command)
+      if (SCHEMA_COMMAND.test(command)) noteSchemaChange()
       code = (await run(command, process.cwd())).code
     }
     code = interrupted() || code
   } finally {
     try {
-      const restored = nested || (await restoreMain())
+      // A nested run leaves this to the run that holds the lock, unless told to do it.
+      const restored = (nested && !options.restore) || (await restoreMain())
       if (!restored) code ||= 70
     } finally {
       if (acquired) {
@@ -446,12 +476,11 @@ async function main() {
   return code
 
   async function restoreMain() {
+    const different = [...new Set((options.restore ? [root, ...touched()] : touched()).flatMap(migrationsDiffer))]
     if (options.restore === false) {
-      if (schemaTouched && migrationsDiffer(root).length) say("The database keeps this branch's schema (--no-restore-main). Tell the next session.")
+      if (different.length) say("The database keeps this branch's schema (--no-restore-main). Tell the next session.")
       return true
     }
-    if (!options.restore && !schemaTouched) return true
-    const different = migrationsDiffer(root)
     if (!options.restore && !different.length) return true
     if (migrationsDiffer(mainCheckout).length) say(`${mainCheckout} is not at origin/main's migrations. Restoring what it has; run git pull --ff-only there.`)
     say(`Putting main's schema back${different.length ? ` (this worktree differs in: ${different.slice(0, 3).join(", ")}${different.length > 3 ? ", …" : ""})` : ""}.`)

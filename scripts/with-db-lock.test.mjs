@@ -236,6 +236,25 @@ timer.unref()`)
     }
   })
 
+  test("a worker that finishes its work after SIGTERM still holds the lock", { skip: windows && "taskkill ends the whole tree at once" }, async (t) => {
+    const fx = fixture(t)
+    const worker = path.join(fx.base, "worker.mjs")
+    writeFileSync(worker, `import { appendFileSync, existsSync } from "node:fs"
+const events = ${JSON.stringify(fx.events)}
+process.on("SIGTERM", () => setTimeout(() => {
+  appendFileSync(events, existsSync(${JSON.stringify(fx.lock)}) ? "worker end, locked\\n" : "worker end, unlocked\\n")
+  process.exit(0)
+}, 1000))
+appendFileSync(events, "worker start\\n")
+setTimeout(() => process.exit(9), 60_000)`)
+    const run = start(fx, ["--", `node "${worker}" & wait`])
+    await until(() => log(fx).includes("worker start"), "the worker")
+    run.child.kill("SIGTERM")
+    assert.equal((await run.done).code, 143)
+    assert.deepEqual(log(fx), ["worker start", "worker end, locked"])
+    assert.equal(existsSync(fx.lock), false)
+  })
+
   test("a killed wrapper leaves a lock the next run can clear once its command has ended", async (t) => {
     const fx = fixture(t)
     const held = heldJob(fx, "orphan")
@@ -269,6 +288,17 @@ timer.unref()`)
     assert.equal(existsSync(fx.lock), false)
   })
 
+  test("a project_id a shell would act on is refused before any command runs", async (t) => {
+    const fx = fixture(t)
+    const mark = path.join(fx.base, "ran")
+    writeFileSync(path.join(fx.repo, "supabase", "config.toml"), `project_id = "x$(touch '${mark}')&echo>ran"\n[api]\nport = 1\n`)
+    const result = await start(fx, ["--db", ...job(fx, "never", 0)]).done
+    assert.equal(result.code, 69)
+    assert.match(result.output, /no usable project_id/)
+    assert.deepEqual([existsSync(mark), existsSync(path.join(fx.repo, "ran")), log(fx)], [false, false, []])
+    assert.equal(existsSync(fx.lock), false)
+  })
+
   test("--reset retries the known container error once, then runs the command", async (t) => {
     const fx = fixture(t)
     await withApi(fx, t)
@@ -288,6 +318,16 @@ timer.unref()`)
     assert.equal((await first.done).code, 3, "a failing command still restores and keeps its exit code")
     assert.equal((await second.done).code, 0)
     assert.deepEqual(log(fx), ["reset", "tests start", "tests end", "restore-main", "next start", "next end"])
+  })
+
+  test("a reset by a nested run is undone by the run that holds the lock", async (t) => {
+    const fx = fixture(t)
+    await withApi(fx, t)
+    writeFileSync(path.join(fx.branch, "supabase", "migrations", "2.sql"), "select 2;\n")
+    const { code, output } = await start(fx, ["--", `node "${SCRIPT}" --reset`], { cwd: fx.branch }).done
+    assert.equal(code, 0, output)
+    assert.deepEqual(log(fx), ["reset", "restore-main"])
+    assert.equal(existsSync(fx.lock), false)
   })
 
   test("without a reset, or with --no-restore-main, main's schema is not touched", async (t) => {

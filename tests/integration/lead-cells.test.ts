@@ -274,6 +274,112 @@ describe("saving a student's changed cells", () => {
   })
 })
 
+describe("resetting a saved result", () => {
+  const reset = (result: "Passed" | "Failed", score: number): LeadCellChange[] => [
+    { field: "interviewed_on", from: today, to: null },
+    { field: "result", from: result, to: null },
+    { field: "score", from: score, to: null },
+  ]
+  const recorded = async () => {
+    const student = await registeredStudent()
+    await save(editor, student.leadId, student.interviewId, [
+      { field: "interviewed_on", from: null, to: today },
+      { field: "result", from: null, to: "Passed" },
+      { field: "score", from: null, to: 72.5 },
+    ])
+    return student
+  }
+
+  test("empties the date, result and score, puts the student back to Visited, and can be recorded again", async () => {
+    const { leadId, interviewId } = await recorded()
+    expect(await stored(leadId, interviewId)).toMatchObject({ status: "Interviewed", result: "Passed" })
+
+    const saved = await save(editor, leadId, interviewId, reset("Passed", 72.5))
+    expect(saved.cells.map((cell) => cell.outcome)).toEqual(["saved", "saved", "saved"])
+    expect(await stored(leadId, interviewId)).toMatchObject({ status: "Visited", interview_date: null, result: null, score: null })
+    // The history keeps who took it back.
+    const change = await getCellChange(editor, leadId, interviewId, "result")
+    expect(change).toMatchObject({ ok: true, data: { staffName: editorName, value: null } })
+
+    await save(editor, leadId, interviewId, [
+      { field: "interviewed_on", from: null, to: today },
+      { field: "result", from: null, to: "Failed" },
+      { field: "score", from: null, to: 31 },
+    ])
+    expect(await stored(leadId, interviewId)).toMatchObject({ status: "Interviewed", result: "Failed" })
+  })
+
+  test("shows a sent result as changed since, so it isn't sent or ready", async () => {
+    const { leadId, interviewId } = await recorded()
+    await save(editor, leadId, interviewId, [{ field: "interview_fee", from: "Not Paid", to: "Paid" }])
+    const sent = await (await signedIn(ADMISSIONS)).rpc("release_result", { interview_id: interviewId, channel: "sms" })
+    expect(sent.error).toBeNull()
+    await save(editor, leadId, interviewId, reset("Passed", 72.5))
+    const status = await editor.rpc("interview_release_status", { interview_ids: [interviewId] })
+    expect(status.data).toMatchObject([{ result: null, changed_since_sent: true, ready_to_send: false }])
+  })
+
+  test("keeps an Enrolled student Enrolled", async () => {
+    const { leadId, interviewId } = await recorded()
+    await inRolledBackTransaction(async (sql) => {
+      await sql.query("select public.set_audit_actor('system')")
+      await sql.query("update public.leads set status = 'Enrolled' where id = $1", [leadId])
+      await sql.query("select public.clear_interview_result($1)", [interviewId])
+      const { rows } = await sql.query("select l.status::text, i.result from public.leads l join public.interviews i on i.lead = l.id where l.id = $1", [leadId])
+      expect(rows).toEqual([{ status: "Enrolled", result: null }])
+    })
+  })
+
+  test("keeps a retaken student at Interviewed while another interview has a result", async () => {
+    const { leadId, interviewId } = await recorded()
+    await inRolledBackTransaction(async (sql) => {
+      await sql.query("select public.set_audit_actor('system')")
+      // The same interview again under an S/N of its own, as an earlier sitting with a result.
+      await sql.query(
+        `insert into public.interviews
+         select (jsonb_populate_record(i, jsonb_build_object('id', gen_random_uuid(), 'serial_number', 999999))).*
+         from public.interviews i where i.id = $1`,
+        [interviewId],
+      )
+      await sql.query("select public.clear_interview_result($1)", [interviewId])
+      const { rows } = await sql.query("select l.status::text, i.result from public.leads l join public.interviews i on i.lead = l.id where i.id = $1 and l.id = $2", [
+        interviewId,
+        leadId,
+      ])
+      expect(rows).toEqual([{ status: "Interviewed", result: null }])
+    })
+  })
+
+  test("refuses emptying only the result, a colleague's newer result, a closed student and staff who can't record", async () => {
+    const { leadId, interviewId } = await recorded()
+    const kept = { status: "Interviewed", interview_date: today, result: "Passed", score: "72.5" }
+
+    const half = await save(editor, leadId, interviewId, [{ field: "result", from: "Passed", to: null }])
+    expect(outcomes(half.cells)).toEqual({ result: { outcome: "refused", code: "invalid", reason: "incomplete" } })
+
+    const stale = await save(editor, leadId, interviewId, reset("Failed", 72.5))
+    expect(outcomes(stale.cells)).toEqual({
+      result: { outcome: "refused", code: "stale", now: "Passed" },
+      interviewed_on: { outcome: "refused", code: "partner_refused" },
+      score: { outcome: "refused", code: "partner_refused" },
+    })
+
+    const viewer = await signedIn(await createThrowawayStaff(["leads.view", "leads.edit"]))
+    const denied = await save(viewer, leadId, interviewId, reset("Passed", 72.5))
+    expect(denied.cells.map((cell) => "code" in cell && cell.code)).toEqual(Array(3).fill("not_permitted"))
+    // The step itself is the database's own: no signed-in staff member can call it.
+    const direct = await editor.rpc("clear_interview_result", { target_id: interviewId })
+    expect(direct.error).not.toBeNull()
+    expect(await stored(leadId, interviewId)).toMatchObject(kept)
+
+    const declined = await declineLead(await signedIn(ADMISSIONS), leadId, { reason: "Fees or cost" })
+    expect(declined.ok).toBe(true)
+    const closed = await save(editor, leadId, interviewId, reset("Passed", 72.5))
+    expect(closed.cells.map((cell) => "code" in cell && cell.code)).toEqual(Array(3).fill("closed"))
+    expect(await stored(leadId, interviewId)).toMatchObject({ ...kept, status: "Declined" })
+  })
+})
+
 describe("the School fee an unsaved change would give", () => {
   test("is the fee the save would give, and writes nothing", async () => {
     // A student in 2027, the seeded year with a Fee schedule, whatever the

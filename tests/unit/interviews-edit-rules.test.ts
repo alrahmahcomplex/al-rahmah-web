@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { BoardRow } from "@/app/staff/interviews/board"
 import { changedWhen, changeWarning, refusalText, savedText, shownValue } from "@/app/staff/interviews/edit-words"
-import { afterEdit, blockedWhy, cellChanges, checkCell, movesSeats, shortStaffName } from "@/app/staff/interviews/rules"
+import { afterEdit, askFirst, blockedWhy, cellChanges, checkCell, movesSeats, shortStaffName } from "@/app/staff/interviews/rules"
 import type { CellGetter } from "@/components/kit"
 import type { CellValue } from "@/lib/table-board"
 
@@ -94,6 +94,33 @@ describe("checks", () => {
       "The interview date can’t be before the day the applicant was registered for interview.",
     )
     expect(checkCell(fresh, "interviewed", getter(fresh, { interviewed: "2026-09-25" }), TODAY)).toBeNull()
+  })
+})
+
+describe("resetting a saved result", () => {
+  const done = row({ result: "Passed", score: 80, interviewedOn: "2026-12-01" })
+
+  it("asks first only when a saved result is taken back", () => {
+    expect(askFirst("result", done, null, getter(done))?.yes).toBe("Yes, reset the result")
+    expect(askFirst("result", done, "Failed", getter(done))).toBeNull()
+    // Already reset, or a first result not saved yet.
+    expect(askFirst("result", done, null, getter(done, { result: null }))).toBeNull()
+    expect(askFirst("result", row(), null, getter(row(), { result: "Passed" }))).toBeNull()
+  })
+
+  it("empties the date and score with it, and a new pick brings the saved ones back", () => {
+    expect(afterEdit(done, "result", null, getter(done, { score: 90 }), TODAY)).toEqual([
+      { id: done.id, key: "interviewed", from: "2026-12-01", to: null },
+      { id: done.id, key: "score", from: 80, to: null },
+    ])
+    const reset = { result: null, interviewed: null, score: null }
+    expect(checkCell(done, "score", getter(done, reset), TODAY)).toBeNull()
+    expect(checkCell(done, "interviewed", getter(done, reset), TODAY)).toBeNull()
+    expect(blockedWhy("score", done, getter(done, reset))).toBe("Pick a Result first. The date and score come with it.")
+    expect(afterEdit(done, "result", "Failed", getter(done, { ...reset, result: "Failed" }), TODAY)).toEqual([
+      { id: done.id, key: "interviewed", from: "2026-12-01", to: "2026-12-01" },
+      { id: done.id, key: "score", from: 80, to: 80 },
+    ])
   })
 })
 

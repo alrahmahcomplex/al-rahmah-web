@@ -298,6 +298,8 @@ function interviewColumns(role: Role): StandardColumn<Interview>[] {
       sortParam: "result",
       codes: { Passed: "passed", Conditional: "conditional", Failed: "failed" },
       noneOption: "No result yet",
+      editNone: "No result yet",
+      askFirst: (r, to, get) => (r.res && !to && get("res") ? RESET_QUESTION : null),
       editable: may("rec"),
       cell: (r, v) => (v ? tag(String(v)) : quiet("No result yet")),
     },
@@ -339,6 +341,13 @@ function interviewColumns(role: Role): StandardColumn<Interview>[] {
   ]
 }
 
+// Taking a saved result back asks first.
+const RESET_QUESTION = {
+  title: "This student already has a recorded result, and it may have been sent to the parent. Do you still want to reset the result?",
+  yes: "Yes, reset the result",
+  no: "No, don’t reset the result",
+}
+
 // The page's own rules, which the kit only calls.
 function checkCell(row: Interview, key: string, get: CellGetter): string | null {
   if (key !== "score") return null
@@ -352,7 +361,15 @@ function checkCell(row: Interview, key: string, get: CellGetter): string | null 
 }
 
 function afterEdit(row: Interview, key: string, to: CellValue, get: CellGetter): DraftChange[] {
-  if (key !== "res" || row.res) return []
+  if (key !== "res") return []
+  if (row.res) {
+    // Resetting a saved result empties its date and score with it; picking a result again brings them back.
+    const both: DraftChange[] = [
+      { id: row.id, key: "ivd", from: row.ivd, to: to ? row.ivd : null },
+      { id: row.id, key: "score", from: row.score, to: to ? row.score : null },
+    ]
+    return to ? both.filter((change) => get(change.key) === null) : both
+  }
   // A first result brings its date, today, which can be moved earlier; taking it away takes them back.
   if (to) return get("ivd") ? [] : [{ id: row.id, key: "ivd", from: row.ivd, to: TODAY }]
   return [
@@ -1216,7 +1233,7 @@ export function SaveCheckCard() {
 }
 
 export function ConfirmPopupCard() {
-  const [open, setOpen] = useState<"save" | "discard" | null>(null)
+  const [open, setOpen] = useState<"save" | "discard" | "reset" | null>(null)
   const close = () => setOpen(null)
   return (
     <Card stack id="confirm-popup" title="Confirm pop-up">
@@ -1226,6 +1243,9 @@ export function ConfirmPopupCard() {
         </Button>
         <Button variant="ghost" size="small" onClick={() => setOpen("discard")}>
           Discard
+        </Button>
+        <Button variant="ghost" size="small" onClick={() => setOpen("reset")}>
+          Reset a saved result
         </Button>
       </div>
       <ConfirmPopup
@@ -1250,7 +1270,20 @@ export function ConfirmPopupCard() {
         ]}
         onCancel={close}
       />
-      <p className="kit-spec">The question and the buttons, centred; the card fits them and is at least 320px wide. No words under the title.</p>
+      <ConfirmPopup
+        look="question"
+        open={open === "reset"}
+        title={RESET_QUESTION.title}
+        actions={[
+          { label: RESET_QUESTION.yes, onClick: close },
+          { label: RESET_QUESTION.no, onClick: close },
+        ]}
+        onCancel={close}
+      />
+      <p className="kit-spec">
+        The question and the buttons, centred; the card fits them and is at least 320px wide. No words under the title. Before something is taken back
+        the question is a 17px sentence, its Yes outlined red, and the keyboard starts on No.
+      </p>
     </Card>
   )
 }

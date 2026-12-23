@@ -1,6 +1,6 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import { useLayoutEffect, useRef, type RefObject } from "react"
 import { Toaster as Sonner, toast as sonnerToast } from "sonner"
 
 import { Icon, type IconName } from "@/components/icons"
@@ -20,25 +20,47 @@ const SAFE_BOTTOM = "max(24px, env(safe-area-inset-bottom, 0px))"
 let shown: string | number | undefined
 
 /**
- * Where the toasts appear: bottom centre, one at a time. The `Shell` mounts it
- * (staff, agents, the design site); a public page without the shell mounts its
- * own (the Admission form, the Discount code pages).
+ * Where the toasts appear: at the bottom, one at a time, in the middle of
+ * `within`, the page area, however wide the sidebar beside it is. The `Shell`
+ * mounts it with its stage (staff, agents, the design site); a public page
+ * without the shell mounts its own (the Admission form, the Discount code
+ * pages), in the middle of the window.
  */
-export function Toaster() {
+export function Toaster({ within }: { within?: RefObject<HTMLElement | null> }) {
+  const place = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const area = within?.current
+    const box = place.current
+    if (!area || !box || typeof ResizeObserver === "undefined") return
+    // The area moves only as its width changes: the sidebar folds, opens or is dragged, or the window is resized.
+    const follow = () => {
+      const { left, right } = area.getBoundingClientRect()
+      box.style.setProperty("--kit-toast-left", `${left}px`)
+      box.style.setProperty("--kit-toast-right", `${document.documentElement.clientWidth - right}px`)
+    }
+    follow()
+    const watch = new ResizeObserver(follow)
+    watch.observe(area)
+    window.addEventListener("resize", follow)
+    return () => {
+      watch.disconnect()
+      window.removeEventListener("resize", follow)
+    }
+  }, [within])
   return (
-    <Sonner
-      id={TOASTER_ID}
-      position="bottom-center"
-      visibleToasts={1}
-      duration={DURATION}
-      offset={{ bottom: SAFE_BOTTOM }}
-      mobileOffset={{ bottom: SAFE_BOTTOM }}
-      className="kit-toaster"
-      // No Alt+T: these toasts hold nothing to reach.
-      hotkey={[]}
-      // The pill sizes to its sentence, up to the window less 32px.
-      style={{ "--width": "calc(100vw - 32px)" } as CSSProperties}
-    />
+    <div ref={place} className="kit-toasts">
+      <Sonner
+        id={TOASTER_ID}
+        position="bottom-center"
+        visibleToasts={1}
+        duration={DURATION}
+        offset={{ bottom: SAFE_BOTTOM }}
+        mobileOffset={{ bottom: SAFE_BOTTOM }}
+        className="kit-toaster"
+        // No Alt+T: these toasts hold nothing to reach.
+        hotkey={[]}
+      />
+    </div>
   )
 }
 

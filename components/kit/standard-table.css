@@ -228,6 +228,8 @@ body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position:
 .kit-st-dlg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .kit-st-dlg[data-confirm] { width: max-content; min-width: min(320px, calc(100vw - 32px)); max-width: calc(100vw - 32px); padding: 28px 36px 26px; text-align: center; }
 .kit-st-dlg[data-confirm] .kit-st-dlg-acts { justify-content: center; }
+/* The question asked before something is taken back: a sentence, not a heading. */
+.kit-st-dlg[data-confirm="question"] h2 { max-width: 460px; font-size: 17px; line-height: 1.4; }
 .kit-st-dlg[data-starting-style], .kit-st-dlg[data-ending-style] { opacity: 0; transform: translate(-50%, -48%) scale(0.98); }
 .kit-st-dlg { transition: opacity 220ms var(--gf-ease-out), transform 220ms var(--gf-ease-out); }
 

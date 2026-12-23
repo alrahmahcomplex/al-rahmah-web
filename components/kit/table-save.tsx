@@ -186,13 +186,18 @@ export function SaveCheck({
  * A confirm pop-up (prototype v10): the question in the title, then the
  * buttons, all centred; the card fits what it holds and is at least 320px
  * wide. No words under the title. The first action is the main one; Escape
- * does what the last does (Keep editing).
+ * does what the last does (Keep editing). `look="question"` is the smaller
+ * one that asks before something is taken back: its title is a sentence, 17px
+ * and at most 460px wide, its buttons are small, the first outlined red, and focus
+ * starts on the last.
  */
 export function ConfirmPopup({
   open,
   title,
   actions,
   onCancel,
+  look,
+  finalFocus,
 }: {
   open: boolean
   title: string
@@ -204,16 +209,22 @@ export function ConfirmPopup({
   }[]
   /** Escape: as the last action. */
   onCancel: () => void
+  look?: "question"
+  /** What takes focus as it closes; what had it before when left out. */
+  finalFocus?: () => HTMLElement | null
 }) {
+  const last = useRef<HTMLButtonElement>(null)
+  const question = look === "question"
+  const usual = (i: number) => (i > 0 ? "ghost" : question ? "bad" : "go")
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !next && onCancel()}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="kit-sheet-back" />
-        <AlertDialog.Popup className="kit-st-dlg" data-confirm="">
+        <AlertDialog.Popup className="kit-st-dlg" data-confirm={look ?? ""} initialFocus={question ? last : undefined} finalFocus={finalFocus}>
           <AlertDialog.Title>{title}</AlertDialog.Title>
           <div className="kit-st-dlg-acts">
             {actions.map((action, i) => (
-              <Button key={action.label} variant={action.variant ?? (i === 0 ? "go" : "ghost")} onClick={action.onClick}>
+              <Button key={action.label} ref={i === actions.length - 1 ? last : undefined} variant={action.variant ?? usual(i)} size={question ? "small" : undefined} onClick={action.onClick}>
                 {action.label}
               </Button>
             ))}

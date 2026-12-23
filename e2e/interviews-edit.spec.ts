@@ -102,7 +102,8 @@ test("columns moved, widened and rows made taller stay over a reload; Default vi
   const order = () => page.locator("thead [data-col]").evaluateAll((all) => all.map((each) => each.getAttribute("data-col")))
   const size = async () => {
     const [head, row] = await Promise.all([heading("class").boundingBox(), page.locator("tr[data-row]").first().boundingBox()])
-    return { width: Math.round(head!.width), height: Math.round(row!.height) }
+    // Not drawn yet, as just after a reload: no size, so a poll asks again.
+    return { width: Math.round(head?.width ?? 0), height: Math.round(row?.height ?? 0) }
   }
   const middle = async (locator: ReturnType<typeof heading>) => {
     const box = (await locator.boundingBox())!
@@ -121,6 +122,7 @@ test("columns moved, widened and rows made taller stay over a reload; Default vi
   await page.getByRole("button", { name: "Edit the table" }).click()
   const first = await order()
   const before = await size()
+  expect(before.width).toBeGreaterThan(0)
   expect(first.indexOf("boarding")).toBeGreaterThan(first.indexOf("class"))
 
   // Class one place to the right, then wider, then taller rows.

@@ -322,7 +322,7 @@ describe("resetting a saved result", () => {
   test("keeps an Enrolled student Enrolled", async () => {
     const { leadId, interviewId } = await recorded()
     await inRolledBackTransaction(async (sql) => {
-      await sql.query("select set_config('app.lead_lifecycle_override', 'payment_recompute', true)")
+      await sql.query("select public.set_audit_actor('system')")
       await sql.query("update public.leads set status = 'Enrolled' where id = $1", [leadId])
       await sql.query("select public.clear_interview_result($1)", [interviewId])
       const { rows } = await sql.query("select l.status::text, i.result from public.leads l join public.interviews i on i.lead = l.id where l.id = $1", [leadId])

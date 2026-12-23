@@ -188,8 +188,8 @@ export function SaveCheck({
  * wide. No words under the title. The first action is the main one; Escape
  * does what the last does (Keep editing). `look="question"` is the smaller
  * one that asks before something is taken back: its title is a sentence, 17px
- * and at most 460px wide, the first button is outlined red, and focus starts
- * on the last.
+ * and at most 460px wide, its buttons are small, the first outlined red, and focus
+ * starts on the last.
  */
 export function ConfirmPopup({
   open,
@@ -224,7 +224,7 @@ export function ConfirmPopup({
           <AlertDialog.Title>{title}</AlertDialog.Title>
           <div className="kit-st-dlg-acts">
             {actions.map((action, i) => (
-              <Button key={action.label} ref={i === actions.length - 1 ? last : undefined} variant={action.variant ?? usual(i)} onClick={action.onClick}>
+              <Button key={action.label} ref={i === actions.length - 1 ? last : undefined} variant={action.variant ?? usual(i)} size={question ? "small" : undefined} onClick={action.onClick}>
                 {action.label}
               </Button>
             ))}

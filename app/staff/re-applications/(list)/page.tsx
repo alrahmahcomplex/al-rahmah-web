@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, EmptyState, FilterPills, ListFoot, Note, PageHeader, PageStack, pageTitle, ToolsRow } from "@/components/kit"
+import { Card, EmptyState, ListFoot, Note, PageHeader, PageStack, pageTitle, TextLinkTo } from "@/components/kit"
 import { listReApplications, type ReApplicationList } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -8,6 +8,7 @@ import { NoAccessPage } from "../../no-access/no-access-page"
 import { accessNeeds, opensStudentPage } from "../../no-access/needs"
 import { requireStaff } from "../../session"
 import { differingText, when } from "../format"
+import { ReApplicationTools } from "../re-application-tools"
 import { ReApplicationsTable, type ReApplicationRow } from "../re-applications-table"
 import { parseReApplicationSearch, reApplicationsHref, type ReApplicationSearch } from "../search-params"
 import "../re-applications.css"
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
 }
 
 // Admission forms that named a child already on file. The queue holds the
-// unreviewed ones, oldest first; Reviewed lists the ones dealt with.
+// unreviewed ones, oldest first; Reviewed lists the ones dealt with. The
+// search box narrows either by the student's name or Admission Number (#726).
 // Drawn in the new shell (#328).
 export default async function ReApplicationsPage({
   searchParams,
@@ -43,19 +45,12 @@ export default async function ReApplicationsPage({
 
   const search = parseReApplicationSearch(await searchParams)
   const results = await listReApplications(await createClient(), search)
-  const reviewed = search.filter === "reviewed"
-  const stateOptions = [
-    { label: "Unreviewed", href: reApplicationsHref(search, { filter: "unreviewed", page: 1 }) },
-    { label: "Reviewed", href: reApplicationsHref(search, { filter: "reviewed", page: 1 }) },
-  ]
 
   return (
     <>
       <PageHeader title="Re-applications" subtitle="Admission forms that named a child already on file." />
       <PageStack>
-        <ToolsRow>
-          <FilterPills label="Review state" options={stateOptions} current={reApplicationsHref(search, { filter: reviewed ? "reviewed" : "unreviewed", page: 1 })} />
-        </ToolsRow>
+        <ReApplicationTools search={search} />
 
         {!results.ok ? (
           <Note tone="bad" role="alert">
@@ -72,7 +67,7 @@ export default async function ReApplicationsPage({
 function Results({ results, search }: { results: ReApplicationList; search: ReApplicationSearch }) {
   const { reApplications, total, page, pageCount } = results
   const reviewed = search.filter === "reviewed"
-  const counted = `${total} ${reviewed ? "reviewed" : "unreviewed"} ${total === 1 ? "re-application" : "re-applications"}`
+  const counted = `${total} ${search.q ? "matching " : ""}${reviewed ? "reviewed" : "unreviewed"} ${total === 1 ? "re-application" : "re-applications"}`
   const rows: ReApplicationRow[] = reApplications.map((entry) => ({
     id: entry.id,
     admissionNumber: entry.admissionNumber,
@@ -89,12 +84,27 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
 
   return (
     <PageStack as="section" aria-label="Results">
+      <p className="sr-only" aria-live="polite">
+        {search.q && total > 0 ? counted : ""}
+      </p>
       {total === 0 ? (
         <Card role="status">
-          <EmptyState
-            illustration={reviewed ? "search" : "inbox"}
-            title={reviewed ? "No re-application has been reviewed yet." : "No re-applications wait for review."}
-          />
+          {search.q ? (
+            <EmptyState
+              illustration="search"
+              title={`No ${reviewed ? "reviewed" : "unreviewed"} re-application matches “${search.q}”.`}
+              clear={[
+                <TextLinkTo key="search" href={reApplicationsHref(search, { q: "", page: 1 })}>
+                  Clear the search
+                </TextLinkTo>,
+              ]}
+            />
+          ) : (
+            <EmptyState
+              illustration={reviewed ? "search" : "inbox"}
+              title={reviewed ? "No re-application has been reviewed yet." : "No re-applications wait for review."}
+            />
+          )}
         </Card>
       ) : null}
 

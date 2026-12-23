@@ -379,8 +379,9 @@ export function SkeletonPage({
  * Marketing Agents): the header, the row of tools, the table's card and the
  * count under it, in the page's own boxes. The tools are the search,
  * Enrollment year, Class, the date and Filter at their own widths; with
- * `status`, the search, the Status box and Filter; or `tabs`, one pill width
- * each (the Unreviewed and Reviewed pills). `foot` sizes the count line.
+ * `status`, the search, the Status box and Filter; or `tabs`, the search and
+ * one pill width each (the Unreviewed and Reviewed pills). `foot` sizes the
+ * count line.
  */
 export function SkeletonList({
   label,
@@ -412,11 +413,14 @@ export function SkeletonList({
       <div className="kit-pagestack">
         <div className="kit-tools-row">
           {tabs ? (
-            <div className="kit-tools">
-              {tabs.map((width, index) => (
-                <SkeletonBlock key={index} width={width} height={36} shape="pill" />
-              ))}
-            </div>
+            <>
+              <SkeletonTool box="search" />
+              <div className="kit-tools">
+                {tabs.map((width, index) => (
+                  <SkeletonBlock key={index} width={width} height={36} shape="pill" />
+                ))}
+              </div>
+            </>
           ) : (
             (status ? STATUS_TOOLS : LIST_TOOLS).map((box) => <SkeletonTool key={box} box={box} />)
           )}

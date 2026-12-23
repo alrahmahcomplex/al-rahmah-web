@@ -1,7 +1,7 @@
 import { SkeletonList } from "@/components/kit"
 
-// Re-applications while it opens (#510): the header, the Unreviewed and
-// Reviewed pills, the table's card, then the count under it.
+// Re-applications while it opens (#510): the header, the search box and the
+// Unreviewed and Reviewed pills, the table's card, then the count under it.
 export default function Loading() {
   return (
     <SkeletonList

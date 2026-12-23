@@ -17,7 +17,7 @@ import { payDeposit, pupil, streamYear, today, type StreamYear } from "./streams
 // parent", and the refund closes the application as Declined, No seat
 // available. The test claims a
 // year of its own (e2e/streams.ts). Every name is made up. Behaviour only;
-// screenshots in the PR prove the look.
+// the look is checked by hand against the prototype.
 
 let years: StreamYear[] = []
 let leads: string[] = []

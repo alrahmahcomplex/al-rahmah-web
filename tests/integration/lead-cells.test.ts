@@ -330,6 +330,26 @@ describe("resetting a saved result", () => {
     })
   })
 
+  test("keeps a retaken student at Interviewed while another interview has a result", async () => {
+    const { leadId, interviewId } = await recorded()
+    await inRolledBackTransaction(async (sql) => {
+      await sql.query("select public.set_audit_actor('system')")
+      // The same interview again under an S/N of its own, as an earlier sitting with a result.
+      await sql.query(
+        `insert into public.interviews
+         select (jsonb_populate_record(i, jsonb_build_object('id', gen_random_uuid(), 'serial_number', 999999))).*
+         from public.interviews i where i.id = $1`,
+        [interviewId],
+      )
+      await sql.query("select public.clear_interview_result($1)", [interviewId])
+      const { rows } = await sql.query("select l.status::text, i.result from public.leads l join public.interviews i on i.lead = l.id where i.id = $1 and l.id = $2", [
+        interviewId,
+        leadId,
+      ])
+      expect(rows).toEqual([{ status: "Interviewed", result: null }])
+    })
+  })
+
   test("refuses emptying only the result, a colleague's newer result, a closed student and staff who can't record", async () => {
     const { leadId, interviewId } = await recorded()
     const kept = { status: "Interviewed", interview_date: today, result: "Passed", score: "72.5" }

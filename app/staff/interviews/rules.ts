@@ -65,15 +65,33 @@ export function checkCell(row: BoardRow, key: string, get: CellGetter, today: st
 /**
  * The changes one brings. A first Result fills Interviewed with today (it can
  * be moved earlier) when it is empty; taking the first Result away takes the
- * date and score back.
+ * date and score back. Resetting a saved Result empties its date and score
+ * with it, and picking a Result again brings the saved ones back.
  */
 export function afterEdit(row: BoardRow, key: string, to: CellValue, get: CellGetter, today: string): DraftChange[] {
-  if (key !== "result" || row.result !== null) return []
+  if (key !== "result") return []
+  if (row.result !== null) {
+    const both: DraftChange[] = [
+      { id: row.id, key: "interviewed", from: row.interviewedOn, to: to ? row.interviewedOn : null },
+      { id: row.id, key: "score", from: row.score, to: to ? row.score : null },
+    ]
+    return to ? both.filter((change) => get(change.key) === null) : both
+  }
   if (to) return get("interviewed") ? [] : [{ id: row.id, key: "interviewed", from: row.interviewedOn, to: today }]
   return [
     { id: row.id, key: "interviewed", from: row.interviewedOn, to: row.interviewedOn },
     { id: row.id, key: "score", from: row.score, to: row.score },
   ]
+}
+
+/** What a pick asks before it is kept: taking a saved Result back, which may have gone to the parent. Null for every other pick. */
+export function askFirst(key: string, row: Pick<BoardRow, "result">, to: CellValue, get: CellGetter): { title: string; yes: string; no: string } | null {
+  if (key !== "result" || to || row.result === null || !get("result")) return null
+  return {
+    title: "This student already has a recorded result, and it may have been sent to the parent. Do you still want to reset the result?",
+    yes: "Yes, reset the result",
+    no: "No, don’t reset the result",
+  }
 }
 
 /** A row's changes as the database takes them, leaving out the cells in `skip` (refused ones, which wait until they are changed again). */

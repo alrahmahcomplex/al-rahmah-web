@@ -79,7 +79,7 @@ import type { EditModeProps, Refused } from "./edit-mode"
 import { InterviewSheet } from "./interview-sheet"
 import { MoreActions } from "./more-actions"
 import { recordFromInterviews } from "./record-link"
-import { afterEdit, blockedWhy, checkCell, CELL_FIELDS, interviewedBounds } from "./rules"
+import { afterEdit, askFirst, blockedWhy, checkCell, CELL_FIELDS, interviewedBounds } from "./rules"
 import { useSendMany } from "./send-many"
 
 // Edit mode's own code loads when the pencil is first pressed, or when changes wait from before a reload.
@@ -212,6 +212,8 @@ function tableColumns({
     result: {
       width: 124,
       noneLabel: "No result yet",
+      editNone: "No result yet",
+      askFirst: (row, to, get) => askFirst("result", row, to, get),
       cell: (_, value) => (value === null ? <span className="kit-st-none kit-nowrap">No result yet</span> : <ResultTag result={value as NonNullable<BoardRow["result"]>} />),
     },
     score: {

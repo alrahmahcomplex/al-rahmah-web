@@ -207,7 +207,7 @@ The permissions are:
 | `leads.create` | Entering a new lead. A lead matching an existing record becomes a reopening request instead. |
 | `leads.edit` | Correcting a lead's details, **Custodian**, **Brought by**, **Father's full name**, **Previous school**, class, enrollment year, day or boarding, **Pre-Form One programme** and referral code, requesting a **Staff child** or **Qualified orphan** discount or raising a **Sibling request**, reviewing re-applications, and sending the admissions WhatsApp group invitation. |
 | `visits.record` | Recording a campus visit. Needs `payments.view`: whoever checks in or registers a student also sees school-fee payments. |
-| `interviews.record` | Registering a lead for interview and recording its result and score, including editing a recorded result or score. |
+| `interviews.record` | Registering a lead for interview and recording its result and score, including editing or resetting a recorded result or score. |
 | `interview_payments.record` | Marking the interview fee **Paid** or **Not Paid**. |
 | `results.send` | Releasing an interview result through **Send result by SMS**, **Send through WhatsApp** or the copied **Send SMS** text. |
 | `follow_ups.record` | Adding follow-ups and completing them. |
@@ -397,7 +397,7 @@ The outcome of an admission interview: **Passed**, **Conditional** or **Failed**
 **Interview score**:
 The required score assigned to every lead with **Interviewed** status. It is recorded as a percentage alongside the interview result.
 
-The score runs from 0 to 100 and allows one decimal place, such as 72.5. A finer score is refused rather than rounded, so a typing mistake is never saved as something else. The interview date, result and score are recorded together, never one without the others.
+The score runs from 0 to 100 and allows one decimal place, such as 72.5. A finer score is refused rather than rounded, so a typing mistake is never saved as something else. The interview date, result and score are recorded together, never one without the others. They are also taken back together: staff who may record results can reset a saved result to **No result yet** in the Interviews table, after a question, since it may have been sent to the parent. A lead at **Interviewed** with no other result goes back to **Visited**; an **Enrolled** lead stays **Enrolled**. The audit history keeps the old values, and a result already sent then shows as not sent.
 
 **Marketing Agent**:
 A person who refers families to Al-Rahmah, most often one of the school's own teachers. Anyone may register as a Marketing Agent. The agent is recorded on a lead through its **Referral code** and is never an internal follow-up owner. An **Approved** agent who is switched on and has a confirmed email may have a login of their own, kept apart from staff logins: it reaches no staff screen, function or record, and agents change nothing in the system; they may change only their own sign-in email, in Supabase Auth (see **Agent invite**). They join through an **Agent invite** and sign in on the same sign-in page as staff, `/auth`, which sends them to their dashboard: the students who used their code, read-only, counted by step, and the ones who could use a reminder (14 days after applying with no visit, 14 days after a visit with no interview, 7 days after a Paid, Passed interview without enrolling; the owner set the days). The agent sends a reminder from their own WhatsApp; the app never shows them a family's contact and sends nothing itself. Commission and its settlement come later.

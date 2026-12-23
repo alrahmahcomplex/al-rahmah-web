@@ -1072,7 +1072,7 @@ export function ToastCard() {
             Error
           </Button>
         </div>
-        <p className="kit-spec">One sentence at the bottom of the screen after a save or a failure, on a faint tint with a thin line in its own colour. It leaves by itself.</p>
+        <p className="kit-spec">One sentence at the bottom, in the middle of the page area however wide the sidebar is, after a save or a failure, on a faint tint with a thin line in its own colour. It leaves by itself.</p>
       </Card>
     </>
   )

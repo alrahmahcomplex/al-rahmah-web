@@ -429,6 +429,7 @@ function summarize(
     // the three that were already set.
     const result = changed.get("result")
     if (result && result.from === null) return "recorded the interview result"
+    if (result && result.to === null) return "reset the interview result"
     if (["interview_date", "result", "score"].some((field) => changed.get(field) && changed.get(field)?.from !== null)) {
       return "corrected the interview result"
     }

@@ -202,3 +202,63 @@ test("the list exports to a file, and a file's changes go into edit mode for Sav
   if (!after.ok) throw new Error(after.error)
   expect(after.data.className).toBe("STD 4")
 })
+
+test("a saved result goes back to No result yet after the question", async ({ page }) => {
+  const tag = letters(8)
+  const a = await registeredLead(`Reset ${tag} Amina`)
+  const recorded = await saveLeadCells(await signedIn(ADMISSIONS), a.leadId, a.interviewId, [
+    { field: "interviewed_on", from: null, to: today },
+    { field: "result", from: null, to: "Passed" },
+    { field: "score", from: null, to: 80 },
+  ])
+  if (!recorded.ok || recorded.data.cells.some((each) => each.outcome !== "saved")) throw new Error(`setup failed: ${JSON.stringify(recorded)}`)
+  const cell = (key: string) => page.locator(`tr[data-row="${a.interviewId}"] [data-cell="${key}"]`)
+  const chips = page.getByRole("dialog", { name: /^Result of / })
+  const question = page.getByRole("alertdialog", { name: /already has a recorded result/ })
+  const bar = page.getByRole("region", { name: "Changes not saved" })
+
+  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
+  await page.goto(`/staff/interviews?year=${year}&q=${tag}`)
+  await page.getByRole("button", { name: "Edit the table" }).click()
+
+  // No keeps the result, and the keyboard is back on its cell.
+  await cell("result").click()
+  await chips.getByRole("button", { name: "No result yet" }).click()
+  await expect(question.getByRole("button", { name: "No, don’t reset the result" })).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(question).toHaveCount(0)
+  await expect(cell("result")).toBeFocused()
+  await expect(cell("result")).toContainText("Passed")
+  await expect(bar).toHaveCount(0)
+
+  // Yes takes the date and score with it; a new pick brings them back.
+  await cell("result").click()
+  await chips.getByRole("button", { name: "No result yet" }).click()
+  await question.getByRole("button", { name: "Yes, reset the result" }).click()
+  await expect(cell("result")).toBeFocused()
+  await expect(bar).toContainText("3 changes")
+  await expect(cell("interviewed")).toContainText("Not yet")
+  await cell("result").click()
+  await chips.getByRole("button", { name: "Failed" }).click()
+  await expect(cell("score")).toContainText("80%")
+  await expect(bar).toContainText("1 change")
+
+  await cell("result").click()
+  await chips.getByRole("button", { name: "No result yet" }).click()
+  await question.getByRole("button", { name: "Yes, reset the result" }).click()
+  await bar.getByRole("button", { name: "Save" }).click()
+  await page.getByRole("dialog", { name: "Check your 3 changes" }).getByRole("button", { name: "Save 3 changes" }).click()
+  const toast = page.getByText("3 changes saved.", { exact: true })
+  await expect(toast).toBeVisible({ timeout: 15_000 })
+  // The toast sits in the middle of the page area, the sidebar left out.
+  const middle = async (locator: typeof toast) => locator.evaluate((each) => (({ left, right }) => (left + right) / 2)(each.getBoundingClientRect()))
+  expect(Math.abs((await middle(page.locator(".kit-toast"))) - (await middle(page.locator(".ns-stage"))))).toBeLessThanOrEqual(1)
+  await expect(cell("result")).toContainText("No result yet")
+
+  const interviews = await getLeadInterviews(await signedIn(ADMISSIONS), a.leadId)
+  if (!interviews.ok) throw new Error(interviews.error)
+  expect(interviews.data[0]).toMatchObject({ result: null, score: null, interviewDate: null })
+  const lead = await getLead(await signedIn(ADMISSIONS), a.leadId)
+  if (!lead.ok) throw new Error(lead.error)
+  expect(lead.data.status).toBe("Visited")
+})

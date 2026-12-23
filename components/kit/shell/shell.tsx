@@ -410,7 +410,7 @@ export function Shell({
         </div>
       </div>
       {/* Outside the grid: the toaster renders a section of its own. */}
-      <Toaster />
+      <Toaster within={stageRef} />
     </>
   )
 }

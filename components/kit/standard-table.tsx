@@ -34,6 +34,7 @@ import { useDrafts, useRowDrafts, type DraftChange, type DraftStore, type RowDra
 import { DateRangePanel, NumberRangePanel } from "./table-filters"
 import { useFitWidths, wordsWidth } from "./table-fit"
 import { showReasons } from "./table-reason"
+import { ConfirmPopup } from "./table-save"
 import { toast } from "./toast"
 import { ColumnValuePanel } from "./value-list"
 
@@ -105,11 +106,18 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
   editor?: "inline" | "chips" | "calendar" | ((row: Row) => void)
   /** Class and choice: the options a row's editor offers, when fewer than the filter's (such as only the classes of the schools the person sees). */
   editOptions?: (row: Row) => readonly string[]
+  /** Class and choice: a chip for no value, last in the row's editor ("No result yet"). Picking it empties the cell. */
+  editNone?: string
+  /** A question to ask before a pick is kept, such as taking a saved result back; null when the pick is kept at once. */
+  askFirst?: (row: Row, to: CellValue, get: CellGetter) => EditQuestion | null
   /** Calendar: the first and last days a row's cell may take. */
   editBounds?: (row: Row, get: CellGetter) => { min?: string; max?: string }
   /** Inline: the value typed; text goes to capitals with single spaces, numbers to a number, empty to nothing. */
   parse?: (text: string) => CellValue
 }
+
+/** What a pick asks first: the question, and the words of its two buttons. */
+export type EditQuestion = { title: string; yes: string; no: string }
 
 export type TableEditing<Row> = {
   store: DraftStore
@@ -260,7 +268,7 @@ type RowProps<Row> = {
 type RowActions<Row> = {
   open: (row: Row) => void
   press: (row: Row, column: StandardColumn<Row>, get: CellGetter) => void
-  commit: (row: Row, column: StandardColumn<Row>, to: CellValue, get: CellGetter, stay: boolean) => void
+  commit: (row: Row, column: StandardColumn<Row>, to: CellValue, get: CellGetter, stay: boolean, answered?: boolean) => void
   close: (id: string, key: string, stay: boolean) => void
 }
 
@@ -422,6 +430,8 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
   const kind = editorOf(column)
   const pick = (to: CellValue) => actions.current.commit(row, column, to, get, true)
   const bounds = column.editBounds?.(row, get) ?? {}
+  const choices = (column.editOptions?.(row) ?? column.options ?? []).map((option) => ({ value: option, label: column.optionLabel?.(option) ?? option }))
+  if (column.editNone) choices.push({ value: "", label: column.editNone })
   return (
     <>
       <span ref={anchor} hidden />
@@ -446,13 +456,13 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
                     label={column.label}
                     look="grid"
                     noAll
-                    half={chipsTwoAcross(column.type, (column.editOptions?.(row) ?? column.options ?? []).map((option) => column.optionLabel?.(option) ?? option))}
-                    options={(column.editOptions?.(row) ?? column.options ?? []).map((option) => ({
-                      value: option,
-                      label: column.optionLabel?.(option) ?? option,
-                    }))}
+                    half={chipsTwoAcross(
+                      column.type,
+                      choices.map((choice) => choice.label),
+                    )}
+                    options={choices}
                     value={typeof value === "string" ? value : ""}
-                    onChange={(option) => pick(option)}
+                    onChange={(option) => pick(option === "" ? null : option)}
                   />
                 )}
               </BasePopover.Popup>
@@ -548,6 +558,8 @@ export function StandardTable<Row>({
   const head = useRef<HTMLTableSectionElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Active>(null)
+  // The question a pick asks before it is kept; `open` goes first, so its words stay while it leaves.
+  const [asked, setAsked] = useState<(EditQuestion & { open: boolean; id: string; key: string; onYes: () => void }) | null>(null)
   // The column whose filter is open.
   const [filtering, setFiltering] = useState<string | null>(null)
   // On a phone nothing stays on the left (CSS): the name and the tick boxes scroll with the row.
@@ -582,12 +594,17 @@ export function StandardTable<Row>({
   const frozenAt = phone ? -1 : columns.findIndex((column) => column.frozen)
   const pinAt = frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0
 
-  const focusCell = useCallback((id: string, key: string) => {
-    requestAnimationFrame(() => {
-      const cell = scroll.current?.querySelector<HTMLElement>(`tr[data-row="${CSS.escape(id)}"] [data-cell="${CSS.escape(key)}"]`)
-      cell?.focus({ preventScroll: false })
-    })
-  }, [])
+  const cellOf = useCallback(
+    (id: string, key: string) => scroll.current?.querySelector<HTMLElement>(`tr[data-row="${CSS.escape(id)}"] [data-cell="${CSS.escape(key)}"]`) ?? null,
+    [],
+  )
+  const focusCell = useCallback(
+    (id: string, key: string) => {
+      requestAnimationFrame(() => cellOf(id, key)?.focus({ preventScroll: false }))
+    },
+    [cellOf],
+  )
+  const closeAsked = () => setAsked((now) => now && { ...now, open: false })
 
   const actions = useRef<RowActions<Row>>({
     open: () => {},
@@ -608,8 +625,14 @@ export function StandardTable<Row>({
         if (typeof editor === "function") return editor(row)
         setActive({ id: rowKey(row), key: column.key })
       },
-      commit: (row, column, to, get, stay) => {
+      commit: (row, column, to, get, stay, answered) => {
         const id = rowKey(row)
+        const question = answered || to === get(column.key) ? null : column.askFirst?.(row, to, get)
+        if (question) {
+          setActive(null)
+          setAsked({ ...question, open: true, id, key: column.key, onYes: () => actions.current.commit(row, column, to, get, stay, true) })
+          return
+        }
         // A refused cell's change starts again from the value saved now (a colleague's), even when the same value is picked again.
         const refused = !!store?.row(id)?.[column.key] && !!edit?.refused?.[id]?.[column.key]
         if (store && (to !== get(column.key) || refused)) {
@@ -854,6 +877,23 @@ export function StandardTable<Row>({
         <ScrollBar target={scroll} axis="x" />
       </div>
       {foot && <div className="kit-st-foot">{foot}</div>}
+      <ConfirmPopup
+        look="question"
+        open={asked?.open ?? false}
+        title={asked?.title ?? ""}
+        actions={[
+          {
+            label: asked?.yes ?? "",
+            onClick: () => {
+              asked?.onYes()
+              closeAsked()
+            },
+          },
+          { label: asked?.no ?? "", onClick: closeAsked },
+        ]}
+        onCancel={closeAsked}
+        finalFocus={() => (asked ? cellOf(asked.id, asked.key) : null)}
+      />
     </div>
   )
 }

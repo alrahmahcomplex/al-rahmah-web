@@ -1136,6 +1136,9 @@ html.rm .kit-bone { animation: none; }
 .kit-pop[data-ending-style] { transition: none; }
 
 /* ---------- toast ---------- */
+/* Over the page area, by the edges Toaster measures; the whole window without them. */
+.kit-toasts { display: contents; }
+.kit-toaster[data-sonner-toaster][data-x-position] { left: var(--kit-toast-left, 0px); right: var(--kit-toast-right, 0px); width: auto; transform: none; }
 .kit-toaster [data-sonner-toast] {
   left: 0; right: 0; width: 100%; display: flex; justify-content: center; pointer-events: none;
   transition: transform var(--gf-t-med) var(--gf-ease-out), opacity var(--gf-t-med) var(--gf-ease-out);
@@ -1143,10 +1146,10 @@ html.rm .kit-bone { animation: none; }
 .kit-toaster [data-sonner-toast][data-mounted="false"],
 .kit-toaster [data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"],
 .kit-toaster [data-sonner-toast][data-removed="true"] { --y: translateY(20px); opacity: 0; }
-/* The prototype's toast sits at left: 50%, so it is at most half the window wide and wraps.
+/* As wide as its sentence, up to the page area less 32px.
    v38: a tinted note with a thin line in its tone's colour, as the notes above. */
 .kit-toast {
-  max-width: min(50vw, calc(100vw - 32px)); display: flex; align-items: flex-start; gap: 8px; padding: 10px 18px; border-radius: 18px;
+  max-width: calc(100% - 32px); display: flex; align-items: flex-start; gap: 8px; padding: 10px 18px; border-radius: 18px;
   background: var(--gf-whisper); color: var(--gf-indigo-night); border: var(--gf-stroke) solid rgb(9 0 187 / 0.28);
   box-shadow: 0 14px 30px -14px rgb(9 0 187 / 0.35); font: 600 13.5px/1.5 var(--font-sans), system-ui, sans-serif; pointer-events: none;
 }

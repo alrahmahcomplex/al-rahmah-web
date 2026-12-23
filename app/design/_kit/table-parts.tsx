@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 
 import {
+  ActionMenuItem,
   Button,
   Card,
   ChangeView,
@@ -14,10 +15,16 @@ import {
   createDraftStore,
   DateRangePanel,
   EditTableButton,
+  ExportSheet,
   FilterGroupsMenu,
   FilterLine,
+  ImportSheet,
   ListFoot,
+  MoreMenu,
   NumberRangePanel,
+  PageHeader,
+  PaperPages,
+  PrintSheet,
   RowsChip,
   SaveCheck,
   SearchField,
@@ -34,8 +41,10 @@ import {
   wrongCells,
   type CellGetter,
   type DraftChange,
+  type ImportReview,
   type RowsPerPage,
   type SaveCheckRow,
+  type ScopeCounts,
   type StandardColumn,
   type TableArranging,
   type TableEditing,
@@ -62,6 +71,7 @@ import {
   type TableFilter,
   type TableView,
 } from "@/lib/table-board"
+import type { PrintedTable, TableOutput, TableScope } from "@/lib/table-file"
 
 // The standard table and its parts (spec #794, prototype v10; #811, prototype v35), built in
 // components/kit/ and shown here before a screen uses them (DESIGN.md, The Kit
@@ -1304,6 +1314,196 @@ export function RememberedViewCard() {
         <code>useRememberedView(table, columns, saved)</code>: the columns a table hides, in one cookie per table (<code>listViewCookie</code>, beside{" "}
         <code>staff-list-rows</code>), holding only what differs from the defaults by column key. The page reads it for the first paint; Default view clears it.
         An address that filters or sorts on a hidden column shows it for the visit. Not run here, so the staff tables keep your own view.
+      </p>
+    </Card>
+  )
+}
+
+/** The More button on a page's title row, alone and beside the page's own orange button. */
+export function MoreButtonCard() {
+  return (
+    <Card stack id="more-button" title="More button">
+      <p className="kit-spec">
+        <code>MoreMenu</code> in <code>PageHeader more</code>: round, 44px, on the title&apos;s row, at the right end. A page with an orange button keeps that at
+        the right end, with More just before it and its menu opening from its left (<code>beside</code>).
+      </p>
+      <PageHeader level={2} flush title="Applicants" count={128} countLabel="128 applicants" more={<TableActions />} />
+      <PageHeader
+        level={2}
+        flush
+        title="Applicants"
+        count={128}
+        countLabel="128 applicants"
+        more={<TableActions beside />}
+        actions={
+          <Button icon="plus" onClick={() => toast("Register Students opens its page.")}>
+            Register Students
+          </Button>
+        }
+      />
+    </Card>
+  )
+}
+
+function TableActions({ beside }: { beside?: boolean }) {
+  return (
+    <MoreMenu beside={beside}>
+      <ActionMenuItem icon="upload" onClick={() => toast("Import opens its sheet.")}>
+        Import
+      </ActionMenuItem>
+      <ActionMenuItem icon="download" onClick={() => toast("Export opens its sheet.")}>
+        Export
+      </ActionMenuItem>
+      <ActionMenuItem icon="print" onClick={() => toast("Print opens its sheet.")}>
+        Print
+      </ActionMenuItem>
+    </MoreMenu>
+  )
+}
+
+const SCOPE_COUNTS: ScopeCounts = {
+  current_view: { columns: 8, rows: 31 },
+  unfiltered: { columns: 8, rows: 142 },
+  full: { columns: 13, rows: 142 },
+}
+
+export function ExportSheetCard() {
+  const [open, setOpen] = useState(false)
+  const [scope, setScope] = useState<TableScope>("current_view")
+  const [output, setOutput] = useState<TableOutput>("xlsx")
+  return (
+    <Card stack id="export-sheet" title="Export sheet">
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" icon="download" onClick={() => setOpen(true)}>
+          Export
+        </Button>
+      </div>
+      <ExportSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Export interviews"
+        counts={SCOPE_COUNTS}
+        scope={scope}
+        onScope={setScope}
+        output={output}
+        onOutput={setOutput}
+        onDownload={() => (setOpen(false), toast(`Exported ${SCOPE_COUNTS[scope].rows} interviews to interviews-2027.${output}.`, { tone: "good" }))}
+      />
+      <p className="kit-spec">
+        <code>ExportSheet</code>: the kit&apos;s choice rows, Current view first and picked. Current view: your columns in your order, only the rows your filters
+        and search leave. Current view without filters: your columns in your order, every row. Full table: every column, hidden ones too, and every row of the year.
+        Then Excel workbook, CSV or PDF (<code>ChoiceTiles compact</code>).
+      </p>
+    </Card>
+  )
+}
+
+export function PrintSheetCard() {
+  const [open, setOpen] = useState(false)
+  const [scope, setScope] = useState<TableScope>("current_view")
+  return (
+    <Card stack id="print-sheet" title="Print sheet">
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" icon="print" onClick={() => setOpen(true)}>
+          Print
+        </Button>
+      </div>
+      <PrintSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Print interviews"
+        counts={SCOPE_COUNTS}
+        scope={scope}
+        onScope={setScope}
+        onPrint={() => (setOpen(false), toast(`Printing ${SCOPE_COUNTS[scope].rows} interviews.`, { tone: "good" }))}
+      />
+      <p className="kit-spec">
+        <code>PrintSheet</code>: the same three choice rows as Export, Current view first and picked. Print opens the browser&apos;s print window
+        (<code>PrintTable</code>): A4 sideways, the school&apos;s header on every page.
+      </p>
+    </Card>
+  )
+}
+
+const IMPORT_REVIEW: ImportReview = {
+  changes: 15,
+  rows: 8,
+  refused: [
+    { row: 10, why: "No student with Admission Number ADMSN-99999." },
+    { row: 11, why: "No Admission Number." },
+  ],
+  locked: ["Registered", "Result sent"],
+}
+
+export function ImportSheetCard() {
+  const [open, setOpen] = useState(false)
+  const [file, setFile] = useState<string | null>(null)
+  const [checked, setChecked] = useState(false)
+  const close = (words?: string) => {
+    setOpen(false)
+    if (words) toast(words, { tone: "good" })
+  }
+  return (
+    <Card stack id="import-sheet" title="Import sheet">
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" icon="upload" onClick={() => (setFile(null), setChecked(false), setOpen(true))}>
+          Import
+        </Button>
+      </div>
+      <ImportSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Import interviews"
+        accept=".xlsx,.csv"
+        file={file ? { name: file, rows: 10 } : null}
+        onFile={(next) => setFile(next?.name ?? null)}
+        onTemplate={() => toast("The template downloads.")}
+        onCheck={() => setChecked(true)}
+        review={checked ? IMPORT_REVIEW : null}
+        onPut={() => close("15 changes from the file. Check them, then Save.")}
+        onRefused={() => toast("The rows left out download.")}
+      />
+      <p className="kit-spec">
+        <code>ImportSheet</code>: an Excel workbook or a CSV, picked in the file area (<code>FilePicker look=&quot;area&quot;</code>). Rows are matched by Admission
+        Number, and only the columns you can edit are read. The template, or a file exported from the table, both work. The changes go into the table as unsaved
+        edits; Save changes checks them as usual. Pick any file here: nothing is read.
+      </p>
+    </Card>
+  )
+}
+
+const PAPER: PrintedTable = {
+  school: "Al-Rahmah Schools",
+  title: "Interviews · 2027",
+  stamp: "Exported 23 December 2026",
+  by: "NEEMA KOMBO",
+  filters: ["STD 1, FORM 1", "Passed"],
+  columns: ["S/N", "Student", "Class", "Day or boarding", "Interviewed", "Result", "Score", "Interview fee", "Result sent"],
+  nouns: ["interview", "interviews"],
+  rows: Array.from({ length: 31 }, (_, at) => [
+    String(142 - at),
+    ["ZUHURA SALIM MRISHO", "ELIA JUMA NYONI", "AMINA HASSAN BAKARI", "YUSUF OMARI SAID"][at % 4],
+    at % 3 ? "STD 1" : "FORM 1",
+    at % 2 ? "Day" : "Boarding",
+    "15 Dec 2026",
+    "Passed",
+    `${61 + (at % 30)}%`,
+    at % 5 ? "Paid" : "Not Paid",
+    at % 4 ? "16 Dec 2026" : "Not sent",
+  ]),
+}
+
+export function PaperPageCard() {
+  return (
+    <Card stack id="paper-page" title="PDF and print page">
+      <div className="kit-paper-view">
+        <PaperPages table={PAPER} pages={1} />
+      </div>
+      <p className="kit-spec">
+        <code>PaperPages</code>, and <code>lib/table-pdf.ts</code> for the PDF: A4 sideways at 12px with tight rows, 25 rows a page. A wide table gets smaller text,
+        9px at the least, but keeps the same row height. The school name follows what is in the file: Al-Rahmah Schools, Al-Rahmah Pre &amp; Primary School or
+        Al-Rahmah Secondary School. On the right, the day exported or printed, and under it the full name of who did it. The filters under the header. At the foot,
+        the rows on the page out of all the rows in the file, and the page number.
       </p>
     </Card>
   )

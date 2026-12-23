@@ -38,7 +38,17 @@ const nextConfig: NextConfig = {
       "./components/guided-form/**/*",
       "./components/brand/**/*",
     ],
+    // The letters and the logo a table's PDF is set with (lib/table-pdf.ts, PDF_FILES).
+    "/staff/interviews/export": [
+      "./node_modules/@fontsource/geist/files/geist-latin-400-normal.woff",
+      "./node_modules/@fontsource/geist/files/geist-latin-700-normal.woff",
+      "./node_modules/@fontsource/exo/files/exo-latin-600-italic.woff",
+      "./node_modules/@fontsource/exo/files/exo-latin-800-italic.woff",
+      "./public/brand/logo-round.png",
+    ],
   },
+  // It reads its own data files beside its code, so it stays out of the bundle.
+  serverExternalPackages: ["pdfkit"],
   experimental: {
     // Makes app/staff/forbidden.tsx a forbidden() boundary. Staff pages return
     // that page themselves rather than calling forbidden() (#441).

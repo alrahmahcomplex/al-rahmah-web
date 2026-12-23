@@ -1,14 +1,18 @@
 import { EXPORT_COLUMNS } from "@/lib/export-columns"
+import { counted } from "@/lib/format"
 import type { LeadHistoryEntry } from "@/lib/services/audit"
 import { SUPER_ADMIN_ROLE_ID, describeAuditRow, type HistoryLookup } from "@/lib/services/staff-admin"
 import { AUDIT_AREAS, auditChanges, type AuditArea, type AuditEntry } from "@/lib/services/system-audit"
 import type { AuditLookups } from "@/lib/services/system-audit-lookups"
+import { OUTPUT_LABELS, SCOPE_LABELS, type TableScope } from "@/lib/table-file"
 
 import { BATCH_STOP_SHORT_LABELS } from "../agents/invite-batch-outcome"
 import { agentRecordHref } from "../agents/outcome"
 import { becauseText } from "../applicants/[id]/history/because"
 import { LEAD_HISTORY_LABELS, describeLeadAuditEntry, type MatchStep, type MatchTimeline } from "../applicants/[id]/history/describe"
 import { capitalize, formatAuditDate, formatAuditTime, formatOnOff, formatPercent, formatRawScalar, formatTzs, formatYesNo } from "./format"
+import type { ColumnKey } from "../interviews/board"
+import { COLUMN_LABELS } from "../interviews/column-words"
 import { RECORD_DELETED_EVENT, recordDeletedLine, recordDeletedRecord } from "./record-deleted"
 import { AUDIT_ACTION_FIELDS, AUDIT_TABLE_FIELDS, type FieldSpec } from "./schema"
 
@@ -167,11 +171,18 @@ const IMPORT_KINDS: Readonly<Record<string, string>> = {
 
 const EXPORT_KINDS: Readonly<Record<string, string>> = {
   students: "Students",
+  interviews: "Interviews",
 }
+
+// What an export was made as (#811); a printed page is recorded as one too.
+const EXPORT_OUTPUTS: Readonly<Record<string, string>> = { ...OUTPUT_LABELS, print: "Printed" }
 
 const EXPORT_COLUMN_HEADERS: Readonly<Record<string, string>> = Object.fromEntries(
   EXPORT_COLUMNS.map((c) => [c.key, c.header]),
 )
+
+const exportColumnWords = (column: string, kind: unknown) =>
+  (kind === "interviews" ? COLUMN_LABELS[column as ColumnKey] : EXPORT_COLUMN_HEADERS[column]) ?? column
 
 const EXPORT_FILTER_LABELS: Readonly<Record<string, string>> = {
   query: "Search",
@@ -183,6 +194,8 @@ const EXPORT_FILTER_LABELS: Readonly<Record<string, string>> = {
   import_batch_id: "From the import",
   // The list as filtered now: how many applicants it named.
   lead_count: "Applicants on the list",
+  // Which of a table's rows and columns it took (#811).
+  scope: "Took",
 }
 
 const TABLE_NAMES: Readonly<Record<string, string>> = {
@@ -269,7 +282,9 @@ function formatExportFilters(value: unknown, lookups: AuditLookups): string {
       const rendered =
         key === "import_batch_id" && typeof val === "string"
           ? (lookups.importBatches[val]?.fileName ?? val)
-          : formatRawScalar(val)
+          : key === "scope"
+            ? (SCOPE_LABELS[val as TableScope] ?? formatRawScalar(val))
+            : formatRawScalar(val)
       return `${label}: ${rendered}`
     })
     .join(", ")
@@ -403,8 +418,9 @@ function formatTableValue(
     case "export_log":
       if (field === "kind") return EXPORT_KINDS[String(value)] ?? formatRawScalar(value)
       if (field === "columns" && Array.isArray(value)) {
-        return value.map((col) => EXPORT_COLUMN_HEADERS[String(col)] ?? String(col)).join(", ") || "None"
+        return value.map((col) => exportColumnWords(String(col), entryValues.kind)).join(", ") || "None"
       }
+      if (field === "output") return EXPORT_OUTPUTS[String(value)] ?? formatRawScalar(value)
       if (field === "filters") return formatExportFilters(value, lookups)
       return formatRawScalar(value)
 
@@ -566,7 +582,8 @@ function summarizeNonLeadTable(entry: AuditEntry, lookups: AuditLookups): string
 
     case "export_log": {
       const count = typeof newValues.row_count === "number" ? newValues.row_count : Number(newValues.row_count ?? 0)
-      return `Exported ${count} ${count === 1 ? "student" : "students"}`
+      const verb = newValues.output === "print" ? "Printed" : "Exported"
+      return `${verb} ${counted(count, newValues.kind === "interviews" ? "interview" : "student")}`
     }
 
     default:
@@ -822,6 +839,12 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
   }
 
   if (table === "export_log") {
+    if (newValues.kind === "interviews") {
+      return {
+        record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Interviews" },
+        link: { label: "Open Interviews", href: "/staff/interviews" },
+      }
+    }
     return {
       record: { kind: "Name", title: "Export", subtitle: "Students" },
       link: { label: "Open Applicants", href: "/staff/applicants" },

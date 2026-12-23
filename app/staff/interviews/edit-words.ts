@@ -7,6 +7,7 @@ import type { StudentGender } from "@/lib/services/leads"
 import { feeOutcome, recordOutcome } from "../applicants/[id]/interview-outcome"
 import { noLongerAssigned } from "../no-access/class-move"
 import type { BoardRow, ColumnKey } from "./board"
+import { COLUMN_LABELS, NONE_WORDS } from "./column-words"
 import type { CellResult, CheckRead, RowSaveOutcome } from "./edit-actions"
 import { columnOfField, shortStaffName } from "./rules"
 
@@ -14,35 +15,18 @@ import { columnOfField, shortStaffName } from "./rules"
 // cell shows it, what else a change does in the Save check, why a save
 // refused a cell, and the toast after a save. Pure, so it is tested alone.
 
-const LABELS: Record<ColumnKey, string> = {
-  sn: "S/N",
-  registered: "Registered",
-  student: "Student",
-  admission: "Admission Number",
-  status: "Status",
-  gender: "Gender",
-  class: "Class",
-  boarding: "Day or boarding",
-  interviewed: "Interviewed",
-  result: "Result",
-  score: "Score",
-  fee: "Interview fee",
-  sent: "Result sent",
-}
-const NONE: Partial<Record<ColumnKey, string>> = { gender: "Not given", interviewed: "Not yet", result: "No result yet", score: "–" }
-
 const plural = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`
 
 /** A column's value as words, for the Save check and a refused cell. */
 export function shownValue(key: ColumnKey, value: unknown): string {
-  if (value === null || value === undefined || value === "") return NONE[key] ?? "–"
+  if (value === null || value === undefined || value === "") return NONE_WORDS[key] ?? "–"
   if (key === "interviewed" || key === "registered") return formatDate(String(value))
   if (key === "score") return `${value}%`
   return String(value)
 }
 
 export function columnLabel(key: ColumnKey): string {
-  return LABELS[key]
+  return COLUMN_LABELS[key]
 }
 
 const seatName = (seat: NonNullable<CheckRead["seat"]>) => `${seat.className}${seat.label ? ` ${seat.label}` : ""}`

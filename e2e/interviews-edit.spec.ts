@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto"
+import { readFile } from "node:fs/promises"
 
 import { expect, test } from "./staff-test"
 
@@ -155,4 +156,49 @@ test("columns moved, widened and rows made taller stay over a reload; Default vi
   await page.getByRole("button", { name: "Default view" }).click()
   await expect.poll(order).toEqual(first)
   await expect.poll(async () => (await size()).height).toBe(before.height)
+})
+
+test("the list exports to a file, and a file's changes go into edit mode for Save to check", async ({ page }) => {
+  const tag = letters(8)
+  const a = await registeredLead(`Files ${tag} Amina`)
+  await registeredLead(`Files ${tag} Baraka`)
+  const lead = await getLead(await signedIn(ADMISSIONS), a.leadId)
+  if (!lead.ok) throw new Error(lead.error)
+
+  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
+  await page.goto(`/staff/interviews?year=${year}&q=${tag}`)
+  await expect(page.locator("tr[data-row]")).toHaveCount(2)
+  const more = async (item: string) => {
+    await page.getByRole("button", { name: "More actions" }).click()
+    await page.getByRole("dialog", { name: "More actions" }).getByRole("button", { name: item, exact: true }).click()
+  }
+
+  await more("Export")
+  const sheet = page.getByRole("dialog", { name: "Export interviews" })
+  await sheet.getByRole("radio", { name: "CSV" }).check({ force: true })
+  const [download] = await Promise.all([page.waitForEvent("download"), sheet.getByRole("button", { name: "Download", exact: true }).click()])
+  expect(download.suggestedFilename()).toBe(`interviews-${year}.csv`)
+  const lines = (await readFile(await download.path(), "utf8")).trim().split("\r\n")
+  expect(lines).toHaveLength(3)
+  expect(lines[0]).toContain("S/N,Student,Class")
+  await expect(page.getByText(`Exported 2 interviews to interviews-${year}.csv.`)).toBeVisible()
+
+  await more("Import")
+  const load = page.getByRole("dialog", { name: "Import interviews" })
+  const csv = `Admission Number,Class,Result,Score\r\n${lead.data.admissionNumber},STD 5,Passed,81\r\nNOBODY-1,STD 5,,\r\n`
+  await load.locator('input[type="file"]').setInputFiles({ name: "changes.csv", mimeType: "text/csv", buffer: Buffer.from(csv) })
+  await load.getByRole("button", { name: "Check the file" }).click()
+  await expect(load).toContainText("No student with Admission Number NOBODY-1.")
+  await load.getByRole("button", { name: /^Put / }).click()
+
+  const cell = (key: string) => page.locator(`tr[data-row="${a.interviewId}"] [data-cell="${key}"]`)
+  await expect(page.getByRole("region", { name: "Changes not saved" })).toContainText("4 changes")
+  await expect(cell("class")).toContainText("STD 5")
+  await expect(cell("score")).toContainText("81")
+  // They wait quietly: nothing asks to save or leave.
+  await expect(page.getByRole("button", { name: "Keep editing" })).toHaveCount(0)
+  // Nothing is saved by the import itself.
+  const after = await getLead(await signedIn(ADMISSIONS), a.leadId)
+  if (!after.ok) throw new Error(after.error)
+  expect(after.data.className).toBe("STD 4")
 })

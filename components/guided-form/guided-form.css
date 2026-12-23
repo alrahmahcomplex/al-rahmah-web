@@ -259,6 +259,8 @@ legend:has(> .gf-qhead) { margin-bottom: 14px; }
 }
 /* The big segmented tile (ChoiceTiles `big`): no public page uses it. */
 .gf-seg.gf-big span { min-height: 56px; font-family: var(--font-exo), "Exo", sans-serif; font-style: italic; font-weight: 800; font-size: 17px; line-height: 1.15; color: var(--gf-indigo); }
+/* The compact segmented tile (ChoiceTiles `compact`): the Export sheet's Kind of file. */
+.gf-seg.gf-compact span { min-height: 44px; padding: 0 2px; font: italic 600 14px/1.2 var(--font-exo), "Exo", sans-serif; color: var(--gf-indigo); }
 .gf-seg label:hover span { border-color: var(--gf-line-strong); background: var(--gf-chrome); }
 .gf-seg input:active + span { transform: scale(0.97); }
 .gf-seg input:focus-visible + span { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }

@@ -245,7 +245,7 @@ export function ColumnValuePanel({
     <div className="kit-colf kit-colf-list" data-pop="framed">
       <SearchField value={query} onChange={setQuery} label={searchLabel} placeholder={placeholder} />
       <div className="kit-colf-rows" role="group" aria-label={`${label} values`}>
-        {!query.trim() && (
+        {!query.trim() && all.length > 0 && (
           <TickRow strong checked={ticked === 0 ? false : ticked === all.length ? true : "mixed"} onClick={() => onChange(toggleAll(all, value, all))}>
             {selectAllLabel}
           </TickRow>
@@ -255,7 +255,7 @@ export function ColumnValuePanel({
             {v}
           </TickRow>
         ))}
-        {shown.length === 0 && <p className="kit-colf-none">{noMatch(query.trim())}</p>}
+        {shown.length === 0 && <p className="kit-colf-none">{query.trim() ? noMatch(query.trim()) : "Nothing matches."}</p>}
       </div>
       <PopFoot onReset={onReset} resetLabel={clearLabel} canReset={canReset}>
         <Button variant="ghost" size="small" onClick={onDone}>

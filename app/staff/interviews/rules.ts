@@ -19,6 +19,9 @@ export const CELL_FIELDS: Partial<Record<ColumnKey, LeadCellField>> = {
   fee: "interview_fee",
 }
 
+/** Any one of them lets a person change something in the table, or import a file into it. */
+export const EDIT_PERMISSIONS = ["leads.edit", "interviews.record", "interview_payments.record"] as const
+
 const FIRST_RESULT = "Pick a Result first. The date and score come with it."
 const PAID = "A paid fee stays paid. Correct it on the record."
 

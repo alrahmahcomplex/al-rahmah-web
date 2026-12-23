@@ -45,7 +45,7 @@ const JSONB_REVIEWED: Readonly<Record<string, string>> = {
   "audit_log.new_values":
     "ids of any row (leads, contacts, agents, payments...); a deleted record's own lines go, ids in other lines dangle",
   "audit_log.old_values": "as new_values",
-  "export_log.filters": "the filters and lead_count only, no ids",
+  "export_log.filters": "the filters and lead_count, or a table's year and scope, no ids",
   "re_applications.sent_form": "the form as the parent sent it: names, phone and class, no ids",
   "sibling_fee_edits.changes": "lead ids of the group's members; a deleted student's edits go, its id in a sibling's edit dangles",
   "sms_sends.carried": "lead_id and the numbers an SMS carried; student SMS rows stay for the SMS budget, the lead_id dangles",

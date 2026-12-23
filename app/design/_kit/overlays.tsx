@@ -926,8 +926,8 @@ function Popovers() {
         </Popover>
       </div>
       <p className="kit-spec">
-        A More menu (<code>ActionMenu</code>): the narrow popover with full-width Small buttons, left-aligned, 6px apart, each closing it before its sheet opens. Bad for the one
-        that removes.
+        A More menu (<code>ActionMenu</code>): 34px buttons, left-aligned, 8px apart and 16px from the card&apos;s edges, each closing it before its sheet opens. No
+        title, unless the menu asks something (Move to…). Bad for the one that removes. A page with a table opens it from the round More button (<code>MoreMenu</code>).
       </p>
       <div className="kp-rowx">
         <ActionMenu

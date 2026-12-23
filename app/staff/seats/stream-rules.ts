@@ -63,8 +63,9 @@ export type SeatNeed = {
   className: LeadClass
   need: "Boys" | "Girls" | null
   // The class's last stream that takes this need, which is full. Null when
-  // no stream takes it: children with no Boy or girl answer in a class with
-  // no Mixed stream.
+  // no stream takes it: boys in a class of Girls streams, girls in a class of
+  // Boys streams, or children with no Boy or girl answer in a class with no
+  // Mixed stream.
   fullStream: Stream | null
   waiting: number
   // An open request for this class and need, the newest first.
@@ -128,9 +129,10 @@ export function afterQueue<T extends Pick<WaitingChild, "gender" | "rank"> & { o
 /**
  * The notices for a year: for each class with streams, each need (boys, girls,
  * or any child when every stream is Mixed) whose streams are all full after
- * the children already waiting. A need no stream takes at all gets none: the
- * class isn't full for it, it simply has no stream for it. Children with no
- * Boy or girl answer are the exception, as only a Mixed stream takes them.
+ * the children already waiting. Boys or girls no stream takes at all get one
+ * only once such a child waits or a request for them is open (#606): until
+ * then the class simply has no stream for them. Children with no Boy or girl
+ * answer have a rule of their own, as only a Mixed stream takes them.
  */
 export function seatNeeds(classes: readonly ClassStreams[], requests: readonly StreamRequest[]): SeatNeed[] {
   const needs: SeatNeed[] = []
@@ -159,14 +161,15 @@ export function seatNeeds(classes: readonly ClassStreams[], requests: readonly S
     for (const need of ["Boys", "Girls"] as const) {
       const taking = ordered.filter((s) => takesNeed(s.takes, need))
       const free = need === "Boys" ? each.freeForBoy : each.freeForGirl
-      if (taking.length === 0 || free) continue
       const waiting = each.waiting.filter((w) => (need === "Boys" ? w.gender === "Boy" : w.gender === "Girl")).length
+      const request = openRequest(each.className, need)
+      if (taking.length > 0 ? free : waiting === 0 && request === null) continue
       needs.push({
         className: each.className,
         need,
-        fullStream: taking[taking.length - 1],
+        fullStream: taking.at(-1) ?? null,
         waiting,
-        request: openRequest(each.className, need),
+        request,
         askFor: null,
       })
     }

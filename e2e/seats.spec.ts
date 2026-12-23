@@ -51,7 +51,7 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await section.getByRole("button", { name: "Send a request to open a new stream" }).click()
   await expect(section.getByRole("button", { name: "Request sent" })).toBeDisabled()
 
-  // The Manager sees the full stream and opens a stream for boys.
+  // The Manager sees the full stream and the request for boys, and opens a stream for boys.
   await signIn(page, MANAGER)
   await expect(page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Seats", exact: true })).toHaveAttribute("href", "/staff/seats")
   await page.goto(`/staff/seats?year=${year}`)
@@ -63,9 +63,13 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await expect(streams.first()).toContainText("1 of 1")
   const main = page.getByRole("main")
 
-  await main.getByRole("button", { name: `Open a new ${className} stream` }).click()
+  // The full girls' stream has a notice of its own; the boy's request comes first (#606).
+  await expect(main.getByText(`The ${className} streams for girls are full.`)).toBeVisible()
+  await expect(main.getByText(`Open a new ${className} stream for boys.`)).toBeVisible()
+  await expect(main.getByText(`${boy.name} can’t pay his school fee until a stream takes him.`)).toBeVisible()
+  await main.getByRole("button", { name: `Open a new ${className} stream` }).first().click()
   const sheet = page.getByRole("dialog", { name: `Open a new ${className} stream` })
-  await sheet.locator("label").filter({ has: page.getByRole("radio", { name: "Boys", exact: true }) }).click()
+  await expect(sheet.getByRole("radio", { name: "Boys", exact: true })).toBeChecked()
   await sheet.getByLabel("Label", { exact: true }).fill("B")
   await sheet.getByLabel("Seats", { exact: true }).fill("2")
   await sheet.getByRole("button", { name: "Open the stream" }).click()

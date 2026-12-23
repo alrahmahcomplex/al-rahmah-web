@@ -93,3 +93,56 @@ test("changes wait over a reload; Save keeps a colleague's newer value and saves
   if (!moved.ok) throw new Error(moved.error)
   expect(moved.data.className).toBe("STD 6")
 })
+
+test("columns moved, widened and rows made taller stay over a reload; Default view puts them back", async ({ page }) => {
+  const tag = letters(8)
+  await registeredLead(`Arrange ${tag} Amina`)
+  await registeredLead(`Arrange ${tag} Baraka`)
+  const heading = (key: string) => page.locator(`thead [data-col="${key}"]`)
+  const order = () => page.locator("thead [data-col]").evaluateAll((all) => all.map((each) => each.getAttribute("data-col")))
+  const size = async () => {
+    const [head, row] = await Promise.all([heading("class").boundingBox(), page.locator("tr[data-row]").first().boundingBox()])
+    return { width: Math.round(head!.width), height: Math.round(row!.height) }
+  }
+  const middle = async (locator: ReturnType<typeof heading>) => {
+    const box = (await locator.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  const drag = async (from: { x: number; y: number }, by: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 8 })
+    await page.mouse.up()
+  }
+
+  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
+  await page.goto(`/staff/interviews?year=${year}&q=${tag}`)
+  await expect(page.locator("tr[data-row]")).toHaveCount(2)
+  await page.getByRole("button", { name: "Edit the table" }).click()
+  const first = await order()
+  const before = await size()
+  expect(first.indexOf("boarding")).toBeGreaterThan(first.indexOf("class"))
+
+  // Class one place to the right, then wider, then taller rows.
+  const next = (await heading("boarding").boundingBox())!
+  await drag(await middle(heading("class").locator(".kit-th-name")), { x: next.width, y: 0 })
+  await expect.poll(async () => (await order()).indexOf("class")).toBe(first.indexOf("class") + 1)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await drag(await middle(heading("class").locator("[data-width-line]")), { x: 60, y: 0 })
+  await expect.poll(async () => (await size()).width).toBeGreaterThan(before.width)
+  await drag(await middle(page.locator("tr[data-row]").first().locator("[data-row-line]").first()), { x: 0, y: 20 })
+  await expect.poll(async () => (await size()).height).toBeGreaterThan(before.height)
+  // Nothing about a student changed, so there is nothing to save.
+  await expect(page.getByRole("region", { name: "Changes not saved" })).toHaveCount(0)
+
+  const arranged = await order()
+  const sized = await size()
+  await page.reload()
+  await expect.poll(order).toEqual(arranged)
+  await expect.poll(size).toEqual(sized)
+
+  await page.getByRole("button", { name: "Change view" }).click()
+  await page.getByRole("button", { name: "Default view" }).click()
+  await expect.poll(order).toEqual(first)
+  await expect.poll(async () => (await size()).height).toBe(before.height)
+})

@@ -184,6 +184,16 @@ export function chipsTwoAcross(type: BoardColumn<unknown>["type"], labels: reado
   return type !== "class" && (labels.length <= 4 || labels.some((label) => label.length > THREE_ACROSS_LETTERS))
 }
 
+/** Whether a filter's chips, All before them, sit two across: three choices or fewer. A class column stays three across. */
+export function filterChipsTwoAcross(type: BoardColumn<unknown>["type"], choices: number): boolean {
+  return type !== "class" && choices <= 3
+}
+
+/** Whether a column's filter takes one value at a time: a choice between two, such as Day or Boarding. */
+export function takesOneValue(column: { type: ColumnType; options?: readonly string[] }): boolean {
+  return column.type === "choice" && column.options?.length === 2
+}
+
 function writeRange(range: Range): string {
   return range.from === range.to ? range.from : `${range.from}${RANGE}${range.to}`
 }
@@ -272,7 +282,7 @@ export function writeTableAddress<Row>(params: URLSearchParams, columns: readonl
   }
 }
 
-// ---------- the view: which columns show ----------
+// ---------- the view: which columns show, their order, their widths and the rows' height ----------
 
 export type ViewColumn = {
   key: string
@@ -282,42 +292,129 @@ export type ViewColumn = {
   always?: boolean
 }
 
-const VIEW_KEY = /^[a-z][a-z0-9_]{0,39}$/
-const VIEW_MOST = 60
-
-/**
- * The hidden columns, from the view cookie's value: the columns that differ
- * from the defaults, by key, `-key` hidden and `+key` shown, joined by dots.
- * Unknown keys, an always-shown column and anything unreadable are ignored.
- */
-export function parseView(value: string | undefined, columns: readonly ViewColumn[]): Set<string> {
-  const hidden = new Set(columns.filter((column) => column.hidden && !column.always).map((column) => column.key))
-  for (const token of (value ?? "").split(".").slice(0, VIEW_MOST)) {
-    const sign = token[0]
-    const key = token.slice(1)
-    const column = VIEW_KEY.test(key) ? columns.find((each) => each.key === key) : undefined
-    if (!column || column.always) continue
-    if (sign === "-") hidden.add(key)
-    else if (sign === "+") hidden.delete(key)
-  }
-  return hidden
+/** How one person keeps a table on their computer. */
+export type TableView = {
+  hidden: ReadonlySet<string>
+  /** Every column's key, in the order they stand. */
+  order: readonly string[]
+  /** The widths set by dragging, in px; a column left out keeps its fit width. */
+  widths: Readonly<Record<string, number>>
+  /** The height of every row, in px. */
+  rowHeight: number
 }
 
-/** The view cookie's value for these hidden columns, or null when they are the defaults (the cookie then goes). */
-export function writeView(hidden: ReadonlySet<string>, columns: readonly ViewColumn[]): string | null {
+/** The rows' height to start with, and how far it can be dragged. */
+export const ROW_HEIGHT = 42
+export const ROW_HEIGHT_BOUNDS = { min: 30, max: 120 } as const
+/** The narrowest a column can be dragged, and the widest a saved view may ask for. */
+export const COLUMN_WIDTH_BOUNDS = { min: 56, max: 2000 } as const
+
+const VIEW_KEY = /^[a-z][a-z0-9_]{0,39}$/
+const VIEW_MOST = 60
+const PIXELS = /^\d{1,4}$/
+
+const within = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value))
+
+/** A column's width in px, kept within what a drag allows. */
+export const boundWidth = (width: number) => within(Math.round(width), COLUMN_WIDTH_BOUNDS)
+/** The rows' height in px, kept within what a drag allows. */
+export const boundRowHeight = (height: number) => within(Math.round(height), ROW_HEIGHT_BOUNDS)
+
+/** The view a table starts with, and Default view goes back to. */
+export function defaultView(columns: readonly ViewColumn[]): TableView {
+  return {
+    hidden: new Set(columns.filter((column) => column.hidden && !column.always).map((column) => column.key)),
+    order: columns.map((column) => column.key),
+    widths: {},
+    rowHeight: ROW_HEIGHT,
+  }
+}
+
+/**
+ * The view kept in the cookie: what differs from the defaults, by column key,
+ * in parts joined by "|". First the columns hidden (`-key`) and shown
+ * (`+key`), joined by dots, which is all an older cookie holds; then the
+ * widths (`w:sn=64.class=120`), the order (`o:sn.class.student`) and the
+ * rows' height (`h:48`). Unknown keys, an always-shown column hidden and
+ * anything unreadable are ignored, and a column the order doesn't name
+ * stands after the one before it in the usual order.
+ */
+export function parseView(value: string | undefined, columns: readonly ViewColumn[]): TableView {
+  const view = defaultView(columns)
+  const [shown = "", ...rest] = (value ?? "").split("|")
+  const known = (key: string) => (VIEW_KEY.test(key) ? columns.find((each) => each.key === key) : undefined)
+  const part = (name: string) =>
+    rest
+      .find((each) => each.startsWith(`${name}:`))
+      ?.slice(name.length + 1)
+      .split(".")
+      .slice(0, VIEW_MOST) ?? []
+
+  const hidden = new Set(view.hidden)
+  for (const token of shown.split(".").slice(0, VIEW_MOST)) {
+    const column = known(token.slice(1))
+    if (!column || column.always) continue
+    if (token[0] === "-") hidden.add(column.key)
+    else if (token[0] === "+") hidden.delete(column.key)
+  }
+
+  const widths: Record<string, number> = {}
+  for (const token of part("w")) {
+    const [key, pixels = ""] = token.split("=")
+    if (known(key) && PIXELS.test(pixels)) widths[key] = boundWidth(Number(pixels))
+  }
+
+  const order = [...new Set(part("o").filter(known))]
+  if (order.length > 0) {
+    columns.forEach((column, at) => {
+      if (order.includes(column.key)) return
+      const before = columns[at - 1]?.key
+      order.splice(before ? order.indexOf(before) + 1 : 0, 0, column.key)
+    })
+  }
+
+  const [height = ""] = part("h")
+  return {
+    hidden,
+    order: order.length ? order : view.order,
+    widths,
+    rowHeight: PIXELS.test(height) ? boundRowHeight(Number(height)) : ROW_HEIGHT,
+  }
+}
+
+/** The view cookie's value, or null when the view is the default (the cookie then goes). */
+export function writeView(view: TableView, columns: readonly ViewColumn[]): string | null {
   const tokens: string[] = []
   for (const column of columns) {
     if (column.always) continue
-    const isHidden = hidden.has(column.key)
+    const isHidden = view.hidden.has(column.key)
     if (isHidden && !column.hidden) tokens.push(`-${column.key}`)
     if (!isHidden && column.hidden) tokens.push(`+${column.key}`)
   }
-  return tokens.length ? tokens.join(".") : null
+  const widths = columns.filter((column) => view.widths[column.key] !== undefined).map((column) => `${column.key}=${view.widths[column.key]}`)
+  const parts = [tokens.join(".")]
+  if (widths.length) parts.push(`w:${widths.join(".")}`)
+  if (columns.some((column, at) => view.order[at] !== column.key)) parts.push(`o:${view.order.join(".")}`)
+  if (view.rowHeight !== ROW_HEIGHT) parts.push(`h:${view.rowHeight}`)
+  return parts.length > 1 || tokens.length ? parts.join("|") : null
 }
 
-/** Whether the hidden columns are the defaults. */
-export function isDefaultView(hidden: ReadonlySet<string>, columns: readonly ViewColumn[]): boolean {
-  return writeView(hidden, columns) === null
+/** Whether the view is the default: columns, order, widths and the rows' height. */
+export function isDefaultView(view: TableView, columns: readonly ViewColumn[]): boolean {
+  return writeView(view, columns) === null
+}
+
+/** The columns in the view's order. */
+export function inViewOrder<Column extends { key: string }>(columns: readonly Column[], order: readonly string[]): Column[] {
+  return [...columns].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+}
+
+/** The order with one column moved to stand before another, or last. */
+export function moveColumn(order: readonly string[], key: string, before: string | null): string[] {
+  const next = order.filter((each) => each !== key)
+  const at = before === null ? -1 : next.indexOf(before)
+  next.splice(at === -1 ? next.length : at, 0, key)
+  return next
 }
 
 /**

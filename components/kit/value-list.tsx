@@ -5,7 +5,7 @@ import { useId, useMemo, useState, type ReactNode } from "react"
 import { Icon } from "@/components/icons"
 
 import { Button } from "./button"
-import { PopFoot } from "./list-tools"
+import { PopFoot, SearchField, TickRow } from "./list-tools"
 import "./value-list.css"
 
 // The tick-box value list (#666 decision 24, prototype B1nQxzuAU68nMuy94osFze
@@ -201,6 +201,63 @@ export function ValuePanel({
     <div className="kit-vpanel">
       <ValueList {...list} />
       <PopFoot onReset={onReset ?? (() => list.onChange(null))} resetLabel={clearLabel} canReset={canReset ?? list.value !== null}>
+        <Button variant="ghost" size="small" onClick={onDone}>
+          {doneLabel}
+        </Button>
+      </PopFoot>
+    </div>
+  )
+}
+
+/**
+ * The filter under a standard table's text column (#811): the same list with
+ * no heading, its search box always there, and Select all while nothing is
+ * searched for. The card keeps 16px round its parts, and only the rows scroll.
+ */
+export function ColumnValuePanel({
+  label,
+  values,
+  value,
+  onChange,
+  clearLabel,
+  doneLabel = "Done",
+  onDone,
+  onReset,
+  canReset,
+  selectAllLabel = "Select all",
+  placeholder = "Search this list",
+  searchLabel = `Search the ${label} list`,
+  noMatch = (query) => `Nothing in this list matches “${query}”.`,
+}: Pick<ValueListProps, "label" | "values" | "value" | "onChange" | "selectAllLabel" | "searchLabel"> & {
+  clearLabel: string
+  doneLabel?: string
+  onDone: () => void
+  onReset: () => void
+  canReset: boolean
+  placeholder?: string
+  noMatch?: (query: string) => string
+}) {
+  const [query, setQuery] = useState("")
+  const all = useMemo(() => distinctValues(values), [values])
+  const shown = matchValues(all, query)
+  const ticked = all.filter((v) => valueShown(value, v)).length
+  return (
+    <div className="kit-colf kit-colf-list" data-pop="framed">
+      <SearchField value={query} onChange={setQuery} label={searchLabel} placeholder={placeholder} />
+      <div className="kit-colf-rows" role="group" aria-label={`${label} values`}>
+        {!query.trim() && (
+          <TickRow strong checked={ticked === 0 ? false : ticked === all.length ? true : "mixed"} onClick={() => onChange(toggleAll(all, value, all))}>
+            {selectAllLabel}
+          </TickRow>
+        )}
+        {shown.map((v) => (
+          <TickRow key={v} checked={valueShown(value, v)} onClick={() => onChange(toggleValue(all, value, v))}>
+            {v}
+          </TickRow>
+        ))}
+        {shown.length === 0 && <p className="kit-colf-none">{noMatch(query.trim())}</p>}
+      </div>
+      <PopFoot onReset={onReset} resetLabel={clearLabel} canReset={canReset}>
         <Button variant="ghost" size="small" onClick={onDone}>
           {doneLabel}
         </Button>

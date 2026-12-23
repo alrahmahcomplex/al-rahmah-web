@@ -1,0 +1,74 @@
+/* One spacing system for the pop-up cards of the lists' tools (#811, prototype AWArJ7kASGbcg3GeC7UyVM v32-v35).
+   Three kinds, each with fixed numbers and nothing set per card, measured inside the card's line. A card, or the
+   panel straight inside it, says its kind in data-pop:
+   framed    cards of chips, fields or outlined buttons: 16px from every edge, 8px between chips, a name or hint 8px
+             above what it names, 16px between groups, 16px above and below the foot's line.
+   rows      cards of rows that light up: rows 8px from the edge and 2px apart, the foot 16px round its line and
+             16px from the edges, a title in line with the rows' words.
+   calendar  the kit calendar at its own size: 304px wide, 14px from the edges, the foot's line 8px under the days,
+             10px over the foot.
+   A card that scrolls keeps its scrollbar in the edge space, 8px from the line. Colours come from app/tokens.css only. */
+
+.kit-pop:is([data-pop], :has(> [data-pop])) {
+  display: flex; flex-direction: column; max-width: none; max-height: min(680px, var(--available-height, 680px)); overflow: hidden;
+}
+.kit-pop > [data-pop] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.kit-pop :is([data-pop], [data-pop] > *) { min-width: 0; }
+[data-pop] .kit-pop-foot { flex: none; }
+
+/* ---------- framed parts ---------- */
+.kit-pop:is([data-pop="framed"], :has(> [data-pop="framed"])) { width: min(328px, calc(100vw - 24px)); padding: 16px; }
+.kit-pop:has(> .kit-colf-num) { width: min(300px, calc(100vw - 24px)); }
+[data-pop="framed"] .kit-pop-foot { margin-top: 16px; padding: 16px 0 0; }
+[data-pop="framed"] .kit-fgroups-t { padding: 0 2px 8px; }
+[data-pop="framed"] .kit-fgroup { padding: 16px 0; }
+[data-pop="framed"] .kit-fgroup:first-child { padding-top: 0; }
+[data-pop="framed"] .kit-fgroup:last-of-type { padding-bottom: 0; }
+[data-pop="framed"] .kit-fgroup-h { margin: 0 2px 8px; }
+[data-pop="framed"] .kit-sgrid { gap: 8px; }
+/* The room on the left keeps a chip's focus ring whole inside what scrolls. */
+[data-pop="framed"] :is(.kit-fgroups-body, .kit-colf-rows), .kit-colf-chips > .kit-fgroup {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent;
+}
+[data-pop="framed"] :is(.kit-fgroups-body, .kit-colf-rows) { margin: 0 -8px 0 -6px; padding: 0 0 0 6px; scrollbar-gutter: stable; }
+/* A touch screen's scrollbar takes no room, so none is left for it. */
+@media (pointer: coarse) { [data-pop="framed"] :is(.kit-fgroups-body, .kit-colf-rows) { margin-right: 0; } }
+.kit-colf-chips > .kit-fgroup { margin: 0 -6px; padding-inline: 6px; }
+
+/* ---------- rows ---------- */
+.kit-pop:is([data-pop="rows"], :has(> [data-pop="rows"])) { width: min(260px, calc(100vw - 24px)); padding: 8px; }
+[data-pop="rows"] .kit-pop-foot { margin-top: 16px; padding: 16px 8px 8px; }
+[data-pop="rows"] .kit-fgroups-t { padding: 8px 12px; }
+
+/* ---------- calendars ---------- */
+.kit-pop:is([data-pop="calendar"], :has(> [data-pop="calendar"])) { width: min(304px, calc(100vw - 24px)); padding: 14px; }
+[data-pop="calendar"] .kit-pop-foot { margin-top: 8px; padding: 10px 0 0; }
+[data-pop="calendar"] :is(.kit-fgroup-h, .kit-range-line) { margin: 0 2px 8px; }
+
+/* ---------- the rows' look: Mist under the pointer, the picked one Lavender Whisper with indigo words and tick, as the
+   kit's Select. The pointer on the picked row brings a soft indigo ring; a tick-box row keeps its words. ---------- */
+[data-pop] .kit-filter-opt { width: 100%; min-height: 40px; transition: background 120ms var(--gf-ease-out), color 120ms var(--gf-ease-out); }
+[data-pop] .kit-filter-opt:hover:not(:disabled, [aria-disabled="true"]) { background: var(--gf-mist); }
+[data-pop] .kit-filter-opt:not([data-box])[aria-pressed="true"]:hover { background: var(--gf-whisper); box-shadow: 0 0 0 3px rgb(9 0 187 / 0.25); }
+[data-pop] .kit-filter-opt[data-box][aria-checked="true"] { background: transparent; color: var(--gf-ink); font-weight: 500; --kit-quiet: var(--gf-quiet); }
+[data-pop] .kit-filter-opt[data-box][aria-checked="true"]:hover:not([aria-disabled="true"]) { background: var(--gf-mist); --kit-quiet: var(--gf-quiet-on-tint); }
+[data-pop] .kit-filter-opt[data-strong], [data-pop] .kit-filter-opt[data-strong][data-box][aria-checked="true"] { font-weight: 700; }
+.kit-filter-opt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kit-filter-opt:is([aria-checked="true"], [aria-checked="mixed"]) .kit-fbox { background: var(--gf-indigo); border-color: var(--gf-indigo); }
+.kit-filter-opt[aria-checked="true"] .kit-fbox .gf-ic { opacity: 1; }
+.kit-fdash { width: 10px; height: 2px; border-radius: 2px; background: var(--gf-paper); }
+[data-pop] .kit-filter-opt[data-always][data-box][aria-checked="true"] { color: var(--gf-ink-soft); }
+[data-pop] .kit-filter-opt[data-always] small { color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-filter-opt[data-always] .kit-fbox { opacity: 0.45; }
+
+/* ---------- the filters under a standard table's column names (ChipPanel, ChoicesPanel, ColumnValuePanel, DateRangePanel
+   and NumberRangePanel with `column`) ---------- */
+.kit-colf-list > .kit-search { flex: none; margin-bottom: 16px; }
+.kit-colf-list > .kit-search > .kit-field { font-size: 16px; }
+.kit-colf-rows { max-height: 290px; }
+[data-pop] .kit-colf-rows .kit-filter-opt { min-height: 38px; font-size: 13.5px; }
+.kit-colf-none { margin: 8px 12px; font-size: 13.5px; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pop] .kit-filter-opt { transition: none; }
+}

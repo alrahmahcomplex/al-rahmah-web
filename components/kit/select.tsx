@@ -178,7 +178,7 @@ export function Select({
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
         <BaseSelect.Positioner side="bottom" align={align ?? (size === "chip" ? "end" : "start")} sideOffset={6} collisionPadding={12} alignItemWithTrigger={false} className="kit-up-pos">
-          <BaseSelect.Popup className={cn("kit-up kit-sel-pop", size === "chip" && "kit-sel-pop-chip")}>
+          <BaseSelect.Popup className={cn("kit-up kit-sel-pop", size === "chip" && "kit-sel-pop-chip")} data-fit={fit && size === "field" ? "" : undefined}>
             {placeholder && (
               <p className="kit-sel-head" aria-hidden="true">
                 {placeholder}

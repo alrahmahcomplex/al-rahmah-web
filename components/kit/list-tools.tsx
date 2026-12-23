@@ -11,6 +11,7 @@ import { Button, RoundButton, TextLink } from "./button"
 import { MonthGrid } from "./calendar"
 import "./kit.css"
 import "./list-tools.css"
+import "./pop-spacing.css"
 import { ROWS_CHOICES, type RowsPerPage } from "./rows"
 import { Select } from "./select"
 
@@ -325,28 +326,82 @@ type ChoicesBase = {
 const TWO_ACROSS_LETTERS = 16
 
 /**
+ * A tick-box row in a popover's list: a column in Change view, a value in a
+ * text column's filter, or the row that ticks them all (`strong`), with a
+ * dash while some of them are ticked. `note` is the quiet word at its end.
+ */
+export function TickRow({
+  checked,
+  onClick,
+  note,
+  strong,
+  always,
+  children,
+}: {
+  checked: boolean | "mixed"
+  onClick: () => void
+  note?: string
+  strong?: boolean
+  /** Ticked for good, and faded: a column that is always shown. */
+  always?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-disabled={always ? true : undefined}
+      className="kit-filter-opt"
+      data-box=""
+      data-strong={strong ? "" : undefined}
+      data-always={always ? "" : undefined}
+      onClick={always ? undefined : onClick}
+    >
+      <i className="kit-fbox" aria-hidden="true">
+        {checked === "mixed" ? <i className="kit-fdash" /> : <Icon name="check" size={16} />}
+      </i>
+      <span>{children}</span>
+      <small>{note ?? ""}</small>
+      <i aria-hidden="true" />
+    </button>
+  )
+}
+
+/**
  * One filter's choices, as rows with their counts, as chips, or as a grid of
  * small select chips. A one-choice
  * group (`many` left out) keeps one value, "" for all; a `many` group keeps
- * any number, [] for all, each row with a tick box or each chip pressed.
+ * any number, [] for all, each row with a tick box or each chip pressed; with
+ * `one` too, its list holds one value at a time and its rows have no box.
  */
 export function FilterChoices(
   props: ChoicesBase &
-    ({ many?: false; value: string; onChange: (value: string) => void } | { many: true; value: readonly string[]; onChange: (value: string[]) => void }),
+    (
+      | { many?: false; one?: false; value: string; onChange: (value: string) => void }
+      | {
+          many: true
+          /** The list holds one value at a time, as a choice between two does: a pick takes the place of the last. */
+          one?: boolean
+          value: readonly string[]
+          onChange: (value: string[]) => void
+        }
+    ),
 ) {
   const { label, options, allLabel = "All", look = "rows", noAll = false, half = false } = props
   const chosen = (value: string) => (props.many ? props.value.includes(value) : props.value === value)
   const none = props.many ? props.value.length === 0 : props.value === ""
-  // "" is the All choice, unless there is no All: then it is a choice of its own, such as "No result yet".
-  const isAll = (value: string) => !noAll && value === ""
-  const pressed = (value: string) => (isAll(value) ? none : chosen(value))
-  const choose = (value: string) => {
+  // All is a choice apart, so "" can be a choice of its own too, such as "No result yet".
+  type Item = FilterChoice & { all?: true }
+  const pressed = (option: Item) => (option.all ? none : chosen(option.value))
+  const choose = ({ value, all }: Item) => {
     if (!props.many) return props.onChange(value)
-    if (isAll(value)) return props.onChange([])
+    if (all) return props.onChange([])
+    if (props.one) return props.onChange([value])
     props.onChange(props.value.includes(value) ? props.value.filter((v) => v !== value) : [...props.value, value])
   }
-  const all: FilterChoice = { value: "", label: allLabel }
-  const items = noAll ? [...options] : [all, ...options]
+  const items: Item[] = noAll ? [...options] : [{ value: "", label: allLabel, all: true }, ...options]
+  const keyOf = (option: Item) => (option.all ? "all" : `=${option.value}`)
 
   if (look === "grid") {
     const wide = props.wideFirst ?? 0
@@ -354,13 +409,13 @@ export function FilterChoices(
       <div role="group" aria-label={label} className="kit-sgrid">
         {items.map((option, i) => (
           <button
-            key={option.value}
+            key={keyOf(option)}
             type="button"
             className="kit-schip"
             data-wide={half || i < wide ? "" : undefined}
             data-full={option.label.length > TWO_ACROSS_LETTERS ? "" : undefined}
-            aria-pressed={pressed(option.value)}
-            onClick={() => choose(option.value)}
+            aria-pressed={pressed(option)}
+            onClick={() => choose(option)}
           >
             <span>{option.label}</span>
           </button>
@@ -372,7 +427,7 @@ export function FilterChoices(
     return (
       <div role="group" aria-label={label} className="kit-fchips">
         {items.map((option) => (
-          <button key={option.value} type="button" className="kit-chipb" aria-pressed={pressed(option.value)} onClick={() => choose(option.value)}>
+          <button key={keyOf(option)} type="button" className="kit-chipb" aria-pressed={pressed(option)} onClick={() => choose(option)}>
             {option.label}
           </button>
         ))}
@@ -382,10 +437,10 @@ export function FilterChoices(
   return (
     <div role="group" aria-label={label} className="kit-fchoices">
       {items.map((option) => {
-        const on = pressed(option.value)
-        const box = props.many && !isAll(option.value)
+        const on = pressed(option)
+        const box = props.many && !props.one && !option.all
         return (
-          <button key={option.value} type="button" className="kit-filter-opt" data-box={box ? "" : undefined} aria-pressed={on} onClick={() => choose(option.value)}>
+          <button key={keyOf(option)} type="button" className="kit-filter-opt" data-box={box ? "" : undefined} aria-pressed={on} onClick={() => choose(option)}>
             {box && (
               <i className="kit-fbox" aria-hidden="true">
                 <Icon name="check" size={16} />
@@ -406,8 +461,8 @@ export type FilterGroup = ChoicesBase & {
   /** A faint italic line after the group's name, such as "You can select multiple classes." */
   hint?: string
 } & (
-    | { many?: false; value: string; onChange: (value: string) => void }
-    | { many: true; value: readonly string[]; onChange: (value: string[]) => void }
+    | { many?: false; one?: false; value: string; onChange: (value: string) => void }
+    | { many: true; one?: boolean; value: readonly string[]; onChange: (value: string[]) => void }
   )
 
 const groupOn = (group: { many?: boolean; value: string | readonly string[] }) => group.value.length > 0
@@ -431,7 +486,8 @@ function GroupHead({ label, hint }: { label: string; hint?: string }) {
  * The 40px Filter button with the orange dot while any filter is on, opening
  * a title (such as "Filter interviews by") and the filter's groups, each
  * under its name, with the reset button and Done at the foot. A choice
- * applies at once; the menu stays open for the next one, and after a reset.
+ * applies at once; the menu stays open, and where it was scrolled to, for the
+ * next one. The reset clears its groups and goes back to the top.
  */
 export function FilterGroupsMenu({
   label = "Filter",
@@ -453,6 +509,7 @@ export function FilterGroupsMenu({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const body = useRef<HTMLDivElement>(null)
   const on = groups.filter(groupOn)
   return (
     <span className={cn("kit-filter-wrap", className)}>
@@ -463,13 +520,13 @@ export function FilterGroupsMenu({
         {on.length > 0 && <i className="kit-filter-pip" aria-hidden="true" />}
         <BasePopover.Portal>
           <BasePopover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
-            <BasePopover.Popup aria-label={title ?? label} className="kit-pop kit-fgroups">
+            <BasePopover.Popup aria-label={title ?? label} className="kit-pop kit-fgroups" data-pop="framed">
               {title && (
                 <p className="kit-fgroups-t" aria-hidden="true">
                   {title}
                 </p>
               )}
-              <div className="kit-fgroups-body">
+              <div ref={body} className="kit-fgroups-body">
                 {groups.map(({ key, hint, ...group }) => (
                   <section key={key} className="kit-fgroup">
                     <GroupHead label={group.label} hint={hint} />
@@ -477,7 +534,14 @@ export function FilterGroupsMenu({
                   </section>
                 ))}
               </div>
-              <PopFoot onReset={onClear} resetLabel={clearLabel} canReset={on.length > 0}>
+              <PopFoot
+                onReset={() => {
+                  onClear()
+                  if (body.current) body.current.scrollTop = 0
+                }}
+                resetLabel={clearLabel}
+                canReset={on.length > 0}
+              >
                 <Button variant="ghost" size="small" onClick={() => setOpen(false)}>
                   {doneLabel}
                 </Button>
@@ -506,11 +570,14 @@ type ChipPanelProps = {
   /** What the reset does, such as "Show every class". */
   clearLabel: string
   doneLabel?: string
+  /** The filter under a column's name: no heading, the hint alone over the chips. */
+  column?: boolean
 }
 
 /**
  * One many-choice group as small select chips three across, with the reset
- * and Done under it: the body of a ChipPicker, or of a column's filter.
+ * and Done under it: the body of a ChipPicker, or of a column's filter. With
+ * `column`, the standard table's class filter: no heading, the hint alone.
  */
 export function ChipPanel({
   label,
@@ -524,11 +591,20 @@ export function ChipPanel({
   clearLabel,
   doneLabel = "Done",
   onDone,
+  column,
 }: ChipPanelProps & { onDone: () => void }) {
   return (
-    <div className="kit-chippanel">
+    <div className={column ? "kit-colf kit-colf-chips" : "kit-chippanel"} data-pop={column ? "framed" : undefined}>
       <section className="kit-fgroup">
-        <GroupHead label={label} hint={hint} />
+        {column ? (
+          hint && (
+            <p className="kit-fgroup-h" aria-hidden="true">
+              <span className="kit-fgroup-hint">{hint}</span>
+            </p>
+          )
+        ) : (
+          <GroupHead label={label} hint={hint} />
+        )}
         <FilterChoices label={label} many look="grid" allLabel={allLabel} noAll={noAll} half={half} options={options} value={value} onChange={onChange} />
       </section>
       <PopFoot onReset={() => onChange([])} resetLabel={clearLabel} canReset={value.length > 0}>
@@ -602,10 +678,17 @@ export function ChoicesPanel({
   clearLabel,
   doneLabel = "Done",
   onDone,
+  column,
   ...choices
-}: Parameters<typeof FilterChoices>[0] & { clearLabel: string; doneLabel?: string; onDone: () => void }) {
+}: Parameters<typeof FilterChoices>[0] & {
+  clearLabel: string
+  doneLabel?: string
+  onDone: () => void
+  /** The filter under a standard table's column name: its rows 8px from the card's edge. */
+  column?: boolean
+}) {
   const reset = () => (choices.many ? choices.onChange([]) : choices.onChange(""))
-  return (
+  const body = (
     <>
       <FilterChoices {...choices} />
       <PopFoot onReset={reset} resetLabel={clearLabel} canReset={groupOn(choices)}>
@@ -614,6 +697,13 @@ export function ChoicesPanel({
         </Button>
       </PopFoot>
     </>
+  )
+  return column ? (
+    <div className="kit-colf" data-pop="rows">
+      {body}
+    </div>
+  ) : (
+    body
   )
 }
 
@@ -668,7 +758,7 @@ export function ColumnHeader({
           <BasePopover.Trigger
             render={
               <button type="button" className="kit-th-name" data-on={filterOn ? "" : undefined} aria-label={`Filter by ${label}${filterOn ? ", on" : ""}`}>
-                {label}
+                <span className="kit-th-t">{label}</span>
                 {filterOn && <i className="kit-th-dot" aria-hidden="true" />}
               </button>
             }
@@ -741,10 +831,16 @@ export function RowsChip({
  * The list toolbar's row (DESIGN.md, Lists, List toolbar): the search first,
  * taking the room the Selects, the chip picker, the date choice and Filter
  * leave; on a phone the search takes a line of its own and the rest share the
- * row under it. A loading skeleton puts its blocks in the same row.
+ * row under it. A loading skeleton puts its blocks in the same row. Over a
+ * standard table (`table`): Search, Enrollment year, Change view, Filter and
+ * the pencil, every one 44px tall with 16px words.
  */
-export function ToolsRow({ children }: { children: ReactNode }) {
-  return <div className="kit-tools-row">{children}</div>
+export function ToolsRow({ table, children }: { table?: boolean; children: ReactNode }) {
+  return (
+    <div className="kit-tools-row" data-table={table ? "" : undefined}>
+      {children}
+    </div>
+  )
 }
 
 /**

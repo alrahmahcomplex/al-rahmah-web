@@ -36,6 +36,8 @@ export function ReApplicationTools({ search, found }: { search: ReApplicationSea
     if (typed?.stage !== "typing") return
     const timer = setTimeout(() => {
       const asked = searchText(typed.text)
+      // Only a space more, or a letter typed and taken back, with nothing on its way: the page has it.
+      if (asked === search.q && (typed.asked ?? search.q) === search.q) return setTyped({ ...typed, stage: "shown", asked })
       setTyped({ ...typed, stage: "asked", asked })
       startTransition(() => {
         router.replace(reApplicationsHref(search, { q: asked, page: 1 }), { scroll: false })
@@ -43,7 +45,18 @@ export function ReApplicationTools({ search, found }: { search: ReApplicationSea
         setTyped({ ...typed, stage: "shown", asked })
       })
     }, PAUSE)
-    return () => clearTimeout(timer)
+    // A link pressed during the pause goes first. When it lands on this list
+    // with the same search in the URL, the pause starts again and the letters
+    // are asked for there.
+    const linkPressed = (event: MouseEvent) => {
+      const newTab = event.ctrlKey || event.metaKey || event.shiftKey
+      if (!newTab && event.target instanceof Element && event.target.closest("a[href]")) clearTimeout(timer)
+    }
+    document.addEventListener("click", linkPressed, true)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener("click", linkPressed, true)
+    }
   }, [typed, search, router])
 
   useEffect(() => announce(found ?? ""), [search.q, found, announce])

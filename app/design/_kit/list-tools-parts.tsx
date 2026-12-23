@@ -385,8 +385,8 @@ export function ListToolbarCard() {
         with the orange dot once a day is picked. Under the row, once a filter is on, <code>FilterLine</code> says what is on (&ldquo;Filtered
         by <b>FORM 1</b>&rdquo;, 13.5px Slate Soft, the filters in 600 Ink) with Clear filters; without filters it holds one line of its own in the same
         style, as Interviews&apos; &ldquo;Tick results that are ready to send&rdquo;, or a search&apos;s results with the searched words in 600 Ink, as
-        above (the agents&apos; Students, in the page title&apos;s line with <code>as=&quot;span&quot;</code>). A row of pills alone, as
-        Re-applications&apos; Unreviewed and Reviewed, sits in <code>ToolsRow</code> too. Pick a class to see it.
+        above (the agents&apos; Students, in the page title&apos;s line with <code>as=&quot;span&quot;</code>). Filter pills after the search, as
+        Re-applications&apos; Unreviewed and Reviewed, sit in <code>ToolsRow</code> too. Pick a class to see it.
       </p>
     </Card>
   )

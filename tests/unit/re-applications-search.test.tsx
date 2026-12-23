@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ReApplicationTools } from "@/app/staff/re-applications/re-application-tools"
@@ -9,6 +10,13 @@ import { parseReApplicationSearch, reApplicationsHref, type ReApplicationSearch 
 // writes it. The matching itself is in tests/integration/re-applications.test.ts.
 
 const router = { replace: vi.fn() }
+vi.mock("next/link", () => ({
+  default: ({ href, className, children, ...props }: ComponentProps<"a">) => (
+    <a href={href} className={className} aria-current={props["aria-current"]} onClick={(event) => event.preventDefault()}>
+      {children}
+    </a>
+  ),
+}))
 vi.mock("next/navigation", () => ({ useRouter: () => router }))
 
 const NONE: ReApplicationSearch = { filter: "unreviewed", q: "", page: 1 }
@@ -106,6 +114,34 @@ describe("the box", () => {
     expect(box().value).toBe("juma")
     wait(1000)
     expect(router.replace).not.toHaveBeenCalled()
+  })
+
+  it("lets a pill pressed during the pause go first, then asks for the letters under its filter", () => {
+    const { rerender } = render(<ReApplicationTools found={null} search={{ ...NONE, q: "juma" }} />)
+    type("juma a")
+    wait(100)
+    fireEvent.click(pill("Reviewed"))
+    wait(1000)
+    expect(router.replace).not.toHaveBeenCalled()
+
+    rerender(<ReApplicationTools found={null} search={{ filter: "reviewed", q: "juma", page: 1 }} />)
+    expect(box().value).toBe("juma a")
+    wait(250)
+    expect(router.replace.mock.calls).toEqual([["/staff/re-applications?reviewed=1&q=juma+a", { scroll: false }]])
+  })
+
+  it("asks nothing for a space more, unless another search is on its way", () => {
+    render(<ReApplicationTools found={null} search={{ ...NONE, q: "juma", page: 3 }} />)
+    type("juma ")
+    wait(250)
+    expect(box().value).toBe("juma ")
+    expect(router.replace).not.toHaveBeenCalled()
+
+    type("juma a")
+    wait(250)
+    type("juma ")
+    wait(250)
+    expect(router.replace).toHaveBeenLastCalledWith("/staff/re-applications?q=juma", { scroll: false })
   })
 
   it("reads out each search's count, the same count again too", () => {

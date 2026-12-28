@@ -216,6 +216,8 @@ body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position:
   background: var(--gf-orange-tint); color: var(--gf-note-wait-ink); font-size: 13px; line-height: 1.4;
 }
 .kit-st-ck-warn .gf-ic { flex: none; width: 16px; height: 16px; margin-top: 1px; --icon-line: currentColor; --icon-detail: currentColor; }
+/* The Reason box (#816): framed parts sit 16px apart, and its edge is the rows' edge, 4px short for the list's scrollbar. */
+.kit-field.kit-ta.kit-st-ck-reason { flex: none; width: calc(100% - 4px); max-height: 40dvh; margin-top: 16px; }
 
 /* ---------- the dialogs: the Save check, and the confirm pop-ups (title and buttons centred, at least 320px) ---------- */
 .kit-st-dlg {

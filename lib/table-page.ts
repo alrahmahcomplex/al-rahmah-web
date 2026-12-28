@@ -40,12 +40,29 @@ export type PageColumn<Row, Key extends string = string> = BoardColumn<Row> &
     /** What a file's cell holds, when it isn't the column's own value. */
     file?: (row: Row) => FileCell
     /**
-     * The permission Export and Print need to take this column out, such as
-     * `leads.export` for a parent's phone. The server leaves the column out
-     * for anyone without it (`takenColumns`). It doesn't hide the column on
-     * screen: a page never sends the browser a value its reader may not see.
+     * For a value some people who open the page must not see at all. Without
+     * the permission the column doesn't exist for them: not on screen, in
+     * Change view, the Filter menu, the address, a filter, a sort, the search,
+     * a count, a file, the printed page or "Filtered by" (`seenBy`).
+     *
+     * If everyone who opens the page sees the value, use `needsToTakeOut`.
      */
-    needs?: Permission
+    needsToSee?: {
+      permission: Permission
+      /** The row without this value, wherever the row holds it, so the search, the order and the other columns can't give it away. */
+      without: (row: Row) => Row
+    }
+    /**
+     * For a value everyone who opens the page sees, but only some may take
+     * away, such as an agent's mobile. Without the permission, Export and
+     * Print leave the column out (`takenColumns`). It still filters and sorts,
+     * so Current view holds the same rows as the screen; that gives away
+     * nothing the person can't already read there.
+     *
+     * If anyone who opens the page must not see the value, use `needsToSee`:
+     * here, a filter or a sort would tell them what it is.
+     */
+    needsToTakeOut?: Permission
   }
 
 /**
@@ -71,13 +88,39 @@ export type TablePage<Row, Key extends string = string> = {
   nouns: readonly [string, string]
   /** In the order the table shows them. */
   columns: readonly PageColumn<Row, Key>[]
-  /** Whether a row answers the words typed in the search. */
+  /**
+   * Whether a row answers the words typed in the search. It must never match a value the reader may not see, or the
+   * rows that come back give the value away. A `needsToSee` column's value is already gone from the row by then; any
+   * other such value a row holds must not be searched, and is better not read at all.
+   */
   matches: (row: Row, terms: readonly string[]) => boolean
   /** The page's own order, with no sort chosen. */
   order: (a: Row, b: Row) => number
   /** The list is one enrollment year's: its files and pages name the year. */
   yearly?: boolean
   pageFilters?: readonly PageFilter<Row>[]
+}
+
+/** A page as one person sees it. */
+export type SeenPage<Row, Key extends string = string> = {
+  /** The page, without the columns they may not see. */
+  table: TablePage<Row, Key>
+  /** The rows, without those columns' values. */
+  rows: (rows: readonly Row[]) => readonly Row[]
+}
+
+/**
+ * The page as someone with these permissions sees it: a column whose `needsToSee` they lack is gone from the table,
+ * and its value from every row. The address, the filters, the sort, the search, the files and the paper all work from
+ * this. With nothing to hide it is the page and the rows as they are.
+ */
+export function seenBy<Row, Key extends string>(table: TablePage<Row, Key>, permissions: readonly Permission[]): SeenPage<Row, Key> {
+  const unseen = table.columns.flatMap(({ needsToSee }) => (needsToSee && !permissions.includes(needsToSee.permission) ? [needsToSee] : []))
+  if (unseen.length === 0) return { table, rows: (rows) => rows }
+  return {
+    table: { ...table, columns: table.columns.filter(({ needsToSee }) => !needsToSee || !unseen.includes(needsToSee)) },
+    rows: (rows) => rows.map((row) => unseen.reduce((left, { without }) => without(left), row)),
+  }
 }
 
 /** What the address asks of a list. */

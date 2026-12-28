@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 import { TableMore } from "@/app/staff/_table/table-more"
 import { useTableList, useTableState, type TableList } from "@/app/staff/_table/use-table-page"
 import type { StandardColumn } from "@/components/kit"
+import type { Permission } from "@/lib/permissions"
 import { tableQuery } from "@/lib/table-page"
 
 import { CONTACTS, CONTACTS_TABLE, type Contact } from "../support/contacts-table"
@@ -38,10 +39,10 @@ const seen = (drawn: typeof list) => {
 }
 const discount = vi.fn()
 
-function Page({ keep }: { keep?: (row: Contact) => boolean }) {
-  const at = useTableState(CONTACTS_TABLE, { savedRows: 50, href })
+function Page({ keep, permissions }: { keep?: (row: Contact) => boolean; permissions?: readonly Permission[] }) {
+  const at = useTableState(CONTACTS_TABLE, { savedRows: 50, href, permissions })
   const batch = { key: "batch", label: "Batch", options: BATCHES, value: at.state.own.batch ?? "", onChange: (value: string) => at.set({ own: value ? { batch: value } : {} }) }
-  const drawn = useTableList({ table: CONTACTS_TABLE, at, columns: COLUMNS, rows: CONTACTS, savedView: undefined, keep, pageGroups: [batch] })
+  const drawn = useTableList({ at, columns: COLUMNS, rows: CONTACTS, savedView: undefined, keep, pageGroups: [batch] })
   useEffect(() => seen(drawn))
   return (
     <TableMore
@@ -49,6 +50,7 @@ function Page({ keep }: { keep?: (row: Contact) => boolean }) {
       rows={CONTACTS}
       state={at.state}
       shown={drawn.drawn.map((column) => column.key)}
+      permissions={permissions}
       items={["export", "print", { icon: "discounts", label: "Change the standard discount", onClick: discount }]}
       exportPath="/contacts/export"
       printAction={async () => ({ ok: false, message: "" })}
@@ -113,6 +115,34 @@ describe("the list", () => {
     render(<Page keep={(row) => row.status === "Retired"} />)
     expect(names()).toEqual(["SAMPLE ONE", "SAMPLE THREE", "SAMPLE TWO"])
     expect(list.matchWords).toBe("3 matches")
+  })
+})
+
+describe("a column that needs a permission to be seen", () => {
+  const MAY: Permission[] = ["leads.edit"]
+  const MAY_NOT: Permission[] = ["leads.view"]
+  const drawn = () => list.drawn.map((column) => column.key)
+
+  it("is a column like any other for someone who holds it", () => {
+    open("?guardian=%2B255600000001")
+    render(<Page permissions={MAY} />)
+    expect([drawn(), names(), list.on]).toEqual([["name", "phone", "guardian", "paid", "status"], ["SAMPLE THREE"], ["Guardian: +255600000001"]])
+  })
+
+  it.each([["without it", MAY_NOT], ["when the page forgets to say", undefined]])("doesn't exist %s: no column, filter, sort, search or value", (_, permissions) => {
+    open("?guardian=%2B255600000001&sort=guardian&dir=desc")
+    const { unmount } = render(<Page permissions={permissions} />)
+    expect(drawn()).toEqual(["name", "phone", "paid", "status"])
+    expect(list.changeView.columns.map((column) => column.key)).toEqual(["name", "phone", "paid", "status"])
+    expect([names(), list.on, list.matchWords, list.tableProps.sort, list.tableProps.filters]).toEqual([["SAMPLE ONE", "SAMPLE THREE", "SAMPLE TWO"], [], "", null, {}])
+    expect(JSON.stringify([list.shown, list.tableProps.rows, list.tableProps.allRows])).not.toContain("2556")
+    // The next change to the address leaves the guess out of it.
+    act(() => list.tableProps.onSort("name"))
+    expect([query().get("sort"), query().get("guardian")]).toEqual(["name", null])
+    unmount()
+    open("?q=255600000001")
+    render(<Page permissions={permissions} />)
+    expect([names(), list.matchWords]).toEqual([[], "0 matches"])
   })
 })
 

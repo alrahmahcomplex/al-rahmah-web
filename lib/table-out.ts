@@ -7,7 +7,7 @@ import type { School } from "@/lib/services/no-access"
 import { filterOn } from "@/lib/table-board"
 import type { FileCell, PrintedTable, TableScope, TableSheet } from "@/lib/table-file"
 
-import { filtersOnWords, passes, sortRows, writtenValue, type ListState, type PageColumn, type TablePage } from "./table-page"
+import { filtersOnWords, passes, seenBy, sortRows, writtenValue, type ListState, type PageColumn, type TablePage } from "./table-page"
 
 // What a standard table's Export and Print take (#811, prototype
 // AWArJ7kASGbcg3GeC7UyVM v35), for any page (#815), worked out from the saved
@@ -22,9 +22,11 @@ export type TableOut<Key extends string = string> = {
   columns: readonly Key[]
 }
 
-/** The columns a person may take out of the page: those that need no permission, or one the person holds. */
+/** The columns a person may take out of the page: those they see, but for any whose `needsToTakeOut` they lack. */
 export function takenColumns<Row, Key extends string>(table: TablePage<Row, Key>, permissions: readonly Permission[]): Key[] {
-  return table.columns.filter(({ needs }) => needs === undefined || permissions.includes(needs)).map((column) => column.key)
+  return seenBy(table, permissions)
+    .table.columns.filter(({ needsToTakeOut }) => needsToTakeOut === undefined || permissions.includes(needsToTakeOut))
+    .map((column) => column.key)
 }
 
 /** The rows a choice takes, in the order the list is sorted. Only Current view keeps the search and filters. */
@@ -65,14 +67,21 @@ export function tableSheet<Row>(table: TablePage<Row>, { scope, year, state, col
   }
 }
 
-/** The school a page is headed with: the one school the person sees, or for someone who sees both, the one every class picked in the class filter belongs to. */
+const BOTH_SCHOOLS = "Al-Rahmah Schools"
+
+/**
+ * The school a page is headed with. A table with no class column belongs to the whole complex, whoever reads it.
+ * Otherwise it is the one school the person sees, or for someone who sees both, the one every class picked in the class
+ * filter belongs to.
+ */
 export function paperSchool<Row>(table: TablePage<Row>, scope: TableScope, state: ListState, sees: readonly School[]): string {
   const classes = table.columns.find((column) => column.type === "class")
-  const filter = classes && state.filters[classes.key]
+  if (!classes) return BOTH_SCHOOLS
+  const filter = state.filters[classes.key]
   const options = scope === "current_view" && filterOn(filter) && filter && "options" in filter ? filter.options : []
   const picked = LEAD_CLASSES.filter((name) => options.includes(name)).map(schoolOfClass)
   const schools = new Set(new Set(sees).size > 1 && picked.length > 0 ? picked : sees)
-  if (schools.size !== 1) return "Al-Rahmah Schools"
+  if (schools.size !== 1) return BOTH_SCHOOLS
   return schools.has("secondary") ? "Al-Rahmah Secondary School" : "Al-Rahmah Pre & Primary School"
 }
 

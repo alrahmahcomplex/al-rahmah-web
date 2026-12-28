@@ -336,7 +336,7 @@ export function InterviewsBoard({
   )
   // A row with changes stays in the list whatever the filters say.
   const keep = useCallback((row: BoardRow) => drafted.has(row.id), [drafted])
-  const list = useTableList({ table: INTERVIEWS_TABLE, at, columns, rows, savedView, keep })
+  const list = useTableList({ at, columns, rows, savedView, keep })
   const { on, clearFilters } = list
 
   const edit: TableEditing<BoardRow> = {

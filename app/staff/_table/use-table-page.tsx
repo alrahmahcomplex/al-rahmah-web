@@ -18,9 +18,10 @@ import {
   type StandardTableProps,
 } from "@/components/kit"
 import { nextSort, pageCount, pageKeeping, pageOf, searchTerms } from "@/lib/list-board"
+import type { Permission } from "@/lib/permissions"
 import { formatDate } from "@/lib/school-calendar"
 import { defaultView, filterChipsTwoAcross, hideColumn, inViewOrder, isDefaultView, moveColumn, shownColumns, takesOneValue, textOf, withFilter, type TableFilter, type TableView } from "@/lib/table-board"
-import { filtersOnWords, listedValues, parseTableState, passes, sortRows, type TablePage, type TableState } from "@/lib/table-page"
+import { filtersOnWords, listedValues, parseTableState, passes, seenBy, sortRows, type SeenPage, type TablePage, type TableState } from "@/lib/table-page"
 
 // A staff list page on the standard table (#794, #811), wired once for every
 // page (#815). The page gives its `TablePage` (lib/table-page.ts) and its
@@ -28,7 +29,12 @@ import { filtersOnWords, listedValues, parseTableState, passes, sortRows, type T
 // sort, pages and view, as the props of the kit's own parts. The page places
 // the parts, in the order Interviews does, and adds what is its own.
 
-export type TableAddressState = {
+// A page that doesn't say gets none, so a column that needs one stays out.
+const NO_PERMISSIONS: readonly Permission[] = []
+
+export type TableAddressState<Row> = {
+  /** The page as this person sees it. */
+  seen: SeenPage<Row>
   state: TableState
   /** The words typed in the search, to mark them in the cells. */
   terms: readonly string[]
@@ -40,16 +46,20 @@ export type TableAddressState = {
  * The list's state, which is its address: `set` writes it with replaceState,
  * so nothing goes back to the server. `href` is the page's address for a
  * state, its rows per page always named, so a shared or saved address shows
- * the same rows on any computer.
+ * the same rows on any computer. `permissions` are the person's, on a page
+ * with a `needsToSee` column; left out, that column doesn't exist here. The
+ * page must also read its rows with `readSeenRows` (take-out.ts), so the value
+ * never reaches the browser.
  */
-export function useTableState<Row>(table: TablePage<Row>, { savedRows, href }: { savedRows: RowsPerPage; href: (state: TableState) => string }): TableAddressState {
+export function useTableState<Row>(table: TablePage<Row>, { savedRows, href, permissions = NO_PERMISSIONS }: { savedRows: RowsPerPage; href: (state: TableState) => string; permissions?: readonly Permission[] }): TableAddressState<Row> {
   const params = useSearchParams()
+  const seen = useMemo(() => seenBy(table, permissions), [table, permissions])
   // The cookie as the browser holds it now, so a list Back brings from the router's cache (with an older savedRows)
   // still shows what was picked last; the server's value only for the first paint.
   const [rowsHere, rememberRows] = useRememberedRows(savedRows)
-  const state = useMemo(() => parseTableState(table, params, rowsHere), [table, params, rowsHere])
+  const state = useMemo(() => parseTableState(seen.table, params, rowsHere), [seen, params, rowsHere])
   const terms = useMemo(() => searchTerms(state.q), [state.q])
-  return { state, terms, set: (changes) => writeListAddress(state, changes, href), rememberRows }
+  return { seen, state, terms, set: (changes) => writeListAddress(state, changes, href), rememberRows }
 }
 
 /** The columns on show in the person's order, the same array until one of them changes, so the rows needn't draw again. */
@@ -92,16 +102,14 @@ export type TableList<Row, Column> = {
  * that are no column's, each keyed by the `param` of its `PageFilter`.
  */
 export function useTableList<Row, Column extends StandardColumn<Row>>({
-  table,
-  at: { state, terms, set, rememberRows },
-  columns,
-  rows,
+  at: { seen, state, terms, set, rememberRows },
+  columns: every,
+  rows: given,
   savedView,
   keep,
   pageGroups = [],
 }: {
-  table: TablePage<Row>
-  at: TableAddressState
+  at: TableAddressState<Row>
   columns: readonly Column[]
   /** Every row of the list. */
   rows: readonly Row[]
@@ -110,6 +118,9 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
   keep?: (row: Row) => boolean
   pageGroups?: readonly FilterGroup[]
 }): TableList<Row, Column> {
+  const table = seen.table
+  const columns = useMemo(() => every.filter((column) => table.columns.some((each) => each.key === column.key)), [every, table])
+  const rows = useMemo(() => seen.rows(given), [seen, given])
   const [view, rememberView] = useRememberedView(table.key, table.columns, savedView)
   const address = { filters: state.filters, sort: state.sort }
   const onShow = shownColumns(table.columns, view.hidden, address)

@@ -32,8 +32,11 @@ beforeEach(() => {
   signIn("leads.view", "leads.export")
 })
 
+const SCOPES = ["current_view", "unfiltered", "full"]
+
+// What everyone who opens the page sees (`needsToTakeOut`).
 describe("a column that needs a permission to be taken out", () => {
-  it.each(["current_view", "unfiltered", "full"])("goes out with %s only for someone who holds it, whatever the browser asked for", async (scope) => {
+  it.each(SCOPES)("goes out with %s only for someone who holds it, whatever the browser asked for", async (scope) => {
     expect((await linesOf(await post({ scope })))[0]).toBe("Name,Phone,Paid,Status")
     signIn("leads.view")
     const without = await linesOf(await post({ scope }))
@@ -52,6 +55,12 @@ describe("a column that needs a permission to be taken out", () => {
     expect(JSON.stringify(without)).not.toContain("2557")
   })
 
+  it("still filters and sorts for someone without it, so Current view holds the rows on their screen", async () => {
+    signIn("leads.view")
+    expect(await linesOf(await post({ list: "phone=%2B255700000002", columns: ["name"] }))).toEqual(["Name", "SAMPLE TWO"])
+    expect(await linesOf(await post({ list: "sort=phone&dir=desc", columns: ["name"] }))).toEqual(["Name", "SAMPLE TWO", "SAMPLE ONE", "SAMPLE THREE"])
+  })
+
   it("is refused when it is all that was asked for", async () => {
     signIn("leads.view")
     expect((await post({ columns: ["phone"] })).status).toBe(400)
@@ -59,14 +68,79 @@ describe("a column that needs a permission to be taken out", () => {
   })
 })
 
+// What only some who open the page may see (`needsToSee`).
+describe("a column that needs a permission to be seen", () => {
+  const EVERY = ["name", "phone", "guardian", "paid", "status"]
+  // Each would tell the value by the rows that come back, their count or their order.
+  const GUESSES = ["guardian=%2B255600000001", "guardian=%2B255600000009", "sort=guardian&dir=asc", "sort=guardian&dir=desc", "guardian=%2B255600000002&sort=guardian&dir=desc"]
+  const print = (scope: string, list: string, columns = ALL) => printTable(SOURCE, { year: "", scope, list, columns })
+
+  it.each(SCOPES)("is there with %s for someone who holds it, and for nobody else, whatever they ask for", async (scope) => {
+    signIn("leads.view", "leads.export", "leads.edit")
+    expect((await linesOf(await post({ scope, columns: EVERY })))[0]).toBe("Name,Phone,Guardian,Paid,Status")
+    expect(await print(scope, "", EVERY)).toMatchObject({ ok: true, table: { columns: ["Name", "Phone", "Guardian", "Paid", "Status"] } })
+
+    signIn("leads.view", "leads.export")
+    mocks.record.mockClear()
+    // Asked for, it is refused as a column that was never there is.
+    for (const columns of [EVERY, ["guardian"], ["nothing"]]) {
+      const refused = await post({ scope, columns })
+      expect([refused.status, await refused.text()]).toEqual([400, "This could not be read. Reload the page and try again."])
+      expect(await print(scope, "", columns)).toEqual({ ok: false, message: "This could not be read. Reload the page and try again." })
+    }
+    expect(mocks.record).not.toHaveBeenCalled()
+    const without = await linesOf(await post({ scope }))
+    expect(without[0]).toBe("Name,Phone,Paid,Status")
+    expect(without.join()).not.toContain("2556")
+    expect(mocks.record.mock.lastCall?.[1].columns).toEqual(ALL)
+  })
+
+  it.each(SCOPES)("tells nothing by a made-up filter or sort with %s", async (scope) => {
+    signIn("leads.view", "leads.export")
+    const file = await post({ scope })
+    const [plain, count, paper] = [await file.text(), file.headers.get("X-Row-Count"), await print(scope, "")]
+    expect(count).toBe("3")
+    for (const list of GUESSES) {
+      const guess = await post({ scope, list })
+      expect([list, await guess.text(), guess.headers.get("X-Row-Count")]).toEqual([list, plain, count])
+      expect(mocks.record.mock.lastCall?.[1].rowCount).toBe(3)
+      expect([list, await print(scope, list)]).toEqual([list, paper])
+    }
+  })
+
+  it("isn't found by the search, though the page's own search reads it", async () => {
+    const list = "q=255600000001"
+    signIn("leads.view", "leads.edit")
+    expect(await linesOf(await post({ list, columns: ["name"] }))).toEqual(["Name", "SAMPLE THREE"])
+    expect(await print("current_view", list, ["name"])).toMatchObject({ count: 1 })
+    signIn("leads.view")
+    expect((await post({ list, columns: ["name"] })).headers.get("X-Row-Count")).toBe("0")
+    expect(await print("current_view", list, ["name"])).toMatchObject({ count: 0, table: { rows: [] } })
+  })
+
+  it("filters, sorts and is named in Filtered by for someone who holds it", async () => {
+    signIn("leads.view", "leads.edit")
+    expect(await print("current_view", GUESSES[0], ["name", "guardian"])).toMatchObject({ count: 1, table: { filters: ["Guardian: +255600000001"], rows: [["SAMPLE THREE", "+255600000001"]] } })
+    expect(await linesOf(await post({ scope: "full", list: GUESSES[3] }))).toEqual(["Name,Guardian,Paid,Status", expect.stringContaining("SAMPLE ONE"), expect.stringContaining("SAMPLE TWO"), expect.stringContaining("SAMPLE THREE")])
+  })
+})
+
 describe("what leaves", () => {
+  it("is read with the year, the person and the list as its address has it", async () => {
+    await post({ scope: "full", list: "q=one&batch=a&status=Active&guardian=%2B255600000001" })
+    expect(mocks.read).toHaveBeenCalledTimes(1)
+    const [, ask] = mocks.read.mock.lastCall!
+    expect(ask).toMatchObject({ year: null, staff: { name: "Test Manager" }, state: { q: "one", own: { batch: "a" } } })
+    expect(Object.keys(ask.state.filters)).toEqual(["status"])
+  })
+
   it("is named without a year on a page that has none, and recorded as it went", async () => {
     const answer = await post({ list: "status=Active&sort=paid&dir=desc" })
     expect(answer.headers.get("Content-Disposition")).toBe('attachment; filename="contacts.csv"')
     expect(answer.headers.get("Cache-Control")).toBe("no-store")
     expect(await linesOf(answer)).toEqual(["Name,Phone,Paid,Status", "SAMPLE THREE,,7000,Active", expect.stringContaining("SAMPLE ONE")])
     expect(mocks.record.mock.lastCall?.[1]).toEqual({ kind: "interviews", columns: ALL, rowCount: 2, output: "csv", enrollmentYear: null, scope: "current_view" })
-    expect(await printTable(SOURCE, { year: "", scope: "full", list: "", columns: ALL })).toMatchObject({ table: { title: "Contacts", school: "Al-Rahmah Pre & Primary School", nouns: ["contact", "contacts"] } })
+    expect(await printTable(SOURCE, { year: "", scope: "full", list: "", columns: ALL })).toMatchObject({ table: { title: "Contacts", school: "Al-Rahmah Schools", nouns: ["contact", "contacts"] } })
   })
 
   it("keeps to the list a link opened in Current view, and says so", async () => {

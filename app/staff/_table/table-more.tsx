@@ -10,7 +10,7 @@ import type { Permission } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import type { PrintedTable, TableOutput, TableScope } from "@/lib/table-file"
 import { scopeRows, takenColumns } from "@/lib/table-out"
-import { tableQuery, type TablePage, type TableState } from "@/lib/table-page"
+import { seenBy, tableQuery, type TablePage, type TableState } from "@/lib/table-page"
 
 import type { PrintAnswer, TakeOutAsk } from "./take-out"
 
@@ -30,9 +30,9 @@ export type MoreItem = "export" | "print" | { icon: IconName; label: string; onC
  * which records each. The last choices stay until the page is left.
  */
 export function TableMore<Row>({
-  table,
+  table: whole,
   year = null,
-  rows,
+  rows: given,
   state,
   shown,
   items,
@@ -54,7 +54,7 @@ export function TableMore<Row>({
   exportPath: string
   /** The page's print action (`printTable`). */
   printAction: (ask: TakeOutAsk) => Promise<PrintAnswer>
-  /** The person's permissions, on a page with a column that needs one to be taken out. The server checks them itself. */
+  /** The person's permissions, on a page with a column that needs one (`needsToSee`, `needsToTakeOut`). Left out, those columns are too. The server checks them itself. */
   permissions?: readonly Permission[]
   /** The More button, for a sheet of the page's own to give the keyboard back to. */
   buttonRef?: RefObject<HTMLButtonElement | null>
@@ -77,6 +77,9 @@ export function TableMore<Row>({
   }
   const close = () => setOpen(null)
 
+  const seen = seenBy(whole, permissions)
+  const table = seen.table
+  const rows = seen.rows(given)
   const all = takenColumns(table, permissions)
   const taken = shown.filter((key) => all.includes(key))
   const counts: ScopeCounts = {

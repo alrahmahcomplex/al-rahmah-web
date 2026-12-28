@@ -16,7 +16,8 @@ import type { RowDrafts } from "@/components/kit"
 import { readImportFile } from "@/lib/import"
 import type { School } from "@/lib/services/no-access"
 import type { StaffMember } from "@/lib/services/staff-auth"
-import { paperSchool, tablePaper, tableSheet } from "@/lib/table-out"
+import { paperSchool, tablePaper, tableSheet, takenColumns } from "@/lib/table-out"
+import { seenBy } from "@/lib/table-page"
 import { PDF_FILES, tablePdf } from "@/lib/table-pdf"
 import { sheetCsv } from "@/lib/table-sheet"
 
@@ -51,6 +52,13 @@ const all = INTERVIEW_COLUMNS.map((column) => column.key)
 const list = (query: string) => parseBoard(new URLSearchParams(query))
 
 describe("what an export or print takes", () => {
+  it("is the whole table and its rows as they are, for everyone who opens the page", () => {
+    const seen = seenBy(INTERVIEWS_TABLE, [])
+    expect(seen.table).toBe(INTERVIEWS_TABLE)
+    expect(seen.rows(ROWS)).toBe(ROWS)
+    expect(takenColumns(INTERVIEWS_TABLE, [])).toEqual(all)
+  })
+
   it("reads back what the sheet asked, and refuses a column or choice there isn't", () => {
     const sent = boardQuery({ ...list("q=sample+2"), page: 1, open: null }).toString()
     const ask = { year: "2027", scope: "current_view", list: sent, columns: ["student", "sn"] }

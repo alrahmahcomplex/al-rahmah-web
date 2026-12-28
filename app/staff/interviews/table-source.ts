@@ -14,7 +14,7 @@ export const INTERVIEWS_SOURCE: TableSource<BoardRow> = {
   table: INTERVIEWS_TABLE,
   kind: "interviews",
   opens: (staff) => opensStudentPage(staff),
-  readRows: async (supabase, year) => {
+  readRows: async (supabase, { year }) => {
     if (year === null) return { ok: false, error: "unavailable" }
     const [list, statuses] = await Promise.all([listYearInterviews(supabase, year), listYearReleaseStatus(supabase, year)])
     return list.ok && statuses.ok ? { ok: true, data: boardRows(list.data, statuses.data) } : { ok: false, error: "unavailable" }

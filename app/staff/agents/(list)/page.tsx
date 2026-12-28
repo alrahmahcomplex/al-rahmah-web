@@ -1,24 +1,27 @@
 import type { Metadata } from "next"
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
-import { LIST_ROWS_COOKIE } from "@/components/kit/shell/cookies"
-import { tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
+import { LIST_ROWS_COOKIE, listViewCookie } from "@/components/kit/shell/cookies"
+import { tanzaniaToday } from "@/lib/school-calendar"
 import { getAgentAccess } from "@/lib/services/agent-access"
 import { getEmailClaimQueue } from "@/lib/services/agent-email-claims"
-import { getAgentImport } from "@/lib/services/agent-import"
 import { BATCH_LIMIT, getInviteBudgetUsed, readInviteBudgetConfig } from "@/lib/services/agent-invite-batches"
 import { getStandardDiscountSummary } from "@/lib/services/discount-codes"
 import { listAllAgents } from "@/lib/services/marketing-agents"
+import { parseTableState } from "@/lib/table-page"
 import { createClient } from "@/utils/supabase/server"
 
 import { mayDelete } from "../../_delete-records/words"
+import { seenRows } from "../../_table/seen-rows"
 import StaffForbidden from "../../forbidden"
 import { requireStaff } from "../../session"
 import { AgentsBoard } from "../agents-board"
 import { readAgentRows } from "../agent-rows"
-import { parseBoard } from "../board"
+import { AGENTS_TABLE, movedAddress } from "../board"
+import { readImportName } from "../import-name"
 import { budgetLeftLine, budgetLine } from "../invite-batch-outcome"
 import "../agents.css"
 
@@ -33,10 +36,9 @@ export const metadata: Metadata = {
 
 /**
  * Every Marketing Agent, retired ones too, searched, filtered, sorted and
- * paged in the browser as Applicants is (#669, spec #666, prototype
- * B1nQxzuAU68nMuy94osFze v8). The server reads each agent's account, the
- * notes their sheet shows and their waiting email claims; the address is the
- * list's own, apart from `import`, whose label is read here.
+ * paged in the browser on the standard table (#818). The server reads each
+ * agent's account, the notes their sheet shows and their waiting email claims;
+ * the address is the list's own, apart from `import`, whose name is read here.
  */
 export default async function MarketingAgentsPage({
   searchParams,
@@ -46,23 +48,20 @@ export default async function MarketingAgentsPage({
   const staff = await requireStaff()
   if (!staff.permissions.includes("leads.view")) return <StaffForbidden title="Marketing Agents" thing="Marketing Agents" />
   const canApprove = staff.permissions.includes("agents.approve")
-  const canManageDiscounts = staff.permissions.includes("discount_codes.manage")
 
-  const asked = await searchParams
-  const first = (key: string) => {
-    const value = asked[key]
-    return Array.isArray(value) ? value[0] : value
-  }
-  const importBatch = parseBoard({ get: (key) => first(key) ?? null, getAll: () => [] }).importBatch
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(await searchParams)) for (const each of [value ?? []].flat()) params.append(key, each)
+  const moved = movedAddress(params)
+  if (moved) redirect(moved)
 
   const supabase = await createClient()
   const budgetConfig = readInviteBudgetConfig()
-  const [list, access, standard, queue, batch, budgetUsed] = await Promise.all([
+  const [list, access, standard, queue, filterNames, budgetUsed] = await Promise.all([
     listAllAgents(supabase),
     getAgentAccess(supabase),
     getStandardDiscountSummary(supabase),
     getEmailClaimQueue(supabase),
-    importBatch ? getAgentImport(supabase, importBatch) : null,
+    readImportName(supabase, parseTableState(AGENTS_TABLE, params).own),
     canApprove && budgetConfig ? getInviteBudgetUsed(supabase) : null,
   ])
   if (!list.ok) return <Unavailable />
@@ -70,25 +69,22 @@ export default async function MarketingAgentsPage({
   const { rows, emailUnknown, claimsUnknown } = await readAgentRows(supabase, list.data, queue)
 
   const accessOff = access.ok && !access.data.enabled
-  const importLabel = !importBatch
-    ? null
-    : batch?.ok && batch.data
-      ? `Agents created by the import of ${batch.data.fileName} on ${tanzaniaTime(batch.data.importedAt)}${batch.data.importedBy ? ` by ${batch.data.importedBy}` : ""}`
-      : "Agents created by an import that can't be found"
+  const jar = await cookies()
 
   return (
     <AgentsBoard
-      rows={rows}
+      rows={seenRows(AGENTS_TABLE, staff, rows)}
+      total={rows.filter((row) => !row.retired).length}
       today={tanzaniaToday()}
-      savedRows={parseRows((await cookies()).get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
-      canApprove={canApprove}
+      savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
+      savedView={jar.get(listViewCookie(AGENTS_TABLE.key))?.value}
+      permissions={staff.permissions}
       canDelete={mayDelete(staff.permissions, "marketing_agent")}
-      canManageDiscounts={canManageDiscounts}
       standard={standard.ok ? { amount: standard.data.amount, agentsOnStandard: standard.data.approvedAgentsOnStandard } : null}
       accessOff={accessOff}
       emailUnknown={emailUnknown}
       claimsUnknown={claimsUnknown}
-      importLabel={importLabel}
+      filterNames={filterNames}
       invites={{
         batchLimit: BATCH_LIMIT,
         budget: budgetConfig ? budgetLeftLine(budgetConfig, budgetUsed?.ok ? budgetUsed.data : null) : null,

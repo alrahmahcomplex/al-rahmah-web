@@ -79,6 +79,23 @@ describe("recording a table's export", () => {
     expect(await recordTableExport(anonClient(), PROMO_RECORD)).toEqual({ ok: false, error: "forbidden" })
   })
 
+  test("the Marketing Agents table is recorded without a year, and an agent's mobile goes out only with leads.export", async () => {
+    const AGENTS: TableExportRecord = { kind: "agents", columns: ["registered", "agent", "code", "status", "account", "discount", "applicants"], rowCount: 3, output: "xlsx", enrollmentYear: null, scope: "full" }
+    const withMobile = { ...AGENTS, columns: ["agent", "mobile"] }
+    const staff = await createThrowawayStaff(["leads.view"])
+    const client = await signedIn(staff)
+    expect(await recordTableExport(client, withMobile)).toEqual({ ok: false, error: "forbidden" })
+    expect(await recordTableExport(client, { ...AGENTS, enrollmentYear: 2027 })).toEqual({ ok: false, error: "invalid" })
+    expect(await recordTableExport(client, { ...AGENTS, columns: ["agent", "student"] })).toEqual({ ok: false, error: "invalid" })
+    expect(await logsOf(staff.id)).toEqual([])
+    expect(await recordTableExport(client, AGENTS)).toEqual({ ok: true, data: null })
+    expect(await logsOf(staff.id)).toEqual([{ kind: "agents", columns: AGENTS.columns, row_count: 3, output: "xlsx", filters: { scope: "full" } }])
+
+    const exporter = await createThrowawayStaff(["leads.view", "leads.export"])
+    expect(await recordTableExport(await signedIn(exporter), withMobile)).toEqual({ ok: true, data: null })
+    expect(await logsOf(exporter.id)).toMatchObject([{ kind: "agents", columns: ["agent", "mobile"] }])
+  })
+
   test("a record that isn't the table's own shape is refused", async () => {
     const staff = await createThrowawayStaff(["leads.view"])
     const client = await signedIn(staff)
@@ -89,6 +106,7 @@ describe("recording a table's export", () => {
       { rowCount: -1 },
       { output: "docx" },
       { kind: "students" },
+      { kind: "agents" },
       { scope: "everything" },
       { enrollmentYear: null },
       // One table's columns and year are not another's.

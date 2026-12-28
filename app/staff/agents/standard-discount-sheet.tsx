@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, useTransition } from "react"
+import { useId, useState, useTransition, type RefObject } from "react"
 import { Button, FieldStack, Note, Sheet, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
@@ -9,19 +9,21 @@ import { DiscountImpact, MoneyField, ReasonField, useImpact } from "./discount-f
 import { AMOUNT_HINT, DISCOUNT_LOST, parseAmount, REASON_MISSING, standardHelp, type DiscountOutcome } from "./discount-outcome"
 import "./agents.css"
 
-// Change the standard discount, from the top of the Discount column's filter
-// (#669, spec #666 decision 13), for roles that set discount amounts: what
+// Change the standard discount, from the page's More menu (#818), for roles that set discount amounts: what
 // every agent's code gives unless the agent has an own amount.
 export function StandardDiscountChange({
   amount,
   agentsOnStandard,
   open,
   onOpenChange,
+  finalFocus,
 }: {
   amount: number
   agentsOnStandard: number
   open: boolean
   onOpenChange: (open: boolean) => void
+  // The More button, which takes the keyboard back when the sheet closes.
+  finalFocus?: RefObject<HTMLElement | null>
 }) {
   const [opening, setOpening] = useState(0)
   const [wasOpen, setWasOpen] = useState(open)
@@ -60,6 +62,7 @@ export function StandardDiscountChange({
       pending={pending}
       refusal={refusal}
       onSave={save}
+      finalFocus={finalFocus}
     />
   )
 }
@@ -72,6 +75,7 @@ function StandardSheet({
   pending,
   refusal,
   onSave,
+  finalFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -80,6 +84,7 @@ function StandardSheet({
   pending: boolean
   refusal: string | null
   onSave: (amount: number, reason: string) => void
+  finalFocus?: RefObject<HTMLElement | null>
 }) {
   const ids = useId()
   const [typed, setTyped] = useState(String(amount))
@@ -109,6 +114,7 @@ function StandardSheet({
       title="Standard discount"
       hint="What every agent's code gives unless the agent has an own amount."
       closeLabel="Close"
+      finalFocus={finalFocus}
       foot={
         <>
           <Button type="submit" form={`${ids}-form`} size="wide" pending={pending} disabled={!changed}>

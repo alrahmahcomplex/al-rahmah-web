@@ -1,17 +1,18 @@
-import { DEFAULT_ROWS, parseRows, type RowsPerPage } from "@/components/kit/rows"
+import { DEFAULT_ROWS, type RowsPerPage } from "@/components/kit/rows"
 import type { TagTone } from "@/components/kit/chips"
-import { DAY, parsePage, parsePick, pickPasses, plain, sortBy, startsNameWord, UUID, writePick, type SortOf, type ValuePick } from "@/lib/list-board"
+import { spacedPhone, tzs } from "@/lib/format"
+import { plain, startsNameWord, UUID } from "@/lib/list-board"
 import type { AccountState, AgentInviteNote } from "@/lib/services/agent-invites"
 import type { QueueClaim } from "@/lib/services/agent-email-claims"
+import { startTable, tableQuery, type PageColumn, type TablePage, type TableState } from "@/lib/table-page"
 
-// The Marketing Agents list's search, filters, sort and pages, worked out in
-// the browser over every agent (#669, spec #666 decisions 9–14, prototype
-// B1nQxzuAU68nMuy94osFze v8), as Applicants does. Pure, so the screen and its
-// tests share one set of rules. The state lives in the address (q, reg,
-// status, account, disc, apps, name, code, discount, applicants, import,
-// sort, dir, page, rows, open), so a list can be shared and Back works. The
-// older addresses (status=pending|approved|retired|all, account=…) still
-// read as the same list.
+// The Marketing Agents list on the standard table (#818): its columns, search
+// and filters, worked out in the browser over every agent. Pure, so the
+// screen, the files and their tests share one set of rules. The state lives in
+// the address (q, reg, name, mobile, code, status, account, discount,
+// applicants, import, sort, dir, page, rows, open), so a list can be shared and
+// Back works. The addresses the list wrote before (#669) keep their rows; the
+// ones that need rewriting go through `movedAddress`.
 
 export const STATUS_TAGS = ["Pending", "Approved", "Switched off", "Retired"] as const
 export type StatusTag = (typeof STATUS_TAGS)[number]
@@ -125,60 +126,6 @@ export type AgentRow = {
   claims: QueueClaim[]
 }
 
-export type SortKey = "registered" | "name" | "code" | "status" | "account" | "discount" | "applicants"
-export type Sort = SortOf<SortKey>
-
-export const DISCOUNT_CHOICES = [
-  { value: "standard", label: "Standard" },
-  { value: "own", label: "Own amount" },
-] as const
-export const APPLICANT_CHOICES = [
-  { value: "has", label: "Has applicants" },
-  { value: "none", label: "None yet" },
-] as const
-
-export type BoardState = {
-  q: string
-  // "YYYY-MM-DD" registered on that day, or "".
-  reg: string
-  // Any of these; [] for every status but Retired.
-  status: StatusTag[]
-  account: AccountKind[]
-  disc: "" | "standard" | "own"
-  apps: "" | "has" | "none"
-  // The tick-box value lists of the Agent, Code, Discount and Applicants columns.
-  name: ValuePick | null
-  code: ValuePick | null
-  discount: ValuePick | null
-  applicants: ValuePick | null
-  // One import's agents, from the Import page or the audit.
-  importBatch: string | null
-  // null: newest registration first.
-  sort: Sort | null
-  page: number
-  rows: RowsPerPage
-  // The agent whose sheet is open.
-  open: string | null
-}
-
-export const EMPTY_BOARD: BoardState = {
-  q: "",
-  reg: "",
-  status: [],
-  account: [],
-  disc: "",
-  apps: "",
-  name: null,
-  code: null,
-  discount: null,
-  applicants: null,
-  importBatch: null,
-  sort: null,
-  page: 1,
-  rows: DEFAULT_ROWS,
-  open: null,
-}
-
 // ---------- search ----------
 
 const digits = (text: string) => text.replace(/\D/g, "")
@@ -262,157 +209,107 @@ export function phoneMarks(row: AgentRow, shown: string, terms: readonly string[
   return []
 }
 
-// ---------- filters ----------
+// ---------- the columns ----------
 
-export type FilterKey = "reg" | "status" | "account" | "disc" | "apps" | "name" | "code" | "discount" | "applicants"
+/** The statuses ticked when the page opens: every one but Retired. */
+export const START_STATUSES = STATUS_TAGS.filter((tag) => tag !== "Retired")
 
-// Each value column's value of a row, as its tick-box list holds it.
-export const VALUE_OF: Record<"name" | "code" | "discount" | "applicants", (row: AgentRow) => string> = {
-  name: (row) => row.fullName,
-  code: (row) => row.code,
-  discount: (row) => String(row.discount),
-  applicants: (row) => String(row.leadCount),
-}
+export type ColumnKey = "registered" | "agent" | "mobile" | "code" | "status" | "account" | "discount" | "applicants"
 
-/** Whether a row passes the search and every filter, leaving out `skip` (for that filter's own list or counts). */
-export function passes(row: AgentRow, state: BoardState, terms: readonly string[], skip?: FilterKey): boolean {
-  // Retired records show only when Retired is picked.
-  if (skip !== "status" && (state.status.length > 0 ? !state.status.includes(row.tag) : row.retired)) return false
-  if (skip !== "account" && state.account.length > 0 && !(row.account && state.account.includes(row.account))) return false
-  if (skip !== "disc" && state.disc && (state.disc === "own") !== (row.ownDiscount !== null)) return false
-  if (skip !== "apps" && state.apps && (state.apps === "has") !== row.leadCount > 0) return false
-  if (skip !== "reg" && state.reg && row.registeredOn !== state.reg) return false
-  for (const key of ["name", "code", "discount", "applicants"] as const) {
-    if (skip !== key && !pickPasses(state[key], VALUE_OF[key](row))) return false
-  }
-  if (state.importBatch && row.importBatchId !== state.importBatch) return false
-  return matchesAgent(row, terms)
-}
+// In the owner's order (#818). Each key is kept in the view cookie and in the
+// record of an export (record_table_export), so it never changes. The params
+// and codes are the ones the list's addresses have used since #669.
+export const AGENT_COLUMNS: readonly PageColumn<AgentRow, ColumnKey>[] = [
+  { key: "registered", label: "Registered", type: "date", value: (row) => row.registeredOn, sortValue: (row) => row.registeredAt, param: "reg", sortParam: "registered" },
+  { key: "agent", label: "Agent", noun: "names", type: "text", value: (row) => row.fullName, param: "name", always: true },
+  {
+    key: "mobile",
+    label: "Mobile",
+    noun: "mobiles",
+    type: "text",
+    value: (row) => (row.phone ? spacedPhone(row.phone) : null),
+    noneLabel: "No mobile",
+    // Everyone on the page reads it; only staff who may export contacts take it away.
+    needsToTakeOut: "leads.export",
+  },
+  { key: "code", label: "Code", noun: "codes", type: "text", value: (row) => row.code },
+  {
+    key: "status",
+    label: "Status",
+    type: "choice",
+    value: (row) => row.tag,
+    options: STATUS_TAGS,
+    codes: { Pending: "pending", Approved: "approved", "Switched off": "switched-off", Retired: "retired" } satisfies Record<StatusTag, string>,
+    start: START_STATUSES,
+    optionWords: (options) => (options.length === START_STATUSES.length && !options.includes("Retired") ? "Every status but Retired" : options.join(", ")),
+  },
+  {
+    key: "account",
+    label: "Account",
+    type: "choice",
+    value: (row) => (row.account ? ACCOUNT_TAG[row.account].label : null),
+    options: ACCOUNT_KINDS.map((kind) => ACCOUNT_TAG[kind].label),
+    codes: Object.fromEntries(ACCOUNT_KINDS.map((kind) => [ACCOUNT_TAG[kind].label, kind.replace("_", "-")])),
+    noneLabel: "None",
+    noneOption: "None",
+  },
+  { key: "discount", label: "Discount", noun: "amounts", type: "number", value: (row) => row.discount, written: (amount) => tzs(Number(amount)) },
+  { key: "applicants", label: "Applicants", noun: "numbers", type: "number", value: (row) => row.leadCount },
+]
 
-/** Whether anything narrows the list. */
-export function narrowed(state: BoardState): boolean {
-  return (
-    state.q.trim() !== "" ||
-    state.reg !== "" ||
-    state.status.length > 0 ||
-    state.account.length > 0 ||
-    state.disc !== "" ||
-    state.apps !== "" ||
-    state.name !== null ||
-    state.code !== null ||
-    state.discount !== null ||
-    state.applicants !== null ||
-    state.importBatch !== null
-  )
-}
+/** The columns' names, by key, for the Activity log. */
+export const AGENT_COLUMN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(AGENT_COLUMNS.map(({ key, label }) => [key, label]))
 
-// ---------- sort ----------
-
-const SORT_VALUE: Record<SortKey, (row: AgentRow) => string | number | null> = {
-  registered: (row) => row.registeredAt,
-  name: (row) => plain(row.fullName).trim(),
-  code: (row) => row.code,
-  status: (row) => row.tag,
-  account: (row) => (row.account ? ACCOUNT_TAG[row.account].label : null),
-  discount: (row) => row.discount,
-  applicants: (row) => row.leadCount,
-}
-
-const newestFirst = (a: AgentRow, b: AgentRow) => (a.registeredAt === b.registeredAt ? b.id.localeCompare(a.id) : a.registeredAt < b.registeredAt ? 1 : -1)
-
-/** The rows in the chosen order; with no sort, the newest registration first. Empty values go last either way. */
-export function sortRows(rows: readonly AgentRow[], sort: Sort | null): AgentRow[] {
-  return sortBy(rows, sort, SORT_VALUE, newestFirst)
+/** The page as the standard table's shared parts take it (lib/table-page.ts, app/staff/_table). */
+export const AGENTS_TABLE: TablePage<AgentRow, ColumnKey> = {
+  key: "marketing-agents",
+  title: "Marketing Agents",
+  nouns: ["agent", "agents"],
+  columns: AGENT_COLUMNS,
+  matches: matchesAgent,
+  // The newest registration first.
+  order: (a, b) => (a.registeredAt === b.registeredAt ? b.id.localeCompare(a.id) : a.registeredAt < b.registeredAt ? 1 : -1),
+  pageFilters: [
+    {
+      // One import's agents, from the Import page or Audit. Its file, day and person come from the database (import-name.ts).
+      param: "import",
+      read: (value) => (UUID.test(value) ? value.toLowerCase() : null),
+      passes: (row, batch) => row.importBatchId === batch,
+      words: () => "One import’s agents",
+    },
+  ],
 }
 
 // ---------- the address ----------
 
-type Params = { get(name: string): string | null; getAll(name: string): string[] }
-
-const STATUS_PARAM: Record<StatusTag, string> = { Pending: "pending", Approved: "approved", "Switched off": "switched-off", Retired: "retired" }
-const ACCOUNT_PARAM: Record<AccountKind, string> = {
-  not_invited: "not-invited",
-  failed: "failed",
-  invited: "invited",
-  expired: "expired",
-  claim: "claim",
-  joined: "joined",
-  no_email: "no-email",
-}
-// The account filters of the list before #669, read as the kinds they named.
-const OLD_ACCOUNT: Record<string, AccountKind[]> = {
-  "awaiting-confirmation": ["claim"],
-  "no-account": ["no_email", "not_invited", "failed", "expired", "invited"],
-  // A failed send leaves the old account state as it was, so these lists held the failed ones too.
-  "invite-not-sent": ["not_invited", "failed"],
-  "link-expired": ["expired", "failed"],
-}
-const SORT_KEYS: readonly SortKey[] = ["registered", "name", "code", "status", "account", "discount", "applicants"]
-const listOf = (param: string | null) => (param ?? "").split(",").filter(Boolean)
-
-/**
- * What the address asks of the list. Anything unreadable means no filter, the
- * list's own order and the first page. With no rows in the address, `rows` is
- * what this computer last picked (its cookie), or 50.
- */
-export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): BoardState {
-  const statuses = listOf(params.get("status"))
-  const accounts = listOf(params.get("account")).flatMap((each) => OLD_ACCOUNT[each] ?? ACCOUNT_KINDS.filter((kind) => ACCOUNT_PARAM[kind] === each))
-  const sortKey = params.get("sort") as SortKey | null
-  const dir = params.get("dir")
-  const open = params.get("open")
-  const batch = params.get("import")
-  const disc = params.get("disc")
-  const apps = params.get("apps")
-  return {
-    q: (params.get("q") ?? "").slice(0, 100),
-    reg: DAY.test(params.get("reg") ?? "") ? params.get("reg")! : "",
-    // An old account link (before #669) set the account in place of the status it carried.
-    status: listOf(params.get("account")).some((each) => each in OLD_ACCOUNT) ? [] : STATUS_TAGS.filter((tag) => statuses.includes(STATUS_PARAM[tag])),
-    account: ACCOUNT_KINDS.filter((kind) => accounts.includes(kind)),
-    disc: disc === "standard" || disc === "own" ? disc : "",
-    apps: apps === "has" || apps === "none" ? apps : "",
-    name: parsePick(params, "name"),
-    code: parsePick(params, "code"),
-    discount: parsePick(params, "discount"),
-    applicants: parsePick(params, "applicants"),
-    importBatch: batch && UUID.test(batch) ? batch.toLowerCase() : null,
-    sort: sortKey && SORT_KEYS.includes(sortKey) && (dir === "asc" || dir === "desc") ? { key: sortKey, dir } : null,
-    page: parsePage(params.get("page")),
-    rows: parseRows(params.get("rows")) ?? rows,
-    open: open && UUID.test(open) ? open.toLowerCase() : null,
-  }
-}
-
-/**
- * The address's query for a list: defaults are left out. Rows per page is
- * left out only when it equals `remembered`; null always writes it.
- */
-export function boardQuery(state: BoardState, remembered: RowsPerPage | null = DEFAULT_ROWS): URLSearchParams {
-  const params = new URLSearchParams()
-  if (state.q.trim()) params.set("q", state.q)
-  if (state.reg) params.set("reg", state.reg)
-  if (state.status.length > 0) params.set("status", STATUS_TAGS.filter((tag) => state.status.includes(tag)).map((tag) => STATUS_PARAM[tag]).join(","))
-  if (state.account.length > 0) params.set("account", ACCOUNT_KINDS.filter((kind) => state.account.includes(kind)).map((kind) => ACCOUNT_PARAM[kind]).join(","))
-  if (state.disc) params.set("disc", state.disc)
-  if (state.apps) params.set("apps", state.apps)
-  writePick(params, "name", state.name)
-  writePick(params, "code", state.code)
-  writePick(params, "discount", state.discount)
-  writePick(params, "applicants", state.applicants)
-  if (state.importBatch) params.set("import", state.importBatch)
-  if (state.sort) {
-    params.set("sort", state.sort.key)
-    params.set("dir", state.sort.dir)
-  }
-  if (state.page > 1) params.set("page", String(state.page))
-  if (state.rows !== remembered) params.set("rows", String(state.rows))
-  if (state.open) params.set("open", state.open)
-  return params
-}
-
 /** The Marketing Agents address for a list. */
-export function agentsListHref(state: Partial<BoardState> = {}, remembered: RowsPerPage | null = DEFAULT_ROWS): string {
-  const query = boardQuery({ ...EMPTY_BOARD, ...state }, remembered).toString()
+export function agentsListHref(state: Partial<TableState> = {}, remembered: RowsPerPage | null = DEFAULT_ROWS): string {
+  const query = tableQuery(AGENTS_TABLE, { ...startTable(AGENTS_TABLE), ...state }, remembered).toString()
   return query ? `/staff/agents?${query}` : "/staff/agents"
+}
+
+// The account filters of the list before #669, as the accounts they named. A
+// failed send left the old account state as it was, so those lists held the failed ones too.
+const OLD_ACCOUNT: Readonly<Record<string, string>> = {
+  "awaiting-confirmation": "claim",
+  "no-account": "not-invited,failed,invited,expired,no-email",
+  "invite-not-sent": "not-invited,failed",
+  "link-expired": "failed,expired",
+}
+// The Applicants group the Filter menu had before #818, as the column's own filter says it.
+const OLD_APPLICANTS: Readonly<Record<string, string>> = { has: "1..", none: "0" }
+
+/** Where an address the list wrote before now lives; null when it reads the same today. */
+export function movedAddress(params: URLSearchParams): string | null {
+  const next = new URLSearchParams(params)
+  const account = OLD_ACCOUNT[params.get("account") ?? ""]
+  if (account) {
+    next.set("account", account)
+    // An old account link set the account in place of the status it carried.
+    next.delete("status")
+  }
+  const applicants = OLD_APPLICANTS[params.get("apps") ?? ""]
+  if (applicants && !params.has("applicants")) next.set("applicants", applicants)
+  next.delete("apps")
+  return next.toString() === params.toString() ? null : `/staff/agents?${next}`
 }

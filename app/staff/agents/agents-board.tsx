@@ -1,124 +1,155 @@
 "use client"
 
-import { useSearchParams } from "next/navigation"
-import { useMemo, useState, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
+import { useMemo, useRef, useState } from "react"
 
 import {
-  ButtonLink,
-  Card,
-  ChipPanel,
-  ChipPicker,
-  ChoicesPanel,
+  ChangeView,
   CodeText,
-  ColumnHeader,
-  DatePanel,
   EmptyState,
-  type FilterChoice,
   FilterGroupsMenu,
   FilterLine,
   Highlight,
-  ListFoot,
   NameCell,
   Note,
   PageHeader,
-  PageStack,
-  PopHead,
-  RowsChip,
   type RowsPerPage,
-  scrollStageToTop,
   SearchField,
-  StickyTools,
-  Table,
-  type TableColumn,
+  StandardTable,
+  type StandardColumn,
+  TableStage,
   Tag,
-  TextLink,
   ToolsRow,
-  useRememberedRows,
-  ValuePanel,
-  writeListAddress,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
-import { listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"
+import { nameMarks } from "@/lib/list-board"
+import type { Permission } from "@/lib/permissions"
 import { formatDate } from "@/lib/school-calendar"
+import type { CellValue } from "@/lib/table-board"
+import type { FilterNames, SeenRows } from "@/lib/table-page"
 
+import { TableMore, type MoreItem } from "../_table/table-more"
+import { useTableList, useTableState } from "../_table/use-table-page"
 import { AgentSheet } from "./agent-sheet"
-import {
-  ACCOUNT_KINDS,
-  ACCOUNT_TAG,
-  agentsListHref,
-  APPLICANT_CHOICES,
-  codeMarks,
-  DISCOUNT_CHOICES,
-  narrowed,
-  parseBoard,
-  passes,
-  phoneMarks,
-  sortRows,
-  STATUS_TAGS,
-  STATUS_TONE,
-  VALUE_OF,
-  type AccountKind,
-  type AgentRow,
-  type BoardState,
-  type FilterKey,
-  type SortKey,
-  type StatusTag,
-} from "./board"
+import { ACCOUNT_TAG, AGENT_COLUMNS, AGENTS_TABLE, agentsListHref, codeMarks, phoneMarks, STATUS_TONE, type AgentRow, type ColumnKey } from "./board"
 import { CreateAgent } from "./create-agent"
+import { printAgents } from "./file-actions"
 import { SendInvites } from "./invite-batch"
 import { StandardDiscountChange } from "./standard-discount-sheet"
 import "./agents.css"
-
-const MANY_HINT = "You can select multiple."
-const STATUS_CHOICES: FilterChoice[] = STATUS_TAGS.map((tag) => ({ value: tag, label: tag }))
-const ACCOUNT_CHOICES: FilterChoice[] = ACCOUNT_KINDS.map((kind) => ({ value: kind, label: ACCOUNT_TAG[kind].label }))
 
 // What a sort button says the next press does.
 const NAME_SORT_WORDS = { lowest: "A to Z", highest: "Z to A", usual: "back to the newest first" }
 const DATE_SORT_WORDS = { lowest: "oldest first", highest: "newest first", usual: "back to the newest first" }
 const NUMBER_SORT_WORDS = { lowest: "lowest first", highest: "highest first", usual: "back to the newest first" }
 
-// The columns filtered by the tick-box value list (#666 decision 12), and what "Filtered by" counts them as.
-type ValueKey = "name" | "code" | "discount" | "applicants"
-const VALUE_COLUMNS: Record<ValueKey, { label: string; noun: string; show?: (value: string) => string }> = {
-  name: { label: "Agent", noun: "names" },
-  code: { label: "Code", noun: "codes" },
-  discount: { label: "Discount", noun: "amounts", show: (value) => tzs(Number(value)) },
-  applicants: { label: "Applicants", noun: "numbers" },
-}
+const quiet = (words: string) => <span className="kit-st-none">{words}</span>
+const amount = (value: CellValue) => tzs(Number(value))
+const rowKey = (row: AgentRow) => row.id
+const rowLabel = (row: AgentRow) => `${row.fullName}, ${row.code}: open the agent`
 
-/** What the Status box says: the one status picked, or how many. */
-const statusSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} statuses`)
+// Each column's look, beside its rules in board.ts. The widths are the first paint's, before the values are measured.
+type Look = Omit<StandardColumn<AgentRow>, keyof (typeof AGENT_COLUMNS)[number]>
+
+/** The Marketing Agents columns as the table draws them. */
+function tableColumns(terms: readonly string[], today: string): (StandardColumn<AgentRow> & { key: ColumnKey })[] {
+  const looks: Record<ColumnKey, Look> = {
+    registered: {
+      width: 124,
+      sortWords: DATE_SORT_WORDS,
+      dayBounds: { max: today },
+      words: (row) => formatDate(row.registeredOn),
+      cell: (row) => <span className="kit-nowrap">{formatDate(row.registeredOn)}</span>,
+    },
+    agent: {
+      width: 236,
+      frozen: true,
+      sortWords: NAME_SORT_WORDS,
+      cell: (row) => <NameCell name={<Highlight text={row.fullName} marks={nameMarks(row.fullName, terms)} />} closed={row.retired} />,
+    },
+    mobile: {
+      width: 156,
+      sortWords: NUMBER_SORT_WORDS,
+      cell: (row) => {
+        if (!row.phone) return quiet("No mobile")
+        const shown = spacedPhone(row.phone)
+        return (
+          <span className="kit-nowrap">
+            <Highlight text={shown} marks={phoneMarks(row, shown, terms)} />
+          </span>
+        )
+      },
+    },
+    code: {
+      width: 100,
+      sortWords: NAME_SORT_WORDS,
+      cell: (row) => (
+        <CodeText className="kit-nowrap">
+          <Highlight text={row.code} marks={codeMarks(row, terms)} />
+        </CodeText>
+      ),
+    },
+    status: {
+      width: 124,
+      cell: (row) => <Tag tone={STATUS_TONE[row.tag]}>{row.tag}</Tag>,
+    },
+    account: {
+      width: 150,
+      noneLast: true,
+      cell: (row) => (row.account ? <Tag tone={ACCOUNT_TAG[row.account].tone}>{ACCOUNT_TAG[row.account].label}</Tag> : quiet("None")),
+    },
+    discount: {
+      width: 124,
+      align: "end",
+      money: true,
+      placeholders: ["0", "50000"],
+      words: (_, value) => amount(value),
+      cell: (_, value) => amount(value),
+    },
+    applicants: {
+      width: 116,
+      align: "end",
+      placeholders: ["0", "100"],
+    },
+  }
+  return AGENT_COLUMNS.map((column) => ({ ...column, ...looks[column.key] }))
+}
 
 export type InviteBatchSetup = { batchLimit: number; budget: string | null; blocked: string | null }
 
 /**
- * The Marketing Agents list (#669, spec #666 decisions 9–15, prototype
- * B1nQxzuAU68nMuy94osFze v8), built like Applicants: every agent, searched,
- * filtered, sorted and paged here as staff type. The state is the address,
- * written with replaceState; a row opens the agent's side sheet.
+ * The Marketing Agents list on the standard table (#818), laid out as
+ * Interviews is: every agent, searched, filtered, sorted and paged here as
+ * staff type. Retired agents are out until the Status filter takes them in.
+ * The state is the address, written with replaceState; a row opens the
+ * agent's side sheet.
  */
 export function AgentsBoard({
   rows,
+  total,
   today,
   savedRows,
-  canApprove,
+  savedView,
+  permissions,
   canDelete,
-  canManageDiscounts,
   standard,
   accessOff,
   emailUnknown,
   claimsUnknown,
-  importLabel,
+  filterNames,
   invites,
 }: {
-  rows: AgentRow[]
+  rows: SeenRows<AgentRow>
+  // How many agents aren't retired, beside the title.
+  total: number
   // Today in Tanzania, "YYYY-MM-DD".
   today: string
+  // Rows per page this computer last picked (its cookie), for an address that doesn't say.
   savedRows: RowsPerPage
-  canApprove: boolean
+  // The view cookie's value the server read, so the first paint shows the same columns.
+  savedView: string | undefined
+  permissions: readonly Permission[]
   canDelete: boolean
-  canManageDiscounts: boolean
   // Null when it couldn't be read.
   standard: { amount: number; agentsOnStandard: number } | null
   accessOff: boolean
@@ -126,267 +157,32 @@ export function AgentsBoard({
   emailUnknown: boolean
   // The waiting email claims couldn't be read.
   claimsUnknown: boolean
-  // What the "Filtered by" line says while the list shows one import's agents.
-  importLabel: string | null
+  // What "Filtered by" calls the import the list shows.
+  filterNames: FilterNames
   invites: InviteBatchSetup
 }) {
-  const params = useSearchParams()
-  const [rowsHere, rememberRows] = useRememberedRows(savedRows)
-  const state = useMemo(() => parseBoard(params, rowsHere), [params, rowsHere])
-  const terms = useMemo(() => searchTerms(state.q), [state.q])
+  const router = useRouter()
+  const canApprove = permissions.includes("agents.approve")
+  const canManageDiscounts = permissions.includes("discount_codes.manage")
+  // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
+  const at = useTableState(AGENTS_TABLE, { savedRows, href: (next) => agentsListHref(next, null) })
+  const { state, terms, set } = at
+  const more = useRef<HTMLButtonElement>(null)
   const [changingStandard, setChangingStandard] = useState(false)
 
-  const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => agentsListHref(next, null))
+  const columns = useMemo(() => tableColumns(terms, today), [terms, today])
+  const list = useTableList({ at, columns, rows, savedView, filterNames })
+  const { on } = list
 
-  const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
-  const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)
-  const setRows = (next: RowsPerPage) => {
-    rememberRows(next, () => set({ rows: next, page: pageKeeping(from, next) }))
-  }
-  const count = (key: FilterKey, test: (row: AgentRow) => boolean) => rows.filter((row) => passes(row, state, terms, key) && test(row)).length
-
-  const setStatus = (value: string[]) => set({ status: STATUS_TAGS.filter((tag) => value.includes(tag)) })
-  const setAccount = (value: string[]) => set({ account: ACCOUNT_KINDS.filter((kind) => value.includes(kind)) })
-  const pickedStatus: StatusTag[] = state.status
-  const accountChoices = ACCOUNT_CHOICES.map((choice) => ({ ...choice, count: count("account", (row) => row.account === choice.value) }))
-
-  // Each value column's list: the values of the rows the other filters leave, and any it has picked.
-  const listed = (key: ValueKey) => listedValues(rows.filter((row) => passes(row, state, terms, key)).map(VALUE_OF[key]), state[key])
-  const lists = { name: listed("name"), code: listed("code"), discount: listed("discount"), applicants: listed("applicants") }
-  const wholes = useMemo(
-    () => ({
-      name: [...new Set(rows.map(VALUE_OF.name))],
-      code: [...new Set(rows.map(VALUE_OF.code))],
-      discount: [...new Set(rows.map(VALUE_OF.discount))],
-      applicants: [...new Set(rows.map(VALUE_OF.applicants))],
-    }),
-    [rows],
-  )
-  const valueWords = (key: ValueKey) => {
-    const column = VALUE_COLUMNS[key]
-    const pick = state[key]
-    return pick && `${column.label}: ${pickWords(pick, lists[key], column.noun, column.show)}`
-  }
-  const valuePanel = (key: ValueKey, clearLabel: string, close: () => void) => {
-    const column = VALUE_COLUMNS[key]
-    return (
-      <ValuePanel
-        label={column.label}
-        values={lists[key]}
-        value={pickedValues(state[key], lists[key])}
-        onChange={(picked) => {
-          const change: Partial<BoardState> = {}
-          change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
-          set(change)
-        }}
-        show={key === "code" ? (value) => <CodeText>{value}</CodeText> : column.show}
-        text={column.show}
-        clearLabel={clearLabel}
-        onDone={close}
-      />
-    )
-  }
-
-  const clearFilters = () => {
-    const cleared = {
-      reg: "",
-      status: [],
-      account: [],
-      disc: "",
-      apps: "",
-      name: null,
-      code: null,
-      discount: null,
-      applicants: null,
-      importBatch: null,
-    } satisfies Partial<BoardState>
-    set(cleared)
-  }
-  const clearMenu = () => set({ account: [], disc: "", apps: "" })
-
-  const menuWords = [
-    state.account.length > 0 && ACCOUNT_KINDS.filter((kind) => state.account.includes(kind)).map((kind) => ACCOUNT_TAG[kind].label).join(", "),
-    state.disc && DISCOUNT_CHOICES.find((each) => each.value === state.disc)?.label,
-    state.apps && APPLICANT_CHOICES.find((each) => each.value === state.apps)?.label,
+  const items: MoreItem[] = [
+    ...(canApprove ? [{ icon: "upload" as const, label: "Import", onClick: () => router.push("/staff/agents/import") }] : []),
+    "export",
+    "print",
+    ...(standard && canManageDiscounts ? [{ icon: "discounts" as const, label: "Change the standard discount", onClick: () => setChangingStandard(true) }] : []),
   ]
-  const on = [
-    state.reg && `Registered ${formatDate(state.reg)}`,
-    pickedStatus.length > 0 && pickedStatus.join(", "),
-    ...menuWords,
-    valueWords("name"),
-    valueWords("code"),
-    valueWords("discount"),
-    valueWords("applicants"),
-    state.importBatch && (importLabel ?? "One import’s agents"),
-  ].filter(Boolean) as string[]
-
-  const sortOf = (key: SortKey) => (state.sort?.key === key ? state.sort.dir : null)
-  const ariaSort = (key: SortKey) => {
-    const dir = sortOf(key) ?? (state.sort === null && key === "registered" ? "desc" : null)
-    return dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined
-  }
-  const header = (label: string, key: SortKey, filter: { on: boolean; wide?: boolean; draw: (close: () => void) => ReactNode }, sortWords: typeof NAME_SORT_WORDS) => (
-    <ColumnHeader
-      label={label}
-      sort={sortOf(key)}
-      onSort={() => set({ sort: nextSort(state.sort, key) })}
-      filter={filter.draw}
-      filterOn={filter.on}
-      filterWide={filter.wide}
-      sortWords={sortWords}
-    />
-  )
-
-  // Fixed widths, so the headings never move; Agent takes the rest (prototype v8).
-  const columns: TableColumn<AgentRow>[] = [
-    {
-      name: "Registered",
-      width: 118,
-      header: header(
-        "Registered",
-        "registered",
-        {
-          on: state.reg !== "",
-          wide: true,
-          draw: (close) => (
-            <DatePanel
-              value={state.reg}
-              today={today}
-              onPick={(day) => {
-                set({ reg: day })
-                close()
-              }}
-            />
-          ),
-        },
-        DATE_SORT_WORDS,
-      ),
-      ariaSort: ariaSort("registered"),
-      cell: (row) => <span className="kit-nowrap">{formatDate(row.registeredOn)}</span>,
-    },
-    {
-      // The name, and the mobile under it; the whole row opens the sheet.
-      name: "Agent",
-      header: header("Agent", "name", { on: state.name !== null, draw: (close) => valuePanel("name", "Show every agent", close) }, NAME_SORT_WORDS),
-      ariaSort: ariaSort("name"),
-      rowHeader: true,
-      cell: (row) => (
-        <NameCell
-          name={<Highlight text={row.fullName} marks={nameMarks(row.fullName, terms)} />}
-          caption={row.phone ? <Highlight text={spacedPhone(row.phone)} marks={phoneMarks(row, spacedPhone(row.phone), terms)} /> : "No mobile"}
-          closed={!!row.retired}
-        />
-      ),
-    },
-    {
-      name: "Code",
-      width: 100,
-      header: header("Code", "code", { on: state.code !== null, draw: (close) => valuePanel("code", "Show every code", close) }, NAME_SORT_WORDS),
-      ariaSort: ariaSort("code"),
-      cell: (row) => (
-        <CodeText className="kit-nowrap">
-          <Highlight text={row.code} marks={codeMarks(row, terms)} />
-        </CodeText>
-      ),
-    },
-    {
-      name: "Status",
-      width: 124,
-      header: header(
-        "Status",
-        "status",
-        {
-          on: state.status.length > 0,
-          wide: true,
-          draw: (close) => (
-            <ChipPanel label="Status" hint={MANY_HINT} options={STATUS_CHOICES} value={state.status} onChange={setStatus} clearLabel="Every status but Retired" onDone={close} />
-          ),
-        },
-        NAME_SORT_WORDS,
-      ),
-      ariaSort: ariaSort("status"),
-      cell: (row) => <Tag tone={STATUS_TONE[row.tag]}>{row.tag}</Tag>,
-    },
-    {
-      name: "Account",
-      width: 150,
-      header: header(
-        "Account",
-        "account",
-        {
-          on: state.account.length > 0,
-          draw: (close) => (
-            <ChoicesPanel label="Account" many options={accountChoices} value={state.account} onChange={setAccount} clearLabel="Clear the Account filter" onDone={close} />
-          ),
-        },
-        NAME_SORT_WORDS,
-      ),
-      ariaSort: ariaSort("account"),
-      cell: (row) =>
-        row.account ? <Tag tone={ACCOUNT_TAG[row.account].tone}>{ACCOUNT_TAG[row.account].label}</Tag> : <span className="kit-meta">None</span>,
-    },
-    {
-      name: "Discount",
-      width: 148,
-      header: header(
-        "Discount",
-        "discount",
-        {
-          on: state.discount !== null,
-          draw: (close) => (
-            <>
-              {standard && (
-                <PopHead
-                  action={
-                    canManageDiscounts && (
-                      <TextLink
-                        onClick={() => {
-                          close()
-                          setChangingStandard(true)
-                        }}
-                        aria-label="Change the standard discount"
-                      >
-                        Change
-                      </TextLink>
-                    )
-                  }
-                >
-                  Standard <b className="kit-num">{tzs(standard.amount)}</b>
-                </PopHead>
-              )}
-              {valuePanel("discount", "Show every amount", close)}
-            </>
-          ),
-        },
-        NUMBER_SORT_WORDS,
-      ),
-      ariaSort: ariaSort("discount"),
-      cell: (row) => (
-        <span>
-          <span className="kit-num kit-nowrap">{tzs(row.discount)}</span>
-          {row.ownDiscount !== null && (
-            <>
-              {" "}
-              <span className="kit-meta kit-nowrap">· Own</span>
-            </>
-          )}
-        </span>
-      ),
-    },
-    {
-      name: "Applicants",
-      width: 116,
-      align: "end",
-      header: header("Applicants", "applicants", { on: state.applicants !== null, draw: (close) => valuePanel("applicants", "Show every number", close) }, NUMBER_SORT_WORDS),
-      ariaSort: ariaSort("applicants"),
-      cell: (row) => <span className="kit-num">{row.leadCount}</span>,
-    },
-  ]
-
-  const openRow = state.open ? (rows.find((row) => row.id === state.open) ?? null) : null
-  const matching = narrowed(state)
+  const open = state.open ? (rows.find((row) => row.id === state.open) ?? null) : null
   const search = state.q.trim()
-  const total = rows.filter((row) => !row.retired).length
+  const importBatch = state.own.import ?? null
 
   return (
     <>
@@ -394,16 +190,26 @@ export function AgentsBoard({
         title="Marketing Agents"
         count={total}
         countLabel={`${total} ${total === 1 ? "agent" : "agents"}`}
+        more={
+          <TableMore
+            table={AGENTS_TABLE}
+            rows={rows}
+            state={state}
+            shown={list.drawn.map((column) => column.key)}
+            items={items}
+            exportPath="/staff/agents/export"
+            printAction={printAgents}
+            permissions={permissions}
+            buttonRef={more}
+          />
+        }
         actions={
           canApprove && (
             <>
-              <ButtonLink href="/staff/agents/import" variant="ghost" icon="upload">
-                Import
-              </ButtonLink>
               <SendInvites
-                importBatchId={state.importBatch}
+                importBatchId={importBatch}
                 // As the batch picks them, within the import the list shows now.
-                waiting={rows.filter((row) => row.batchable && (!state.importBatch || row.importBatchId === state.importBatch)).length}
+                waiting={rows.filter((row) => row.batchable && (!importBatch || row.importBatchId === importBatch)).length}
                 {...invites}
               />
               <CreateAgent />
@@ -411,7 +217,7 @@ export function AgentsBoard({
           )
         }
       />
-      <PageStack>
+      <TableStage>
         {accessOff && (
           <Note tone="wait" role="alert">
             Agent access is off. No agent can sign up, claim a code, sign in or reset a password.
@@ -422,138 +228,44 @@ export function AgentsBoard({
             The agents&apos; emails and accounts could not be loaded, so Approve is off. Reload the page in a moment.
           </Note>
         )}
-        <StickyTools>
-          <ToolsRow>
-            <SearchField
-              value={state.q}
-              onChange={(q) => set({ q })}
-              label="Search agents by name, code or mobile"
-              placeholder="Search a name, code or mobile"
-            />
-            <ChipPicker
-              grow
-              label="Status"
-              hint={MANY_HINT}
-              options={STATUS_CHOICES}
-              value={state.status}
-              onChange={setStatus}
-              summary={statusSummary}
-              clearLabel="Every status but Retired"
-            />
-            <FilterGroupsMenu
-              title="Filter agents by"
-              onClear={clearMenu}
-              groups={[
-                {
-                  key: "account",
-                  label: "Account",
-                  hint: MANY_HINT,
-                  many: true,
-                  look: "grid",
-                  wideFirst: ACCOUNT_CHOICES.length + 1,
-                  options: ACCOUNT_CHOICES,
-                  value: state.account,
-                  onChange: setAccount,
-                },
-                {
-                  key: "disc",
-                  label: "Discount",
-                  look: "grid",
-                  wideFirst: DISCOUNT_CHOICES.length + 1,
-                  options: DISCOUNT_CHOICES,
-                  value: state.disc,
-                  onChange: (value) => set({ disc: value as BoardState["disc"] }),
-                },
-                {
-                  key: "apps",
-                  label: "Applicants",
-                  look: "grid",
-                  wideFirst: APPLICANT_CHOICES.length + 1,
-                  options: APPLICANT_CHOICES,
-                  value: state.apps,
-                  onChange: (value) => set({ apps: value as BoardState["apps"] }),
-                },
-              ]}
-            />
-          </ToolsRow>
+        <ToolsRow table>
+          <SearchField value={state.q} onChange={(q) => set({ q })} label="Search agents by name, code or mobile" placeholder="Search a name, code or mobile" />
+          <ChangeView {...list.changeView} />
+          <FilterGroupsMenu title="Filter agents by" {...list.filterMenu} />
+        </ToolsRow>
 
-          {on.length > 0 && (
-            <FilterLine filters={on} onClear={clearFilters} />
-          )}
-          <p className="sr-only" aria-live="polite">
-            {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}
-          </p>
-        </StickyTools>
+        {on.length > 0 && <FilterLine filters={on} onClear={list.clearFilters} />}
+        <p className="sr-only" aria-live="polite">
+          {list.matchWords}
+        </p>
 
-        <Card role={shown.length === 0 ? "status" : undefined}>
-          <Table
-            label="Marketing Agents"
-            columns={columns}
-            rows={pageRows}
-            rowKey={(row) => row.id}
-            onOpen={(row) => set({ open: row.id })}
-            rowLabel={(row) => `${row.fullName}, ${row.code}: open the agent`}
-            sticky
-            compact
-            minWidth={880}
-            empty={
-              <EmptyState
-                illustration="search"
-                title={
-                  rows.length === 0
-                    ? "No Marketing Agents have registered yet."
-                    : search
-                      ? `No agent matches “${search}”${on.length ? " with these filters." : "."}`
-                      : "No agents match these filters."
-                }
-                hint={rows.length > 0 && search ? "Search a name, a code or a mobile." : undefined}
-                clear={
-                  rows.length > 0
-                    ? [
-                        search && (
-                          <TextLink key="search" onClick={() => set({ q: "" })}>
-                            Clear the search
-                          </TextLink>
-                        ),
-                        on.length > 0 && (
-                          <TextLink key="filters" onClick={clearFilters}>
-                            Clear filters
-                          </TextLink>
-                        ),
-                      ]
-                    : undefined
-                }
-              />
-            }
-          />
-        </Card>
-        {shown.length > 0 && (
-          <ListFoot
-            summary={
-              <>
-                Showing <RowsChip from={from + 1} to={from + pageRows.length} value={state.rows} onChange={setRows} /> of <b>{shown.length}</b>{" "}
-                {matching ? `matching ${shown.length === 1 ? "agent" : "agents"}` : shown.length === 1 ? "agent" : "agents"}
-              </>
-            }
-            pagination={{
-              label: "Agent pages",
-              page,
-              pageCount: pageCount(shown.length, state.rows),
-              onPage: (each) => {
-                set({ page: each })
-                scrollStageToTop()
-              },
-              previousLabel: "Previous page",
-              nextLabel: "Next page",
-              pageLabel: (each) => `Page ${each}`,
-            }}
-          />
-        )}
-      </PageStack>
+        <StandardTable
+          {...list.tableProps}
+          label="Marketing Agents"
+          rowKey={rowKey}
+          today={today}
+          onOpen={(row) => set({ open: row.id })}
+          rowLabel={rowLabel}
+          openKey={state.open}
+          empty={
+            <EmptyState
+              illustration="search"
+              title={
+                rows.length === 0
+                  ? "No Marketing Agents have registered yet."
+                  : search
+                    ? `No agent matches “${search}”${on.length ? " with these filters." : "."}`
+                    : "No agents match these filters."
+              }
+              clear={rows.length > 0 ? list.clearLinks : undefined}
+            />
+          }
+        />
+      </TableStage>
 
       <AgentSheet
-        agent={openRow}
-        open={openRow !== null}
+        agent={open}
+        open={open !== null}
         onOpenChange={(next) => {
           if (!next) set({ open: null })
         }}
@@ -565,10 +277,14 @@ export function AgentsBoard({
         claimsUnknown={claimsUnknown}
       />
       {standard && canManageDiscounts && (
-        <StandardDiscountChange amount={standard.amount} agentsOnStandard={standard.agentsOnStandard} open={changingStandard} onOpenChange={setChangingStandard} />
+        <StandardDiscountChange
+          amount={standard.amount}
+          agentsOnStandard={standard.agentsOnStandard}
+          open={changingStandard}
+          onOpenChange={setChangingStandard}
+          finalFocus={more}
+        />
       )}
     </>
   )
 }
-
-export type { AccountKind }

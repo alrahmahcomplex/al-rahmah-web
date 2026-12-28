@@ -20,8 +20,8 @@ import {
 import { nextSort, pageCount, pageKeeping, pageOf, searchTerms } from "@/lib/list-board"
 import type { Permission } from "@/lib/permissions"
 import { formatDate } from "@/lib/school-calendar"
-import { defaultView, filterChipsTwoAcross, hideColumn, inViewOrder, isDefaultView, moveColumn, shownColumns, takesOneValue, textOf, withFilter, type TableFilter, type TableView } from "@/lib/table-board"
-import { filtersOnWords, listedValues, parseTableState, passes, seenTable, sortRows, type SeenRows, type TablePage, type TableState } from "@/lib/table-page"
+import { defaultView, filterChipsTwoAcross, inViewOrder, isDefaultView, moveColumn, resetFilters, shownColumns, takesOneValue, textOf, withFilter, type TableFilter, type TableView } from "@/lib/table-board"
+import { filtersOnWords, listedValues, parseTableState, passes, seenTable, sortRows, startTable, type FilterNames, type SeenRows, type TablePage, type TableState } from "@/lib/table-page"
 
 // A staff list page on the standard table (#794, #811), wired once for every
 // page (#815). The page gives its `TablePage` (lib/table-page.ts) and its
@@ -98,6 +98,7 @@ export type TableList<Row, Column> = {
  * whatever the filters say, such as one with changes not saved yet; it keeps
  * its identity until its answer changes. `pageGroups` are Filter menu groups
  * that are no column's, each keyed by the `param` of its `PageFilter`.
+ * `filterNames` is what "Filtered by" calls the page's own filters.
  */
 export function useTableList<Row, Column extends StandardColumn<Row>>({
   at: { table, state, terms, set, rememberRows },
@@ -106,6 +107,7 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
   savedView,
   keep,
   pageGroups = [],
+  filterNames,
 }: {
   at: TableAddressState<Row>
   columns: readonly Column[]
@@ -115,6 +117,7 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
   savedView: string | undefined
   keep?: (row: Row) => boolean
   pageGroups?: readonly FilterGroup[]
+  filterNames?: FilterNames
 }): TableList<Row, Column> {
   const columns = useMemo(() => every.filter((column) => table.columns.some((each) => each.key === column.key)), [every, table])
   const [view, rememberView] = useRememberedView(table.viewKey ?? table.key, table.columns, savedView)
@@ -143,11 +146,12 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
   const setFilter = (key: string, filter: TableFilter | null) => set({ filters: withFilter(state.filters, key, filter) })
   const columnOf = (key: string) => columns.find((column) => column.key === key)!
 
-  // Hiding a column takes its filter and sort with it; a column the address alone shows hides the same way.
+  // Hiding a column takes its filter and sort with it, back to how the page opens; a column the address alone shows hides the same way.
   const hideAll = (keys: readonly string[]) => {
-    const next = keys.reduce((now, key) => hideColumn(now, key), address)
+    const filters = resetFilters(table.columns, state.filters, keys)
+    const sort = state.sort && keys.includes(state.sort.key) ? null : state.sort
     // A filter or sort taken away changes the list, so it starts again at page 1.
-    if (next.filters !== state.filters || next.sort !== state.sort) set({ filters: next.filters, sort: next.sort, page: 1 })
+    if (filters !== state.filters || sort !== state.sort) set({ filters, sort, page: 1 })
   }
   const setView = (changes: Partial<TableView>) => rememberView({ ...view, ...changes })
 
@@ -173,12 +177,15 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
     }
   })
   const clearMenu = () => {
-    let filters = state.filters
-    for (const column of chipColumns) filters = withFilter(filters, column.key, null)
+    const filters = resetFilters(
+      table.columns,
+      state.filters,
+      chipColumns.map((column) => column.key),
+    )
     const own = Object.fromEntries(Object.entries(state.own).filter(([param]) => !pageGroups.some((group) => group.key === param)))
     set({ filters, own })
   }
-  const clearFilters = () => set({ filters: {}, own: {} })
+  const clearFilters = () => set({ filters: startTable(table).filters, own: {} })
 
   const on = filtersOnWords(
     table,
@@ -186,6 +193,7 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
     rows,
     state,
     terms,
+    { names: filterNames },
   )
   const search = state.q.trim()
   const matching = search !== "" || on.length > 0

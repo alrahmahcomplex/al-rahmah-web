@@ -2,3 +2,9 @@
    layout between the kit's parts. Colours are tokens only (scripts/design-lint.mjs). */
 
 /* The agent's record page is the kit PageHeader over a PageStack, as a re-application's is. */
+
+/* Marketing Agents while it opens ((list)/loading.tsx): the table's card takes the stage's height left, as the standard table's does. */
+.ag-skel-table {
+  flex: 1 1 auto;
+  min-height: 0;
+}

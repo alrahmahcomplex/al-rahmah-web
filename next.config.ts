@@ -38,8 +38,8 @@ const nextConfig: NextConfig = {
       "./components/guided-form/**/*",
       "./components/brand/**/*",
     ],
-    // The letters and the logo a table's PDF is set with (lib/table-pdf.ts, PDF_FILES).
-    "/staff/interviews/export": [
+    // The letters and the logo a table's PDF is set with (lib/table-pdf.ts, PDF_FILES), for every page's export route.
+    "/staff/*/export": [
       "./node_modules/@fontsource/geist/files/geist-latin-400-normal.woff",
       "./node_modules/@fontsource/geist/files/geist-latin-700-normal.woff",
       "./node_modules/@fontsource/exo/files/exo-latin-600-italic.woff",

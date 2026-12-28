@@ -8,14 +8,15 @@ vi.mock("@/lib/services/interview-list", () => ({ listYearInterviews: async () =
 vi.mock("@/lib/services/result-release", () => ({ listYearReleaseStatus: async () => ({ ok: true, data: new Map() }) }))
 
 import nextConfig from "@/next.config"
-import { boardQuery, INTERVIEW_COLUMNS, parseBoard, type BoardRow, type ColumnKey } from "@/app/staff/interviews/board"
-import { readAsk, takeOut } from "@/app/staff/interviews/export/take-out"
+import { readAsk, takeOut } from "@/app/staff/_table/take-out"
+import { boardQuery, INTERVIEW_COLUMNS, INTERVIEWS_TABLE, parseBoard, type BoardRow, type ColumnKey } from "@/app/staff/interviews/board"
 import { IMPORT_COLUMNS, planImport, readDay, templateSheet, type ImportRows } from "@/app/staff/interviews/import-plan"
-import { interviewsPaper, interviewsSheet, paperSchool } from "@/app/staff/interviews/table-out"
+import { INTERVIEWS_SOURCE } from "@/app/staff/interviews/table-source"
 import type { RowDrafts } from "@/components/kit"
 import { readImportFile } from "@/lib/import"
 import type { School } from "@/lib/services/no-access"
 import type { StaffMember } from "@/lib/services/staff-auth"
+import { paperSchool, tablePaper, tableSheet } from "@/lib/table-out"
 import { PDF_FILES, tablePdf } from "@/lib/table-pdf"
 import { sheetCsv } from "@/lib/table-sheet"
 
@@ -53,32 +54,32 @@ describe("what an export or print takes", () => {
   it("reads back what the sheet asked, and refuses a column or choice there isn't", () => {
     const sent = boardQuery({ ...list("q=sample+2"), page: 1, open: null }).toString()
     const ask = { year: "2027", scope: "current_view", list: sent, columns: ["student", "sn"] }
-    expect(readAsk(ask)).toMatchObject({ year: 2027, scope: "current_view", columns: ["student", "sn"], state: { q: "sample 2" } })
-    expect(readAsk({ ...ask, scope: "full" })?.columns).toEqual(all)
+    expect(readAsk(INTERVIEWS_TABLE, ask, [])).toMatchObject({ year: 2027, scope: "current_view", columns: ["student", "sn"], state: { q: "sample 2" } })
+    expect(readAsk(INTERVIEWS_TABLE, { ...ask, scope: "full" }, [])?.columns).toEqual(all)
     for (const bad of [{ columns: [] }, { columns: ["student", "student"] }, { columns: ["guardian_phone"] }, { scope: "all" }, { year: "20x7" }])
-      expect(readAsk({ ...ask, ...bad })).toBeNull()
+      expect(readAsk(INTERVIEWS_TABLE, { ...ask, ...bad }, [])).toBeNull()
   })
 
   it("keeps the search for Current view only, with the columns in the order asked", () => {
     const out = { year: 2027, state: list("q=ADMSN-00002"), columns: ["student", "score", "interviewed", "result"] as ColumnKey[] }
-    expect(interviewsSheet({ ...out, scope: "current_view" }, ROWS)).toMatchObject({
+    expect(tableSheet(INTERVIEWS_TABLE, { ...out, scope: "current_view" }, ROWS)).toMatchObject({
       columns: ["Student", "Score", "Interviewed", "Result"],
       rows: [["SAMPLE 2", 74, "15 Dec 2026", "Passed"]],
     })
-    const everyone = interviewsSheet({ ...out, scope: "unfiltered" }, ROWS)
+    const everyone = tableSheet(INTERVIEWS_TABLE, { ...out, scope: "unfiltered" }, ROWS)
     expect(everyone.rows).toHaveLength(3)
     // An empty cell stays empty in a file, and says so on paper.
     expect(everyone.rows).toContainEqual(["SAMPLE 1", null, null, null])
-    const paper = interviewsPaper({ ...out, scope: "unfiltered" }, { rows: ROWS, sees: ["primary", "secondary"], by: "Test Manager", verb: "Printed", today: TODAY })
+    const paper = tablePaper(INTERVIEWS_TABLE, { ...out, scope: "unfiltered" }, { rows: ROWS, sees: ["primary", "secondary"], by: "Test Manager", verb: "Printed", today: TODAY })
     expect(paper).toMatchObject({ school: "Al-Rahmah Schools", title: "Interviews · 2027", stamp: "Printed 23 December 2026", by: "TEST MANAGER" })
     expect(paper.rows).toContainEqual(["SAMPLE 1", "–", "Not yet", "No result yet"])
     expect(paper.rows).toContainEqual(["SAMPLE 2", "74%", "15 Dec 2026", "Passed"])
   })
 
   it("makes a PDF, from files the deployed route is given", async () => {
-    const paper = interviewsPaper({ scope: "full", year: 2027, state: list(""), columns: all }, { rows: ROWS, sees: ["primary"], by: "Test", verb: "Exported", today: TODAY })
+    const paper = tablePaper(INTERVIEWS_TABLE, { scope: "full", year: 2027, state: list(""), columns: all }, { rows: ROWS, sees: ["primary"], by: "Test", verb: "Exported", today: TODAY })
     expect(Buffer.from((await tablePdf(paper)).slice(0, 5)).toString()).toBe("%PDF-")
-    const traced = nextConfig.outputFileTracingIncludes?.["/staff/interviews/export"]
+    const traced = nextConfig.outputFileTracingIncludes?.["/staff/*/export"]
     expect(traced).toEqual(expect.arrayContaining(PDF_FILES.map((file) => `./${file}`)))
   })
 })
@@ -87,12 +88,12 @@ describe("the school a page is headed with", () => {
   const primary = "Al-Rahmah Pre & Primary School"
   const both = "Al-Rahmah Schools"
   it("is the person's own, and for someone who sees both, the one every class picked belongs to", () => {
-    for (const query of ["", "class=FORM+1", "class=STD+1,FORM+1", "class=none"]) expect(paperSchool("current_view", list(query), ["primary"])).toBe(primary)
-    expect(paperSchool("current_view", list("class=STD+1,STD+2"), ["primary", "secondary"])).toBe(primary)
-    expect(paperSchool("current_view", list("class=FORM+1"), ["primary", "secondary"])).toBe("Al-Rahmah Secondary School")
-    for (const query of ["", "class=none", "class=STD+1,FORM+1"]) expect(paperSchool("current_view", list(query), ["primary", "secondary"])).toBe(both)
+    for (const query of ["", "class=FORM+1", "class=STD+1,FORM+1", "class=none"]) expect(paperSchool(INTERVIEWS_TABLE, "current_view", list(query), ["primary"])).toBe(primary)
+    expect(paperSchool(INTERVIEWS_TABLE, "current_view", list("class=STD+1,STD+2"), ["primary", "secondary"])).toBe(primary)
+    expect(paperSchool(INTERVIEWS_TABLE, "current_view", list("class=FORM+1"), ["primary", "secondary"])).toBe("Al-Rahmah Secondary School")
+    for (const query of ["", "class=none", "class=STD+1,FORM+1"]) expect(paperSchool(INTERVIEWS_TABLE, "current_view", list(query), ["primary", "secondary"])).toBe(both)
     // The other choices take every class, whatever the filter says.
-    expect(paperSchool("full", list("class=FORM+1"), ["primary", "secondary"])).toBe(both)
+    expect(paperSchool(INTERVIEWS_TABLE, "full", list("class=FORM+1"), ["primary", "secondary"])).toBe(both)
   })
 })
 
@@ -101,9 +102,9 @@ describe("the record before the rows", () => {
     const staff = { permissions: ["leads.view", "school.primary"] } as unknown as StaffMember
     const out = { scope: "full" as const, year: 2027, state: list(""), columns: all }
     recorded.mockResolvedValueOnce({ ok: false, error: "unavailable" })
-    expect(await takeOut(staff, out, "csv")).toEqual({ ok: false, error: "unavailable" })
+    expect(await takeOut(INTERVIEWS_SOURCE, staff, out, "csv")).toEqual({ ok: false, error: "unavailable" })
     recorded.mockResolvedValueOnce({ ok: true, data: null })
-    expect(await takeOut(staff, out, "csv")).toEqual({ ok: true, data: { rows: [], count: 0 } })
+    expect(await takeOut(INTERVIEWS_SOURCE, staff, out, "csv")).toEqual({ ok: true, data: { rows: [], count: 0 } })
   })
 })
 
@@ -119,7 +120,7 @@ const plan = (records: ImportRows, { rows = ROWS, drafts = {}, may = () => true,
 
 describe("what an imported file changes", () => {
   it("puts a file exported from the table back with no changes", () => {
-    const csv = sheetCsv(interviewsSheet({ scope: "full", year: 2027, state: list(""), columns: all }, ROWS))
+    const csv = sheetCsv(tableSheet(INTERVIEWS_TABLE, { scope: "full", year: 2027, state: list(""), columns: all }, ROWS))
     const read = readImportFile(new TextEncoder().encode(csv), IMPORT_COLUMNS)
     if (!read.ok) throw new Error(JSON.stringify(read.error))
     const back = plan(read.data.rows)
@@ -131,7 +132,7 @@ describe("what an imported file changes", () => {
   it("keeps a retaken student's two interviews apart by their S/N, and asks for it when it is missing", () => {
     // Exported with the older interview first, as a file sorted by S/N is.
     const rows = [row(4, { result: "Failed", score: 1, interviewedOn: "2026-10-02" }), row(9, { admissionNumber: "ADMSN-00004", result: "Passed", score: 66, interviewedOn: "2026-12-15" })]
-    const csv = sheetCsv(interviewsSheet({ scope: "full", year: 2027, state: list("sort=sn"), columns: all }, rows))
+    const csv = sheetCsv(tableSheet(INTERVIEWS_TABLE, { scope: "full", year: 2027, state: list("sort=sn"), columns: all }, rows))
     const read = readImportFile(new TextEncoder().encode(csv), IMPORT_COLUMNS)
     if (!read.ok) throw new Error(JSON.stringify(read.error))
     expect(plan(read.data.rows, { rows })).toMatchObject({ changes: [], refused: [] })

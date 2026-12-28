@@ -1,20 +1,9 @@
 import type { InterviewFeeStatus, InterviewResult } from "@/lib/services/interviews"
-import { DEFAULT_ROWS, parseRows, type RowsPerPage } from "@/components/kit/rows"
-import { matchesAdmission, parsePage, startsNameWord, UUID } from "@/lib/list-board"
+import { DEFAULT_ROWS, type RowsPerPage } from "@/components/kit/rows"
+import { matchesAdmission, startsNameWord } from "@/lib/list-board"
+import { formatDate } from "@/lib/school-calendar"
 import { DAY_OR_BOARDING, LEAD_CLASSES, STUDENT_GENDERS, type DayOrBoarding, type LeadClass, type StudentGender } from "@/lib/services/leads"
-import {
-  parseTableAddress,
-  passesFilters,
-  sortTable,
-  writeTableAddress,
-  type BoardColumn,
-  type TableFilters,
-  type TableSort,
-  type ViewColumn,
-} from "@/lib/table-board"
-
-// The standard list page's shared rules, as this board's own (lib/list-board.ts).
-export { admissionMarks, nameMarks, nextSort, pageCount, pageKeeping, pageOf, parseYear, searchTerms } from "@/lib/list-board"
+import { EMPTY_TABLE, parseTableState, tableQuery, type PageColumn, type TablePage, type TableState } from "@/lib/table-page"
 
 // The Interviews list on the standard table (spec #794, prototype v10): its
 // columns, search, filters, sort and pages, worked out in the browser over
@@ -62,15 +51,14 @@ export const SENT_OPTIONS = ["Sent", "Not sent"] as const
 export type ColumnKey =
   "sn" | "registered" | "student" | "admission" | "status" | "gender" | "class" | "boarding" | "interviewed" | "result" | "score" | "fee" | "sent"
 
-export type InterviewColumn = BoardColumn<BoardRow> & ViewColumn & { key: ColumnKey }
-
 // The columns in the order the table shows them (spec #794, Interviews
 // columns). Each key is kept in the view cookie, so it never changes. The
 // params and codes are the ones the list's addresses have always used.
-export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
-  { key: "sn", type: "number", value: (row) => row.serialNumber },
+export const INTERVIEW_COLUMNS: readonly PageColumn<BoardRow, ColumnKey>[] = [
+  { key: "sn", label: "S/N", type: "number", value: (row) => row.serialNumber, noun: "numbers" },
   {
     key: "registered",
+    label: "Registered",
     type: "date",
     value: (row) => row.registeredOn,
     param: "date",
@@ -79,6 +67,8 @@ export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
   },
   {
     key: "student",
+    label: "Student",
+    noun: "students",
     type: "text",
     value: (row) => row.studentName,
     sortParam: "name",
@@ -86,12 +76,15 @@ export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
   },
   {
     key: "admission",
+    label: "Admission Number",
+    noun: "numbers",
     type: "text",
     value: (row) => row.admissionNumber,
     hidden: true,
   },
   {
     key: "status",
+    label: "Status",
     type: "choice",
     value: (row) => row.status,
     options: STATUS_OPTIONS,
@@ -99,6 +92,9 @@ export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
   },
   {
     key: "gender",
+    label: "Gender",
+    noneLabel: "Not given",
+    noneOption: "Not given",
     type: "choice",
     value: (row) => row.gender,
     options: STUDENT_GENDERS,
@@ -106,27 +102,33 @@ export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
   },
   {
     key: "class",
+    label: "Class",
     type: "class",
     value: (row) => row.className,
     options: LEAD_CLASSES,
   },
   {
     key: "boarding",
+    label: "Day or boarding",
     type: "choice",
     value: (row) => row.dayOrBoarding,
     options: DAY_OR_BOARDING,
   },
-  { key: "interviewed", type: "date", value: (row) => row.interviewedOn },
+  { key: "interviewed", label: "Interviewed", type: "date", value: (row) => row.interviewedOn, noneLabel: "Not yet" },
   {
     key: "result",
+    label: "Result",
+    noneLabel: "No result yet",
+    noneOption: "No result yet",
     type: "choice",
     value: (row) => row.result,
     options: RESULT_OPTIONS,
     codes: { Passed: "passed", Conditional: "conditional", Failed: "failed" },
   },
-  { key: "score", type: "number", value: (row) => row.score },
+  { key: "score", label: "Score", type: "number", value: (row) => row.score, noneLabel: "–", noun: "scores", written: (score) => `${score}%` },
   {
     key: "fee",
+    label: "Interview fee",
     type: "choice",
     value: (row) => row.feeStatus,
     options: FEE_OPTIONS,
@@ -134,36 +136,19 @@ export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
   },
   {
     key: "sent",
+    label: "Result sent",
+    noneLabel: "Not sent",
     type: "choice",
     value: (row) => (row.sentOn === null ? "Not sent" : "Sent"),
     options: SENT_OPTIONS,
     codes: { Sent: "sent", "Not sent": "not-sent" },
     // By the day it was sent, as before; never sent goes last.
     sortValue: (row) => row.sentOn,
+    // A file and the printed page say the day.
+    file: (row) => (row.sentOn === null ? null : formatDate(row.sentOn)),
+    optionWords: (options) => `Result ${options.map((option) => option.toLowerCase()).join(", ")}`,
   },
 ]
-
-export type BoardState = {
-  q: string
-  // Each column's filter, by column key.
-  filters: TableFilters
-  // null: the page's own order, the newest registration first.
-  sort: TableSort | null
-  page: number
-  // Rows a page shows: 25, 50 or 100 (prototype XmeNSdGyrZk4HWkgc7nJnW v12).
-  rows: RowsPerPage
-  // The interview whose sheet is open.
-  open: string | null
-}
-
-export const EMPTY_BOARD: BoardState = {
-  q: "",
-  filters: {},
-  sort: null,
-  page: 1,
-  rows: DEFAULT_ROWS,
-  open: null,
-}
 
 // ---------- search ----------
 
@@ -177,68 +162,26 @@ export function matchesSearch(row: Pick<BoardRow, "studentName" | "admissionNumb
   return terms.every((term) => startsNameWord(row.studentName, term) || matchesAdmission(row.admissionNumber, term) || term === String(row.serialNumber))
 }
 
-// ---------- filters and sort ----------
-
-/** Whether a row passes the search and every column's filter, leaving out `skip` (for that column's own list). */
-export function passes(row: BoardRow, state: Pick<BoardState, "filters">, terms: readonly string[], skip?: string): boolean {
-  return passesFilters(INTERVIEW_COLUMNS, row, state.filters, skip) && matchesSearch(row, terms)
-}
-
-/**
- * The rows in the chosen order; with no sort, the newest registration (the
- * highest S/N) first. Empty values go last either way; ties keep the newest
- * first.
- */
-export function sortRows(rows: readonly BoardRow[], sort: TableSort | null): BoardRow[] {
-  return sortTable(rows, INTERVIEW_COLUMNS, sort, (a, b) => b.serialNumber - a.serialNumber)
+/** The page as the standard table's shared parts take it (lib/table-page.ts, app/staff/_table). */
+export const INTERVIEWS_TABLE: TablePage<BoardRow, ColumnKey> = {
+  key: "interviews",
+  title: "Interviews",
+  nouns: ["interview", "interviews"],
+  columns: INTERVIEW_COLUMNS,
+  matches: matchesSearch,
+  // The newest registration (the highest S/N) first.
+  order: (a, b) => b.serialNumber - a.serialNumber,
+  yearly: true,
 }
 
 // ---------- the address ----------
 
-type Params = {
-  get(name: string): string | null
-  getAll(name: string): string[]
-}
+export const parseBoard = (params: Parameters<typeof parseTableState>[1], rows?: RowsPerPage): TableState => parseTableState(INTERVIEWS_TABLE, params, rows)
 
-/**
- * What the address asks of the list. Anything unreadable means no filter, the page's own order and the first page.
- * With no rows in the address, `rows` is what this computer last picked (its cookie), or 50.
- */
-export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): BoardState {
-  const { filters, sort } = parseTableAddress(params, INTERVIEW_COLUMNS)
-  const open = params.get("open")
-  return {
-    q: (params.get("q") ?? "").slice(0, 100),
-    filters,
-    sort,
-    page: parsePage(params.get("page")),
-    rows: parseRows(params.get("rows")) ?? rows,
-    open: open && UUID.test(open) ? open : null,
-  }
-}
-
-/**
- * The address's query for a list, without the year: defaults are left out.
- * Rows per page is left out only when it equals `remembered`; null always
- * writes it. The list writes its own address with null, so a shared or saved
- * address shows the same rows on any computer; a link into the list from
- * elsewhere leaves 50 out, so the computer's own pick applies.
- */
-export function boardQuery(state: BoardState, remembered: RowsPerPage | null = DEFAULT_ROWS): URLSearchParams {
-  const params = new URLSearchParams()
-  if (state.q.trim()) params.set("q", state.q)
-  writeTableAddress(params, INTERVIEW_COLUMNS, {
-    filters: state.filters,
-    sort: state.sort,
-  })
-  if (state.page > 1) params.set("page", String(state.page))
-  if (state.rows !== remembered) params.set("rows", String(state.rows))
-  if (state.open) params.set("open", state.open)
-  return params
-}
+export const boardQuery = (state: TableState, remembered?: RowsPerPage | null): URLSearchParams => tableQuery(INTERVIEWS_TABLE, state, remembered)
 
 /** The Interviews address for a year and a list. */
-export function interviewsHref(year: number, state: BoardState = EMPTY_BOARD, remembered: RowsPerPage | null = DEFAULT_ROWS): string {
+export function interviewsHref(year: number, state: TableState = EMPTY_TABLE, remembered: RowsPerPage | null = DEFAULT_ROWS): string {
   const rest = boardQuery(state, remembered).toString()
   return `/staff/interviews?year=${year}${rest ? `&${rest}` : ""}`
 }

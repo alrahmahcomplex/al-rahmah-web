@@ -2,16 +2,18 @@ import type { IconName } from "@/components/icons"
 import type { TagTone } from "@/components/kit"
 import { RESULT_TONE } from "@/components/kit/chips"
 import { spacedPhone, tzs } from "@/lib/format"
+import { admissionMarks, nameMarks, searchTerms } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 import type { SearchArea, StaffSearchResults } from "@/lib/services/staff-search"
 import { streamName } from "@/lib/services/streams"
 import { BAND_WORDS, codeStart, searchWords, wordMarks, type Mark } from "@/lib/staff-search"
+import { EMPTY_TABLE } from "@/lib/table-page"
 
 import { plural } from "../agents/discount-outcome"
 import { leadTabHref } from "../applicants/[id]/tabs"
 import { bandClasses } from "../fees/format"
-import { admissionMarks, EMPTY_BOARD, interviewsHref, nameMarks, searchTerms } from "../interviews/board"
+import { interviewsHref } from "../interviews/board"
 import { agentsListHref } from "../agents/board"
 import { applicantsHref } from "../applicants/board"
 import { promoStateChip } from "../promo-codes/messages"
@@ -107,7 +109,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
         if (interview.score !== null) tags.push({ label: `${interview.score}%`, tone: "line" })
         return {
           key: `interview-${interview.id}`,
-          href: interviewsHref(interview.year, { ...EMPTY_BOARD, open: interview.id }),
+          href: interviewsHref(interview.year, { ...EMPTY_TABLE, open: interview.id }),
           icon: "interviews",
           title,
           caption: [plain(`S/N ${interview.serialNumber}`), plain(interview.student.className), plain(String(interview.year))],

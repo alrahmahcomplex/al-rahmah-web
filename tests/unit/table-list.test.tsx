@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { useEffect, useSyncExternalStore } from "react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+
+// The address as Next.js gives it: read again after each replaceState.
+const address = vi.hoisted(() => ({ told: new Set<() => void>() }))
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => {
+    const search = useSyncExternalStore(
+      (listener) => {
+        address.told.add(listener)
+        return () => address.told.delete(listener)
+      },
+      () => window.location.search,
+    )
+    return new URLSearchParams(search)
+  },
+}))
+
+import { TableMore } from "@/app/staff/_table/table-more"
+import { useTableList, useTableState, type TableList } from "@/app/staff/_table/use-table-page"
+import type { StandardColumn } from "@/components/kit"
+import { tableQuery } from "@/lib/table-page"
+
+import { CONTACTS, CONTACTS_TABLE, type Contact } from "../support/contacts-table"
+
+// The list wiring every table page shares (#815), on a made-up page: Change
+// view, the Filter menu, the pages and the More menu.
+
+const COLUMNS: StandardColumn<Contact>[] = CONTACTS_TABLE.columns.map((column) => ({ ...column, width: 100 }))
+const href = (state: Parameters<typeof tableQuery>[1]) => `/contacts?${tableQuery(CONTACTS_TABLE, state, null)}`
+const BATCHES = ["a", "b"].map((value) => ({ value, label: `Batch ${value}` }))
+
+let list: TableList<Contact, StandardColumn<Contact>>
+const seen = (drawn: typeof list) => {
+  list = drawn
+}
+const discount = vi.fn()
+
+function Page({ keep }: { keep?: (row: Contact) => boolean }) {
+  const at = useTableState(CONTACTS_TABLE, { savedRows: 50, href })
+  const batch = { key: "batch", label: "Batch", options: BATCHES, value: at.state.own.batch ?? "", onChange: (value: string) => at.set({ own: value ? { batch: value } : {} }) }
+  const drawn = useTableList({ table: CONTACTS_TABLE, at, columns: COLUMNS, rows: CONTACTS, savedView: undefined, keep, pageGroups: [batch] })
+  useEffect(() => seen(drawn))
+  return (
+    <TableMore
+      table={CONTACTS_TABLE}
+      rows={CONTACTS}
+      state={at.state}
+      shown={drawn.drawn.map((column) => column.key)}
+      items={["export", "print", { icon: "discounts", label: "Change the standard discount", onClick: discount }]}
+      exportPath="/contacts/export"
+      printAction={async () => ({ ok: false, message: "" })}
+    />
+  )
+}
+
+const names = () => list.shown.map((row) => row.name)
+const open = (query: string) => window.history.replaceState(null, "", `/contacts${query}`)
+const query = () => new URLSearchParams(window.location.search)
+
+beforeEach(() => {
+  open("")
+  const replace = window.history.replaceState.bind(window.history)
+  vi.spyOn(window.history, "replaceState").mockImplementation((...args) => {
+    replace(...args)
+    address.told.forEach((listener) => listener())
+  })
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  document.cookie = "staff-list-view-contacts=; path=/; max-age=0"
+})
+
+describe("the list", () => {
+  it("builds the Filter menu from the choice columns on show, then the page's own groups, and clears both", () => {
+    open("?name=SAMPLE+ONE&name=SAMPLE+TWO")
+    render(<Page />)
+    expect(list.filterMenu.groups.map((group) => group.key)).toEqual(["status", "batch"])
+    act(() => (list.filterMenu.groups[0].onChange as (value: string[]) => void)(["Active"]))
+    act(() => (list.filterMenu.groups[1].onChange as (value: string) => void)("a"))
+    expect(names()).toEqual(["SAMPLE ONE"])
+    expect(list.on).toEqual(["Batch a", "Name: 2 values", "Active"])
+    // The menu's own Clear leaves a column's filter that isn't in the menu.
+    act(() => list.filterMenu.onClear())
+    expect(names()).toEqual(["SAMPLE ONE", "SAMPLE TWO"])
+    act(() => list.clearFilters())
+    expect(names()).toHaveLength(3)
+    act(() => list.changeView.onToggle("status", false))
+    expect(list.filterMenu.groups.map((group) => group.key)).toEqual(["batch"])
+  })
+
+  it("takes a hidden column's filter and sort with it, starts at page 1, and puts everything back with Default view", () => {
+    open("?status=Active&sort=status&dir=asc&page=2")
+    render(<Page />)
+    act(() => list.changeView.onToggle("status", false))
+    expect([query().get("status"), query().get("sort"), query().get("page")]).toEqual([null, null, null])
+    expect(list.drawn.map((column) => column.key)).toEqual(["name", "phone", "paid"])
+    expect(list.changeView.isDefault).toBe(false)
+    act(() => list.changeView.onToggleAll(false))
+    expect(list.drawn.map((column) => column.key)).toEqual(["name"])
+    act(() => list.tableProps.arrange!.onWidth("name", 300))
+    act(() => list.changeView.onReset())
+    expect(list.drawn).toHaveLength(4)
+    expect(list.tableProps.arrange!.widths).toEqual({})
+    expect(list.changeView.isDefault).toBe(true)
+  })
+
+  it("holds a row the page keeps, whatever the filters say", () => {
+    open("?status=Active")
+    render(<Page keep={(row) => row.status === "Retired"} />)
+    expect(names()).toEqual(["SAMPLE ONE", "SAMPLE THREE", "SAMPLE TWO"])
+    expect(list.matchWords).toBe("3 matches")
+  })
+})
+
+describe("the More menu", () => {
+  it("holds the page's items in its order, and counts only the columns the person may take out", async () => {
+    open("?status=Active")
+    render(<Page />)
+    fireEvent.click(screen.getByLabelText("More actions"))
+    await screen.findByText("Export")
+    const items = [...document.querySelectorAll(".kit-pop button")].map((button) => button.textContent)
+    // The last is the menu's own Close, for a screen reader.
+    expect(items.filter(Boolean)).toEqual(["Export", "Print", "Change the standard discount", "Close"])
+    fireEvent.click(screen.getByText("Change the standard discount"))
+    expect(discount).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByLabelText("More actions"))
+    fireEvent.click(await screen.findByText("Export"))
+    // The phone needs leads.export, which this person doesn't hold.
+    await screen.findByText("Export contacts")
+    const sheet = document.querySelector('[role="dialog"]')!
+    expect(sheet.textContent).toContain("3 columns · 2 rows")
+    expect(sheet.textContent).toContain("3 columns · 3 rows")
+    expect(sheet.textContent).not.toContain("4 columns")
+  })
+})

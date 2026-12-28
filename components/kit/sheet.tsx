@@ -9,6 +9,7 @@ import { Button, RoundButton } from "./button"
 import { ButtonLine } from "./page-layout"
 import { SkeletonBlock } from "./states"
 import { StatusLine } from "./status-line"
+import { useKeyboardInset } from "./use-keyboard-inset"
 import { useScrolls } from "./use-scrolls"
 import "./kit.css"
 
@@ -63,25 +64,6 @@ export type SheetProps = {
   /** The details: the only part that scrolls. A question with only a title, a hint and a foot has none. */
   children?: ReactNode
   className?: string
-}
-
-/** How far the on-screen keyboard covers the bottom of the window, and the height left above it. */
-function useKeyboardInset(active: boolean) {
-  const [inset, setInset] = useState<{ cover: number; height: number } | null>(null)
-  useEffect(() => {
-    const view = window.visualViewport
-    if (!active || !view) return
-    const update = () => setInset({ cover: Math.max(0, window.innerHeight - view.height - view.offsetTop), height: view.height })
-    update()
-    view.addEventListener("resize", update)
-    view.addEventListener("scroll", update)
-    return () => {
-      view.removeEventListener("resize", update)
-      view.removeEventListener("scroll", update)
-      setInset(null)
-    }
-  }, [active])
-  return inset
 }
 
 /**

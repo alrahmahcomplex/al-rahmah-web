@@ -2,13 +2,15 @@
 
 import { AlertDialog } from "@base-ui/react/alert-dialog"
 import { Dialog } from "@base-ui/react/dialog"
-import { useRef, type ReactNode } from "react"
+import { useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
 
 import { Button } from "./button"
 import "./kit.css"
 import "./standard-table.css"
+import { TextArea } from "./text-area"
+import { useKeyboardInset } from "./use-keyboard-inset"
 
 // The standard table's saving parts (spec #794, prototype v10): the Save bar
 // under the toolbar, the Save check that lists each change before it is saved,
@@ -87,6 +89,8 @@ export type SaveCheckChange = {
   to: ReactNode
   /** What else the change does, on an orange line under it ("The school fee changes from TZS … to TZS …"). */
   warn?: ReactNode
+  /** This change can't be saved without a reason. The page decides, by the column and the new value; one such change brings the Reason box. */
+  needsReason?: boolean
 }
 
 export type SaveCheckRow = {
@@ -98,11 +102,36 @@ export type SaveCheckRow = {
   changes: SaveCheckChange[]
 }
 
+// The room the dialog keeps above and below it: what takes less of the window than this, such as a scrollbar, covers nothing.
+const DIALOG_MARGIN = 24
+
+type SaveCheckProps = {
+  open: boolean
+  rows: readonly SaveCheckRow[]
+  /** Given the reason, without spaces around it, or null when no change needs one. */
+  onSave: (reason: string | null) => void
+  onBack: () => void
+  saving?: boolean
+  /** The fewest characters the page's save takes as a reason, spaces around it not counted. */
+  reasonMin?: number
+  reasonMax?: number
+  words?: {
+    title: (n: number) => string
+    save: (n: number) => string
+    back: string
+    reason: string
+  }
+}
+
 /**
  * The Save check (prototype v10): each changed row under its name, each
  * change as its column's name, the value before, an arrow and the new value
  * in bold, with what else it does on an orange line. Save N changes and
- * Back to editing.
+ * Back to editing. When a change needs a reason (#816, prototype v36), one
+ * Reason box sits under the list and Save stays off until it is written; the
+ * page's save gets that reason for every change that needs one. The box is
+ * empty each time the check opens. The dialog keeps clear of the on-screen
+ * keyboard the box brings, and scrolls when what is left is too short for it.
  */
 export function SaveCheck({
   open,
@@ -110,30 +139,41 @@ export function SaveCheck({
   onSave,
   onBack,
   saving = false,
+  reasonMin = 1,
+  reasonMax = 500,
   words = {
     title: (n) => `Check your ${changesWord(n)}`,
     save: (n) => `Save ${changesWord(n)}`,
     back: "Back to editing",
+    reason: "Reason",
   },
-}: {
-  open: boolean
-  rows: readonly SaveCheckRow[]
-  onSave: () => void
-  onBack: () => void
-  saving?: boolean
-  words?: {
-    title: (n: number) => string
-    save: (n: number) => string
-    back: string
-  }
-}) {
-  const count = rows.reduce((n, row) => n + row.changes.length, 0)
+}: SaveCheckProps) {
   const title = useRef<HTMLHeadingElement>(null)
+  const [typed, setTyped] = useState("")
+  // Emptied at each opening, not by the closing: the dialog is still there while it fades out.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setTyped("")
+  }
+  const count = rows.reduce((n, row) => n + row.changes.length, 0)
+  const asks = rows.some((row) => row.changes.some((change) => change.needsReason))
+  const reason = typed.trim()
+  // Only a check with a box to type in can have the on-screen keyboard over it.
+  const inset = useKeyboardInset(open && asks)
+  const keyboard = inset && inset.taken > DIALOG_MARGIN ? inset : null
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && !saving && onBack()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="kit-sheet-back" />
-        <Dialog.Popup className="kit-st-dlg" data-wide="" initialFocus={title}>
+        <Dialog.Popup
+          className="kit-st-dlg"
+          data-wide=""
+          data-asks={asks ? "" : undefined}
+          data-keyboard={keyboard ? "" : undefined}
+          style={keyboard ? ({ "--kit-kb": `${keyboard.cover}px`, "--kit-vvh": `${keyboard.height}px` } as CSSProperties) : undefined}
+          initialFocus={title}
+        >
           <div className="kit-st-check">
             <Dialog.Title ref={title} tabIndex={-1}>
               {words.title(count)}
@@ -167,8 +207,21 @@ export function SaveCheck({
                 </li>
               ))}
             </ul>
+            {asks && (
+              <TextArea
+                className="kit-st-ck-reason"
+                rows={2}
+                required
+                maxLength={reasonMax}
+                placeholder={words.reason}
+                aria-label={words.reason}
+                value={typed}
+                readOnly={saving}
+                onChange={(event) => setTyped(event.target.value)}
+              />
+            )}
             <div className="kit-st-dlg-acts">
-              <Button variant="go" onClick={onSave} pending={saving}>
+              <Button variant="go" onClick={() => open && onSave(asks ? reason : null)} disabled={asks && reason.length < reasonMin} pending={saving}>
                 {words.save(count)}
               </Button>
               <Button variant="ghost" onClick={onBack} disabled={saving}>

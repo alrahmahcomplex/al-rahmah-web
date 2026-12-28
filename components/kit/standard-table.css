@@ -216,6 +216,8 @@ body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position:
   background: var(--gf-orange-tint); color: var(--gf-note-wait-ink); font-size: 13px; line-height: 1.4;
 }
 .kit-st-ck-warn .gf-ic { flex: none; width: 16px; height: 16px; margin-top: 1px; --icon-line: currentColor; --icon-detail: currentColor; }
+/* The Reason box (#816): framed parts sit 16px apart, and its edge is the rows' edge, 4px short for the list's scrollbar. */
+.kit-field.kit-ta.kit-st-ck-reason { flex: none; width: calc(100% - 4px); max-height: calc(var(--kit-vvh, 100dvh) * 0.4); margin-top: 16px; }
 
 /* ---------- the dialogs: the Save check, and the confirm pop-ups (title and buttons centred, at least 320px) ---------- */
 .kit-st-dlg {
@@ -224,6 +226,14 @@ body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position:
   background: var(--gf-paper); box-shadow: var(--gf-lift); outline: none;
 }
 .kit-st-dlg[data-wide] { width: min(560px, calc(100vw - 32px)); }
+/* The Save check with its Reason box: the list gives way first, down to its shortest row (one change), then the whole
+   dialog scrolls. Over the on-screen keyboard (--kit-kb, --kit-vvh) it stands in the middle of the height left. */
+.kit-st-dlg[data-asks] { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; }
+.kit-st-dlg[data-asks] .kit-st-check { display: contents; }
+.kit-st-dlg[data-asks] .kit-st-check > * { flex: none; }
+/* `relative` keeps the rows' screen-reader words inside the list's own scroll, or they lengthen the dialog's. */
+.kit-st-dlg[data-asks] .kit-st-ck-list { position: relative; flex: 0 1 auto; min-height: 72px; }
+.kit-st-dlg[data-keyboard] { top: calc(100% - var(--kit-kb) - var(--kit-vvh) / 2); max-height: calc(var(--kit-vvh) - 48px); }
 .kit-st-dlg h2 { margin: 0; font: italic 800 22px/1.2 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); outline: none; }
 .kit-st-dlg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .kit-st-dlg[data-confirm] { width: max-content; min-width: min(320px, calc(100vw - 32px)); max-width: calc(100vw - 32px); padding: 28px 36px 26px; text-align: center; }

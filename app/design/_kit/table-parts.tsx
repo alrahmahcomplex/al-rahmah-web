@@ -1217,17 +1217,42 @@ const CHECK_ROWS: SaveCheckRow[] = [
   },
 ]
 
+// A new Follow-up date needs a reason; a new Assignee doesn't.
+const REASON_ROWS: SaveCheckRow[] = [
+  {
+    id: "a",
+    name: "ZUHURA SALIM MRISHO",
+    note: "S/N 142",
+    changes: [{ label: "Follow-up", from: "28 Dec 2026", to: "4 Jan 2027", needsReason: true }],
+  },
+  {
+    id: "b",
+    name: "ELIA JUMA NYONI",
+    note: "S/N 140",
+    changes: [{ label: "Assignee", from: "ASHA M.", to: "JUMA K." }],
+  },
+]
+
 export function SaveCheckCard() {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<"plain" | "reason" | null>(null)
+  const close = () => setOpen(null)
   return (
     <Card stack id="save-check" title="Save check">
       <div className="kp-rowx">
-        <Button variant="ghost" size="small" onClick={() => setOpen(true)}>
+        <Button variant="ghost" size="small" onClick={() => setOpen("plain")}>
           Open the Save check
         </Button>
+        <Button variant="ghost" size="small" onClick={() => setOpen("reason")}>
+          A change needs a reason
+        </Button>
       </div>
-      <SaveCheck open={open} rows={CHECK_ROWS} onSave={() => (setOpen(false), toast("3 changes saved.", { tone: "good" }))} onBack={() => setOpen(false)} />
-      <p className="kit-spec">Each changed row under its name, each change from its old value to the new in bold, and what else it does on an orange line.</p>
+      <SaveCheck open={open === "plain"} rows={CHECK_ROWS} onSave={() => (close(), toast("3 changes saved.", { tone: "good" }))} onBack={close} />
+      <SaveCheck open={open === "reason"} rows={REASON_ROWS} onSave={() => (close(), toast("2 changes saved.", { tone: "good" }))} onBack={close} />
+      <p className="kit-spec">
+        Each changed row under its name, each change from its old value to the new in bold, and what else it does on an orange line. When a change
+        needs a reason (<code>needsReason</code>), one Reason box sits under the list: Save stays off until it is written, and the page&apos;s save gets
+        the reason for every change that needs one. <code>reasonMin</code> sets the fewest characters it takes.
+      </p>
     </Card>
   )
 }

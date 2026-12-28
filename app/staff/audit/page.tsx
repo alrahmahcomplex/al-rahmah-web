@@ -1,17 +1,19 @@
 import type { Metadata } from "next"
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { parseRows } from "@/components/kit/rows"
 import { LIST_ROWS_COOKIE, listViewCookie } from "@/components/kit/shell/cookies"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { managesStaff } from "@/lib/services/staff-auth"
+import { getAuditActors } from "@/lib/services/system-audit"
 import { createClient } from "@/utils/supabase/server"
 
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { AuditBoard } from "./audit-board"
-import { AUDIT_ROWS, auditWindow, parseAuditBoard, windowKey } from "./board"
+import { AUDIT_ROWS, auditWindow, currentAddress, parseAuditBoard, windowKey } from "./board"
 import { auditChunk } from "./rows"
 
 export const metadata: Metadata = {
@@ -30,9 +32,15 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   const params = new URLSearchParams()
   for (const [name, value] of Object.entries(await searchParams)) for (const each of [value ?? []].flat()) params.append(name, each)
+  const supabase = await createClient()
+  // A link saved before the standard table opens the list it asked for.
+  if (currentAddress(params, () => undefined)) {
+    const actors = params.has("actor") ? await getAuditActors(supabase) : null
+    redirect(currentAddress(params, (id) => (actors?.ok ? actors.data.find((each) => each.id === id)?.name : undefined))!)
+  }
   const today = tanzaniaToday()
   const window = auditWindow(parseAuditBoard(params), today)
-  const [chunk, jar] = await Promise.all([auditChunk(await createClient(), { ...window, limit: FIRST }), cookies()])
+  const [chunk, jar] = await Promise.all([auditChunk(supabase, { ...window, limit: FIRST }), cookies()])
   if (!chunk.ok) {
     if (chunk.error === "forbidden") return <StaffForbidden title="Audit" thing="the audit log" />
     return (

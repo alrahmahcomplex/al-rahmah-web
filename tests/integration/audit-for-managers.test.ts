@@ -221,10 +221,14 @@ describe("what a manager's rows may be about", () => {
         goneFees: await did(sql, actor, { table: null, action: "record_deleted", scope: "payment", values: { kind: "fee_schedule", name: "2027" } }),
         settings: await did(sql, actor, { table: "sms_settings" }),
         unknown: await did(sql, actor, { table: "a_table_no_rule_names", scope: "lead" }),
+        assigned: await did(sql, actor, { table: null, lead: primary.id, action: "applicant_assigned", scope: "lead" }),
+        // A student's row needs a rule too.
+        unknownOfStudent: await did(sql, actor, { table: "a_table_no_rule_names", lead: primary.id, scope: "lead" }),
+        unknownAction: await did(sql, actor, { table: null, lead: primary.id, action: "an_action_no_rule_names", scope: "lead" }),
       })
 
       await manage(sql, primaryHead.roleId, managed)
-      const seen = ["primary", "primaryContact", "agent", "gone"]
+      const seen = ["primary", "primaryContact", "agent", "gone", "assigned"]
       // Their own actions follow the same rules.
       expect(await reads(sql, primaryHead.id, await lines(primaryHead.id))).toEqual(seen)
       expect(await reads(sql, primaryHead.id, await lines(await member(sql, managed)))).toEqual(seen)
@@ -232,7 +236,49 @@ describe("what a manager's rows may be about", () => {
       await manage(sql, primaryHead.roleId, managed, false)
       await manage(sql, head.roleId, managed)
       const all = await lines(await member(sql, managed))
-      expect(await reads(sql, head.id, all)).toEqual(Object.keys(all).filter((name) => !["settings", "unknown"].includes(name)))
+      expect(await reads(sql, head.id, all)).toEqual(Object.keys(all).filter((name) => name !== "settings" && !name.startsWith("unknown")))
+    })
+  })
+
+  test("a record search finds nothing about a student of the other school, not even their parent", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      await asSystem(sql)
+      const primary = await student(sql, "primary")
+      const secondary = await student(sql, "secondary")
+      // One parent, a child in each school.
+      await sql.query("update public.leads set guardian_contact_id = $2 where id = $1", [secondary.id, primary.contact])
+      // One line for each reader, as a role has one managing role.
+      const lines: number[] = []
+      for (const each of [head, primaryHead]) {
+        const managed = await role(sql)
+        await manage(sql, each.roleId, managed)
+        lines.push(await did(sql, await member(sql, managed), { table: "guardian_contacts", row: primary.contact, scope: "lead" }))
+      }
+      const { rows } = await sql.query("select id, admission_number as number from public.leads where id = any ($1)", [[primary.id, secondary.id]])
+      const numberOf = (id: string) => rows.find((each) => each.id === id).number as string
+      const finds = async (staff: string, record: string) =>
+        (await as(sql, staff, async () => (await sql.query("select id from public.audit_entries(record => $1)", [record])).rows)).some((each) => lines.includes(Number(each.id)))
+
+      for (const record of [secondary.id, numberOf(secondary.id)]) {
+        expect(await as(sql, primaryHead.id, async () => (await sql.query("select id from public.audit_entries(record => $1)", [record])).rows)).toEqual([])
+        expect(await finds(head.id, record)).toBe(true)
+      }
+      for (const record of [primary.id, numberOf(primary.id)]) expect(await finds(primaryHead.id, record)).toBe(true)
+    })
+  })
+
+  test("a deleted code they may not see answers like a code nobody held", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      await asSystem(sql)
+      const managed = await role(sql)
+      await manage(sql, head.roleId, managed)
+      const gone = (number: string): Line => ({ table: null, action: "record_deleted", scope: "lead", values: { kind: "promo_code", name: "X", number } })
+      await did(sql, SUPER_ADMIN.id, gone("ZZHIDDEN1"))
+      const seen = await did(sql, await member(sql, managed), gone("ZZSEEN1"))
+      const search = (record: string) => as(sql, head.id, async () => (await sql.query("select id from public.audit_entries(record => $1)", [record])).rows.map((each) => Number(each.id)))
+      expect(await search("ZZHIDDEN1")).toEqual([])
+      expect(await search("ZZNOBODY1")).toEqual([])
+      expect(await search("ZZSEEN1")).toEqual([seen])
     })
   })
 
@@ -245,7 +291,10 @@ describe("what a manager's rows may be about", () => {
       const line: Line = { table: "agent_status_changes", scope: "lead", action: "insert", values }
       const exported: Line = { table: "export_log", action: "insert", values: { kind: "students", filters: { query: "ZAINAB", class_name: "FORM 1" } } }
 
+      const deleted: Line = { table: null, action: "record_deleted", scope: "lead", values: { kind: "promo_code", name: "X", students: 3 } }
+
       await manage(sql, primaryHead.roleId, managed)
+      expect((await read(sql, primaryHead.id, await did(sql, actor, deleted)))?.new_values).toEqual({ kind: "promo_code", name: "X" })
       expect((await read(sql, primaryHead.id, await did(sql, actor, line)))?.new_values).toEqual({ kind: "retired" })
       expect((await read(sql, primaryHead.id, await did(sql, actor, exported)))?.new_values).toEqual({ kind: "students", filters: { class_name: "FORM 1" } })
       await manage(sql, primaryHead.roleId, managed, false)
@@ -331,10 +380,17 @@ test("every audited table and action has a rule, so a new one is hidden on purpo
     const { rows } = await sql.query(
       `select s.table_name::text as name from public.audit_scopes s where s.lead_id_column is null and public.audit_rule_of(s.table_name::text) is null
        union all
-       select k.kind from public.audit_action_kinds k where k.scope = 'staff_admin' and public.audit_rule_of(k.kind) is null
+       select k.kind from public.audit_action_kinds k where public.audit_rule_of(k.kind) is null
        union all
        select s.table_name::text from public.audit_scopes s where s.lead_id_column is not null
-         and coalesce(public.audit_rule_of(s.table_name::text), '') not in ('lead', 'payments')`,
+         and coalesce(public.audit_rule_of(s.table_name::text), '') not in ('lead', 'payments')
+       union all
+       -- Actions some functions write to audit_log themselves, so audit_action_kinds doesn't hold them.
+       select w.action from (
+         select distinct (regexp_matches(p.prosrc, 'insert into public\\.audit_log[^;]*?''([a-z_]+)'',\\s*jsonb_build_object', 'g'))[1] as action
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
+       ) w
+       where w.action <> 'record_deleted' and public.audit_rule_of(w.action) is null`,
     )
     // audit_scopes names its tables through regclass, so public ones print bare.
     expect(rows.map((row) => row.name)).toEqual([])

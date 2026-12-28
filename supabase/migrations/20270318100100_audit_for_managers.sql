@@ -21,8 +21,9 @@
 --      (staff_classes(), ADR 0011), and payments.view in the payment scope.
 --   6. A row about a staff member or a role shows only when the reader is, or
 --      then managed, that person or role.
---   7. A table audit_rule_of does not name shows nothing, so a table a later
---      migration audits stays hidden until it is given a rule.
+--   7. A table or action audit_rule_of does not name shows nothing, a
+--      student's included, so one a later migration audits stays hidden until
+--      it is given a rule.
 --
 -- Rollback: drop audit_entries, audit_staff, audit_related and the internal
 -- helpers below, and create audit_entries again from
@@ -118,9 +119,10 @@ revoke execute on function public.audit_managed_people() from public, anon, auth
 
 -- What a manager needs to see a row with no student of its own, by its table,
 -- or by its action when it changed no table. `lead`: every row names its
--- student, so one that doesn't is hidden. Null for a table not listed, which
--- hides it too; tests/integration/audit-for-managers.test.ts fails until a
--- newly audited table is listed.
+-- student, so one that doesn't is hidden. Null for a table or action not
+-- listed, which hides its rows, a student's too;
+-- tests/integration/audit-for-managers.test.ts fails until a newly audited
+-- one is listed. A deleted record's line has its own rule, audit_deleted_shown.
 create function public.audit_rule_of(subject text)
 returns text
 language sql
@@ -132,7 +134,9 @@ as $$
             'leads', 'interviews', 'follow_ups', 'follow_up_records', 're_applications', 'reopening_requests',
             'discount_requests', 'lead_fee_profiles', 'lead_sibling_results', 'seat_calls', 'sibling_group_members',
             'whatsapp_group_invitations', 'lost_seats', 'payment_adjustments', 'school_fee_payments',
-            'school_fee_refunds', 'seat_placements', 'sibling_fee_edits'
+            'school_fee_refunds', 'seat_placements', 'sibling_fee_edits',
+            -- Actions on a student.
+            'admission_sms_sent', 'applicant_assigned', 'result_released', 'result_sms_failed', 'seat_priority_changed'
         ) then 'lead'
         when subject = 'guardian_contacts' then 'contact'
         when subject = 'sibling_groups' then 'group'
@@ -174,8 +178,8 @@ $$;
 revoke execute on function public.audit_deleted_shown(jsonb, public.lead_class[], boolean, boolean) from public, anon, authenticated, service_role;
 
 -- An entry's values as a manager may read them. A row about one thing can
--- list other students: who an agent's or a discount's change touched, the
--- brothers' and sisters' fees a Sibling fee edit moved, what an export
+-- list or count other students: who an agent's or a discount's change or
+-- deletion touched, the brothers' and sisters' fees a Sibling fee edit moved, what an export
 -- searched for. Someone who sees one school reads the row without them, as
 -- those tables' own policies keep them back (ADR 0011).
 create function public.audit_values_shown(details jsonb, sees_both boolean, sees_payments boolean)
@@ -186,7 +190,7 @@ set search_path = ''
 as $$
     select (details
         - case when sees_both then '{}'::text[]
-               else array['lead_ids', 'student_count', 'fee_change_count', 'changes', 'sibling_lead_ids'] end
+               else array['lead_ids', 'student_count', 'students', 'fee_change_count', 'changes', 'sibling_lead_ids'] end
         - case when sees_payments then '{}'::text[] else array['school_fees'] end)
         #- case when sees_both then '{}'::text[] else '{filters,query}'::text[] end;
 $$;
@@ -288,7 +292,12 @@ begin
 
     if record_text is not null then
         if upper(record_text) ~ '^ADMSN-[0-9]{5}$' then
-            select l.id into record_lead from public.leads l where l.admission_number = upper(record_text);
+            -- A student the caller can't see finds nothing, their parent or
+            -- guardian's rows included: those would tie the number to a
+            -- family the caller knows from the other school.
+            select l.id into record_lead
+            from public.leads l
+            where l.admission_number = upper(record_text) and (reads_all or (sees_leads and l.class_name = any (classes)));
             -- A deleted student's number matches its record_deleted line.
             if record_lead is null then
                 select a.row_id into deleted_id
@@ -327,13 +336,18 @@ begin
                   and public.discount_code_key(a.new_values ->> 'number') = public.discount_code_key(typed_code)
                 order by a.id desc
                 limit 1;
-                if deleted_id is null then
+                -- A manager gets the same empty answer for a code nobody
+                -- held as for a deletion they may not see.
+                if deleted_id is null and reads_all then
                     raise exception 'invalid';
                 end if;
-                record_id := deleted_id;
+                record_id := coalesce(deleted_id, '00000000-0000-0000-0000-000000000000'::uuid);
+                deleted_id := record_id;
             end;
             if record_id is distinct from deleted_id then
-                select l.id into record_lead from public.leads l where l.id = record_id;
+                select l.id into record_lead
+                from public.leads l
+                where l.id = record_id and (reads_all or (sees_leads and l.class_name = any (classes)));
             end if;
         end if;
     end if;
@@ -389,10 +403,12 @@ begin
           ))
           -- What it is about: something the reader's role may see.
           and case
-              when a.lead_id is not null then
-                  sees_leads and (a.scope <> 'payment' or sees_payments) and l.class_name = any (classes)
               when a.action = 'record_deleted' then
                   public.audit_deleted_shown(a.new_values, classes, sees_leads, sees_payments)
+              -- No rule names it: hidden, whoever it is about.
+              when coalesce(public.audit_rule_of(coalesce(a.table_name, a.action)), 'hidden') = 'hidden' then false
+              when a.lead_id is not null then
+                  sees_leads and (a.scope <> 'payment' or sees_payments) and l.class_name = any (classes)
               else case public.audit_rule_of(coalesce(a.table_name, a.action))
                   when 'contact' then sees_leads and exists (
                       select 1 from public.leads c

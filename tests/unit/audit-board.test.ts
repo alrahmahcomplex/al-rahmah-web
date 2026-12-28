@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { AUDIT_COLUMNS, auditHref, auditTerms, auditWindow, EMPTY_AUDIT_BOARD, parseAuditBoard, passes, recordAsked, sortRows, windowKey, type AuditBoardRow } from "@/app/staff/audit/board"
+import { AUDIT_COLUMNS, auditHref, auditTerms, auditWindow, currentAddress, EMPTY_AUDIT_BOARD, parseAuditBoard, passes, recordAsked, sortRows, windowKey, type AuditBoardRow } from "@/app/staff/audit/board"
 import { chunkHref, readChunkAsk } from "@/app/staff/audit/chunk-address"
 import { entryLink } from "@/app/staff/audit/entry-link"
 import { navFor, STAFF_NAV } from "@/app/staff/navigation"
@@ -94,6 +94,29 @@ describe("the Audit list", () => {
   it("keeps the list in the address", () => {
     const href = "/staff/audit?q=asha&date=2026-12-01..2026-12-05&area=lead&sort=date&dir=asc&page=2&rows=50&open=12"
     expect(auditHref(board(href.split("?")[1]))).toBe(href)
+  })
+})
+
+describe("a link saved before the standard table", () => {
+  const STAFF = "5aff0000-0000-4000-8000-000000000001"
+  const now = (query: string) => currentAddress(new URLSearchParams(query), (id) => (id === STAFF ? "TEST ADMISSIONS" : undefined))
+
+  it.each([
+    ["an Admission Number becomes the search", "record=admsn-90001", "q=ADMSN-90001&rows=25"],
+    ["a record id does too", `record=${LEAD}`, `q=${LEAD}&rows=25`],
+    ["days become the Date filter, from its first page", "from=2026-08-01&to=2026-08-31&page=4", "date=2026-08-01..2026-08-31&rows=25"],
+    ["one end stays open", "to=2026-08-31&area=payment", "date=..2026-08-31&area=payment&rows=25"],
+    ["a staff id becomes their name", `actor=${STAFF}`, "actor=TEST+ADMISSIONS&rows=25"],
+    ["a system actor becomes its label", "actor=public_form", "actor=Admission+form&rows=25"],
+    ["someone it can't name, and a day it can't read, narrow nothing", `actor=${LEAD}&from=yesterday`, "rows=25"],
+  ])("%s", (_, old, query) => {
+    expect(now(old)).toBe(`/staff/audit?${query}`)
+    // Once sent on, it isn't sent on again.
+    expect(now(query)).toBeNull()
+  })
+
+  it.each(["", "q=asha&date=2026-12-01&page=2", "actor=TEST+ADMISSIONS&record=ASHA+JUMA"])("leaves a current one alone: %s", (query) => {
+    expect(now(query)).toBeNull()
   })
 })
 

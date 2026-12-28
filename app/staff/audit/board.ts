@@ -1,6 +1,6 @@
 import { parseRows, type RowsPerPage } from "@/components/kit/rows"
-import { matchesAdmission, parsePage, searchTerms, startsNameWord } from "@/lib/list-board"
-import { AUDIT_AREAS } from "@/lib/services/system-audit"
+import { DAY, matchesAdmission, parsePage, searchTerms, startsNameWord } from "@/lib/list-board"
+import { AUDIT_AREAS, SYSTEM_ACTORS } from "@/lib/services/system-audit"
 import {
   parseTableAddress,
   passesFilters,
@@ -160,6 +160,34 @@ export function parseAuditBoard(params: Params, rows: RowsPerPage = AUDIT_ROWS):
     rows: parseRows(params.get("rows")) ?? rows,
     open: /^\d{1,15}$/.test(open) ? Number(open) : null,
   }
+}
+
+/**
+ * The address a link saved before the standard table means now, or null for a
+ * link that is already current. It asked `from` and `to` for days, `actor` for
+ * a staff id or a system actor's code, and `record` for an Admission Number
+ * or a record id; the page number it named counted other pages.
+ */
+export function currentAddress(params: URLSearchParams, nameOf: (staffId: string) => string | undefined): string | null {
+  const [from, to] = ["from", "to"].map((name) => params.get(name) ?? "").map((day) => (DAY.test(day) ? day : ""))
+  const actor = params.get("actor") ?? ""
+  const system = SYSTEM_ACTORS.find((each) => each.value === actor)?.label
+  const record = recordAsked(params.get("record") ?? "")
+  if (!params.has("from") && !params.has("to") && !system && !RECORD_ID.test(actor) && !record) return null
+
+  const next = new URLSearchParams(params)
+  for (const name of ["from", "to", "page"]) next.delete(name)
+  if (from || to) next.set("date", `${from}..${to}`)
+  if (system || RECORD_ID.test(actor)) {
+    const name = system ?? nameOf(actor.toLowerCase())
+    if (name) next.set("actor", name)
+    else next.delete("actor")
+  }
+  if (record) {
+    next.set("q", record)
+    next.delete("record")
+  }
+  return auditHref(parseAuditBoard(next))
 }
 
 /** The Audit page's address for a list. It always names its rows per page, so a shared address shows the same rows on any computer. */

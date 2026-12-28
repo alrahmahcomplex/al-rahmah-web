@@ -847,6 +847,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { schedule_year: "2027" },
     agent: { refused: "forbidden" },
   },
+  // Its Export and Print (#826): the custodians, the phones only with leads.export.
+  "public.enrollment_custodians(schedule_year integer, with_phones boolean)": {
+    roles: ["authenticated"],
+    args: { schedule_year: "2027", with_phones: "true" },
+    agent: { refused: "forbidden" },
+  },
   "public.interview_year_counts()": {
     roles: ["authenticated"],
     args: {},

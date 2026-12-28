@@ -12,6 +12,7 @@ import { agentRecordHref } from "../agents/outcome"
 import { becauseText } from "../applicants/[id]/history/because"
 import { LEAD_HISTORY_LABELS, describeLeadAuditEntry, type MatchStep, type MatchTimeline } from "../applicants/[id]/history/describe"
 import { capitalize, formatAuditDate, formatAuditTime, formatOnOff, formatPercent, formatRawScalar, formatTzs, formatYesNo } from "./format"
+import { ENROLLMENT_COLUMN_LABELS } from "../enrollments/board"
 import { COLUMN_LABELS } from "../interviews/column-words"
 import { PROMO_COLUMN_LABELS } from "../promo-codes/board"
 import { RECORD_DELETED_EVENT, recordDeletedLine, recordDeletedRecord } from "./record-deleted"
@@ -175,6 +176,7 @@ const EXPORT_KINDS: Readonly<Record<string, string>> = {
   interviews: "Interviews",
   promo_codes: "Promo codes",
   agents: "Marketing Agents",
+  enrollments: "Enrollments",
 }
 
 // What one row of an export is called; a student unless the table is said here.
@@ -192,6 +194,7 @@ const EXPORT_TABLE_COLUMNS: Readonly<Record<string, Readonly<Record<string, stri
   interviews: COLUMN_LABELS,
   promo_codes: PROMO_COLUMN_LABELS,
   agents: AGENT_COLUMN_LABELS,
+  enrollments: ENROLLMENT_COLUMN_LABELS,
 }
 
 const exportColumnWords = (column: string, kind: unknown) => (EXPORT_TABLE_COLUMNS[String(kind)] ?? EXPORT_COLUMN_HEADERS)[column] ?? column
@@ -864,6 +867,12 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
       return {
         record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Agents" },
         link: { label: "Open Agents", href: "/staff/agents" },
+      }
+    }
+    if (newValues.kind === "enrollments") {
+      return {
+        record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Enrollments" },
+        link: { label: "Open Enrollments", href: "/staff/enrollments" },
       }
     }
     if (newValues.kind === "promo_codes") {

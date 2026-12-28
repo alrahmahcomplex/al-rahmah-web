@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
+import { ENROLLMENT_COLUMN_LABELS } from "@/app/staff/enrollments/board"
 import { INTERVIEW_COLUMNS } from "@/app/staff/interviews/board"
 import { PROMO_COLUMNS } from "@/app/staff/promo-codes/board"
 import { recordTableExport, type TableExportRecord } from "@/lib/services/table-export"
@@ -94,6 +95,33 @@ describe("recording a table's export", () => {
     const exporter = await createThrowawayStaff(["leads.view", "leads.export"])
     expect(await recordTableExport(await signedIn(exporter), withMobile)).toEqual({ ok: true, data: null })
     expect(await logsOf(exporter.id)).toMatchObject([{ kind: "agents", columns: ["agent", "mobile"] }])
+  })
+
+  test("the Enrollments table's money goes out only with payments.view, and a custodian's phone only with leads.export", async () => {
+    const RECORDED: TableExportRecord = { kind: "enrollments", columns: ["status", "since", "student", "stream", "custodian"], rowCount: 4, output: "xlsx", enrollmentYear: 2027, scope: "full" }
+    const MONEY = ["enrolled_by", "fee", "discount", "paid", "balance", "next", "due"]
+    const [plain, money, contacts, both] = await Promise.all(
+      [["leads.view"], ["leads.view", "payments.view"], ["leads.view", "leads.export"], ["leads.view", "payments.view", "leads.export"]].map(async (permissions) => {
+        const staff = await createThrowawayStaff(permissions)
+        return { id: staff.id, client: await signedIn(staff) }
+      }),
+    )
+    const record = (who: typeof plain, columns: readonly string[]) => recordTableExport(who.client, { ...RECORDED, columns })
+    const refused = { ok: false, error: "forbidden" }
+    for (const column of MONEY) for (const who of [plain, contacts]) expect(await record(who, ["student", column]), column).toEqual(refused)
+    for (const who of [plain, money]) expect(await record(who, ["student", "custodian_phone"])).toEqual(refused)
+    for (const who of [plain, money, contacts]) expect(await logsOf(who.id)).toEqual([])
+    // The year is this table's own.
+    expect(await recordTableExport(plain.client, { ...RECORDED, enrollmentYear: null })).toEqual({ ok: false, error: "invalid" })
+
+    const done = { ok: true, data: null }
+    expect(await record(plain, RECORDED.columns)).toEqual(done)
+    expect(await record(money, ["student", ...MONEY])).toEqual(done)
+    expect(await record(contacts, ["student", "custodian_phone"])).toEqual(done)
+    // Every column the page can take, by its own key.
+    const every = Object.keys(ENROLLMENT_COLUMN_LABELS)
+    expect(await record(both, every)).toEqual(done)
+    expect(await logsOf(both.id)).toEqual([{ kind: "enrollments", columns: every, row_count: 4, output: "xlsx", filters: { enrollment_year: 2027, scope: "full" } }])
   })
 
   test("a record that isn't the table's own shape is refused", async () => {

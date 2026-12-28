@@ -9,7 +9,7 @@ import { counted } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import type { PrintedTable, TableOutput, TableScope } from "@/lib/table-file"
-import { scopeRows, takenColumns } from "@/lib/table-out"
+import { fullTableColumns, scopeRows, takenColumns } from "@/lib/table-out"
 import { tableQuery, type SeenRows, type TablePage, type TableState } from "@/lib/table-page"
 
 import type { PrintAnswer, TakeOutAsk } from "./take-out"
@@ -82,7 +82,7 @@ export function TableMore<Row>({
   const counts: ScopeCounts = {
     current_view: { columns: taken.length, rows: scopeRows(table, "current_view", rows, state).length },
     unfiltered: { columns: taken.length, rows: rows.length },
-    full: { columns: all.length, rows: rows.length },
+    full: { columns: fullTableColumns(table, permissions).length, rows: rows.length },
   }
   const ask = (choice: TableScope): TakeOutAsk => ({
     year: year === null ? "" : String(year),

@@ -1,10 +1,10 @@
 import { DEFAULT_ROWS, type RowsPerPage } from "@/components/kit/rows"
-import { tzs } from "@/lib/format"
+import { spacedPhone, tzs } from "@/lib/format"
 import { matchesAdmission, startsNameWord } from "@/lib/list-board"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
-import type { EnrolledBy, EnrollmentListItem } from "@/lib/services/enrollment-list"
+import type { EnrolledBy, EnrollmentCustodian, EnrollmentListItem } from "@/lib/services/enrollment-list"
 import { DAY_OR_BOARDING, LEAD_CLASSES, STUDENT_GENDERS } from "@/lib/services/leads"
-import { EMPTY_TABLE, parseTableState, seenTable, tableQuery, type PageColumn, type TablePage, type TableState } from "@/lib/table-page"
+import { EMPTY_TABLE, parseTableState, seenTable, tableQuery, type FullTableColumn, type PageColumn, type TablePage, type TableState } from "@/lib/table-page"
 
 // The Enrollments list on the standard table (#825, prototype v6): its
 // columns, search, filters, sort and pages, worked out in the browser over the
@@ -17,7 +17,11 @@ import { EMPTY_TABLE, parseTableState, seenTable, tableQuery, type PageColumn, t
 // exist and Status is Enrolled or Holding a seat. `streams` are the names the
 // Stream filter offers, which differ from year to year.
 
-export type BoardRow = EnrollmentListItem & { id: string }
+export type BoardRow = EnrollmentListItem & {
+  id: string
+  /** Only in Export and Print's Full table (table-source.ts). The page's own rows never hold it. */
+  custodian?: EnrollmentCustodian
+}
 
 /** The students as rows, each name in capitals however it was typed. */
 export const boardRows = (students: readonly EnrollmentListItem[]): BoardRow[] =>
@@ -62,6 +66,21 @@ const MONEY: PageColumn<BoardRow>["needsToSee"] = {
   permission: "payments.view",
   without: (row) => ({ ...row, money: null }),
 }
+
+// What Full table adds in Export and Print (#826). Everyone on the page may
+// take the custodian's name; the phone needs leads.export.
+const FULL_TABLE: readonly FullTableColumn<BoardRow>[] = [
+  { key: "custodian", label: "Custodian", noneLabel: "No custodian on file", type: "text", value: (row) => row.custodian?.name?.toUpperCase() ?? null },
+  {
+    key: "custodian_phone",
+    label: "Custodian phone",
+    type: "text",
+    value: (row) => (row.custodian?.phone ? spacedPhone(row.custodian.phone) : null),
+    needsToTakeOut: "leads.export",
+  },
+]
+
+export const NOUNS = ["student", "students"] as const
 
 // ---------- the Stream filter's address ----------
 
@@ -144,13 +163,19 @@ export function enrollmentsTable({ money, streams }: { money: boolean; streams: 
     // The two have different columns, so on a shared computer they don't share a saved view.
     viewKey: money ? "enrollments" : "enrollments-plain",
     title: "Enrollments",
-    nouns: ["student", "students"],
+    nouns: NOUNS,
     columns,
+    fullTable: FULL_TABLE,
     matches: matchesSearch,
     order: newestFirst,
     yearly: true,
   }
 }
+
+/** Every column's name, by key, for the Activity log. A key is kept in the view cookie and in the export record (record_table_export), so it never changes. */
+export const ENROLLMENT_COLUMN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  [...enrollmentsTable({ money: true, streams: [] }).columns, ...FULL_TABLE].map(({ key, label }) => [key, label]),
+)
 
 // ---------- search and order ----------
 

@@ -11,10 +11,14 @@ import { formatDate } from "@/lib/school-calendar"
 import type { CellValue } from "@/lib/table-board"
 import type { PageColumn, SeenRows } from "@/lib/table-page"
 
+import { TableMore, type MoreItem } from "../_table/table-more"
 import { useTableList, useTableState } from "../_table/use-table-page"
 import { enrollmentsHref, enrollmentsTable, nextIsOverdue, type BoardRow, type ColumnKey, type EnrollmentsTable } from "./board"
 import { EnrollmentSheet } from "./enrollment-sheet"
+import { printEnrollments } from "./file-actions"
 import { recordFromEnrollments } from "./record-link"
+
+const MORE: readonly MoreItem[] = ["export", "print"]
 
 // What a sort button says the next press does.
 const USUAL = "back to the newest first"
@@ -129,7 +133,24 @@ export function EnrollmentsBoard({
 
   return (
     <>
-      <PageHeader title="Enrollments" count={rows.length} countLabel={`${rows.length} ${noun(rows.length)} for ${year}`} />
+      <PageHeader
+        title="Enrollments"
+        count={rows.length}
+        countLabel={`${rows.length} ${noun(rows.length)} for ${year}`}
+        more={
+          <TableMore
+            table={table}
+            year={year}
+            rows={rows}
+            state={state}
+            shown={list.drawn.map((column) => column.key)}
+            items={MORE}
+            exportPath="/staff/enrollments/export"
+            printAction={printEnrollments}
+            permissions={permissions}
+          />
+        }
+      />
       <TableStage>
         <ToolsRow table>
           <SearchField value={state.q} onChange={(q) => set({ q })} label={`Search the ${year} students by name or Admission Number`} placeholder="Search a name or Admission Number" />

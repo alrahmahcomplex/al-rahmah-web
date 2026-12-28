@@ -4,6 +4,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover"
 import { useId, useState } from "react"
 
 import { Icon } from "@/components/icons"
+import { tzs } from "@/lib/format"
 import { readRange, type Range } from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
@@ -130,7 +131,9 @@ export function DateRangePanel({
  * as "In %."), then From and To boxes in the kit's 44px pills. The list
  * narrows as a box changes; an empty box leaves that end open. With `column`,
  * the filter under a standard table's column name: no heading or hint, and
- * the boxes take whole numbers of up to six figures.
+ * the boxes take whole numbers of up to six figures. With `money` as well, an
+ * amount of up to nine figures reads "TZS 3,900,000" as it is typed, and the
+ * boxes stand one under the other; the range stays plain digits.
  */
 export function NumberRangePanel({
   label,
@@ -144,6 +147,7 @@ export function NumberRangePanel({
   canReset,
   words = { from: "From", to: "To", between: "to" },
   column,
+  money: inShillings,
 }: {
   label: string
   hint?: string
@@ -161,8 +165,11 @@ export function NumberRangePanel({
   words?: { from: string; to: string; between: string }
   /** The variant under a column's name. */
   column?: boolean
+  /** With `column`: whole shillings. `value` and `placeholders` are plain digits, as `onChange` gives them. */
+  money?: boolean
 }) {
   const id = useId()
+  const money = column && inShillings
   // The boxes keep what is typed. The page may read it back in order, or drop it while an end can't be read
   // (an address does both); a value that only reads the typed text back that way changes neither box.
   const [range, setRange] = useState<Range>(value ?? NO_RANGE)
@@ -188,9 +195,12 @@ export function NumberRangePanel({
         type={column ? "text" : "number"}
         inputMode={column ? "numeric" : "decimal"}
         autoComplete="off"
-        value={range[end]}
-        placeholder={placeholder}
-        onChange={(event) => set(end, column ? event.target.value.replace(/\D/g, "").slice(0, 6) : event.target.value)}
+        value={money ? shillings(range[end]) : range[end]}
+        placeholder={money ? shillings(placeholder) : placeholder}
+        onChange={(event) => {
+          if (money) set(end, typeShillings(event.target, (event.nativeEvent as InputEvent).inputType === "deleteContentForward"))
+          else set(end, column ? digitsIn(event.target.value).slice(0, 6) : event.target.value)
+        }}
         aria-label={`${label}, ${word.toLowerCase()}`}
         aria-describedby={hint && !column ? `${id}-h` : undefined}
       />
@@ -212,11 +222,13 @@ export function NumberRangePanel({
             )}
           </p>
         )}
-        <div className="kit-nrange">
+        <div className="kit-nrange" data-money={money ? "" : undefined}>
           {box("from", words.from, placeholders[0])}
-          <span className="kit-nrange-to" aria-hidden="true">
-            {words.between}
-          </span>
+          {!money && (
+            <span className="kit-nrange-to" aria-hidden="true">
+              {words.between}
+            </span>
+          )}
           {box("to", words.to, placeholders[1])}
         </div>
       </section>
@@ -227,6 +239,29 @@ export function NumberRangePanel({
       </PopFoot>
     </div>
   )
+}
+
+const digitsIn = (text: string) => text.replace(/\D/g, "")
+const shillings = (digits: string) => (digits === "" ? "" : tzs(Number(digits)))
+
+/**
+ * What was just typed in a money box, as plain digits. The box is written
+ * again as shillings at once, with the caret after the same digit as before:
+ * left to React, the new commas would send it to the end. Deleting forwards
+ * goes past a comma, so the next press deletes the digit after it.
+ */
+function typeShillings(input: HTMLInputElement, forwards: boolean): string {
+  const typed = digitsIn(input.value)
+  const digits = typed.replace(/^0+(?=\d)/, "").slice(0, 9)
+  const zeros = typed.length - typed.replace(/^0+(?=\d)/, "").length
+  const before = digitsIn(input.value.slice(0, input.selectionStart ?? input.value.length)).length - zeros
+  const text = shillings(digits)
+  let at = Math.max(0, text.search(/\d/))
+  for (let passed = 0; passed < before && at < text.length; at += 1) if (/\d/.test(text[at])) passed += 1
+  if (forwards && text[at] === ",") at += 1
+  input.value = text
+  input.setSelectionRange(at, at)
+  return digits
 }
 
 const NO_RANGE: Range = { from: "", to: "" }

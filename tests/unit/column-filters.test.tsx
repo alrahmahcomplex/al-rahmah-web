@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ChoicesPanel } from "@/components/kit/list-tools"
+import { StandardTable, type StandardColumn } from "@/components/kit/standard-table"
+import { createDraftStore } from "@/components/kit/table-drafts"
 import { ChangeView, DateRangePanel, NumberRangePanel } from "@/components/kit/table-filters"
 import { ColumnValuePanel } from "@/components/kit/value-list"
-import type { Range } from "@/lib/table-board"
+import { parseColumnFilter, writeTableAddress, type Range } from "@/lib/table-board"
 
 // The filters under a standard table's column names, and Change view (#811).
 
@@ -110,6 +112,105 @@ describe("a number column's boxes", () => {
     const from = screen.getByLabelText("Score, from") as HTMLInputElement
     fireEvent.change(from, { target: { value: "5a0" } })
     expect(from.value).toBe("50")
+  })
+})
+
+describe("a money column's boxes", () => {
+  function Fees({ start = null, onRange = noop }: { start?: Range | null; onRange?: (range: Range | null) => void }) {
+    const [value, setValue] = useState<Range | null>(start)
+    const change = (next: Range | null) => {
+      setValue(next)
+      onRange(next)
+    }
+    return <NumberRangePanel label="School fee" value={value} onChange={change} placeholders={["0", "3900000"]} clearLabel="Show every school fee" onDone={noop} column money />
+  }
+  const from = () => screen.getByLabelText<HTMLInputElement>("School fee, from")
+  const to = () => screen.getByLabelText<HTMLInputElement>("School fee, to")
+  /** What the browser does with a key: the box's new text with the caret in it, marked "|", then the input event. */
+  const key = (box: HTMLInputElement, marked: string, inputType = "insertText") => {
+    const caret = marked.indexOf("|")
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box, marked.replace("|", ""))
+    box.setSelectionRange(caret, caret)
+    fireEvent(box, new InputEvent("input", { bubbles: true, inputType }))
+    return `${box.value.slice(0, box.selectionStart!)}|${box.value.slice(box.selectionStart!)}`
+  }
+
+  it("read as shillings, up to nine digits, and give the page plain digits", () => {
+    const onRange = vi.fn()
+    render(<Fees onRange={onRange} />)
+    expect([from().placeholder, to().placeholder]).toEqual(["TZS 0", "TZS 3,900,000"])
+    fireEvent.change(from(), { target: { value: "1900000" } })
+    fireEvent.change(to(), { target: { value: "TZS 1,234,567,890" } })
+    expect([from().value, to().value]).toEqual(["TZS 1,900,000", "TZS 123,456,789"])
+    expect(onRange).toHaveBeenLastCalledWith({ from: "1900000", to: "123456789" })
+  })
+
+  it("survive a reload of the address, which keeps plain digits", () => {
+    const column = { key: "fee", type: "number" as const, value: () => 0 }
+    const params = new URLSearchParams()
+    const onRange = (range: Range | null) => writeTableAddress(params, [column], { filters: range ? { fee: { range } } : {}, sort: null })
+    const { unmount } = render(<Fees onRange={onRange} />)
+    fireEvent.change(from(), { target: { value: "1900000" } })
+    fireEvent.change(to(), { target: { value: "3900000" } })
+    expect(params.toString()).toBe("fee=1900000..3900000")
+    unmount()
+    const read = parseColumnFilter(params, column)
+    render(<Fees start={read && "range" in read ? read.range : null} />)
+    expect([from().value, to().value]).toEqual(["TZS 1,900,000", "TZS 3,900,000"])
+  })
+
+  it("show the address's range, and empty at the reset", () => {
+    render(<Fees start={{ from: "1000000", to: "3900000" }} />)
+    expect([from().value, to().value]).toEqual(["TZS 1,000,000", "TZS 3,900,000"])
+    press("Show every school fee")
+    expect([from().value, to().value]).toEqual(["", ""])
+  })
+
+  it.each([
+    ["typing in the middle", "TZS 1,92|00,000", undefined, "TZS 19,2|00,000"],
+    ["deleting in the middle", "TZS 1,|00,000", "deleteContentBackward", "TZS 1|00,000"],
+    ["deleting a comma backwards goes before it", "TZS 1|900,000", "deleteContentBackward", "TZS 1|,900,000"],
+    ["deleting a comma forwards goes after it", "TZS 1|900,000", "deleteContentForward", "TZS 1,|900,000"],
+    ["a letter changes nothing", "TZS 1,9x|00,000", undefined, "TZS 1,9|00,000"],
+    ["typing at the end", "TZS 1,900,0005|", undefined, "TZS 19,000,005|"],
+    ["typing after a lone zero", "TZS 05|", undefined, "TZS 5|"],
+    ["deleting the last digit", "TZS |", "deleteContentBackward", "|"],
+  ])("keep the caret: %s", (_, typed, inputType, left) => {
+    render(<Fees start={{ from: "1900000", to: "" }} />)
+    expect(key(from(), typed, inputType)).toBe(left)
+  })
+})
+
+describe("an overdue date", () => {
+  it("goes by the date the cell shows, and never on an empty one", () => {
+    const columns: StandardColumn<{ id: string; due: string | null }>[] = [
+      { key: "due", type: "date", label: "Due", width: 120, value: (row) => row.due, overdue: (_row, day) => day < "2027-05-20", noneLabel: "None", editable: true },
+    ]
+    const store = createDraftStore({ storage: null })
+    render(
+      <StandardTable
+        label="Dates due"
+        columns={columns}
+        rows={[
+          { id: "a", due: "2027-05-03" },
+          { id: "b", due: "2027-09-06" },
+          { id: "c", due: null },
+        ]}
+        edit={{ store }}
+        editing
+        rowKey={(row) => row.id}
+        filters={{}}
+        onFilter={noop}
+        sort={null}
+        onSort={noop}
+        listValues={() => []}
+        columnValues={() => []}
+        rowLabel={(row) => row.id}
+      />,
+    )
+    expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2027-05-03, overdue", "2027-09-06", "None"])
+    act(() => store.set([{ id: "a", key: "due", from: "2027-05-03", to: "2027-06-01" }]))
+    expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2027-06-01, changed", "2027-09-06", "None"])
   })
 })
 

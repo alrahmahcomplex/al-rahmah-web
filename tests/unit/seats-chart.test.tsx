@@ -26,7 +26,8 @@ describe("the Seats chart on Seats", () => {
   it("scrolls to the card again when the address already names it", () => {
     const scrolled = card()
     window.location.hash = "#seats-kg-1"
-    fireEvent.click(screen.getByRole("link", { name: /KG 1/ }))
+    // Prevented, so the link does not load the page again.
+    expect(fireEvent.click(screen.getByRole("link", { name: /KG 1/ }))).toBe(false)
     expect(scrolled).toHaveBeenCalledOnce()
   })
 

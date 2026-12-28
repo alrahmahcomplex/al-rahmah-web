@@ -1,6 +1,7 @@
 import { DEFAULT_ROWS } from "@/components/kit/rows"
+import { parseYear } from "@/lib/list-board"
 
-import { interviewsHref, parseBoard, parseYear } from "./board"
+import { interviewsHref, parseBoard } from "./board"
 
 // View full record in the Interviews side sheet opens the student's record on
 // its Interview tab, carrying the list it came from in `from`, so the record's

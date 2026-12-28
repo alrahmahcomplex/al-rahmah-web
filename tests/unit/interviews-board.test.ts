@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { boardQuery, INTERVIEW_COLUMNS, parseBoard, passes, searchTerms, sortRows, type BoardRow } from "@/app/staff/interviews/board"
+import { boardQuery, INTERVIEW_COLUMNS, INTERVIEWS_TABLE, parseBoard, type BoardRow } from "@/app/staff/interviews/board"
+import { searchTerms } from "@/lib/list-board"
 import { isDefaultView, parseView, shownColumns, takesOneValue, writeView } from "@/lib/table-board"
+import { passes, sortRows } from "@/lib/table-page"
 
 // Interviews on the standard table (#798): every address the list wrote
 // before opens the same rows. The expected S/Ns were read from the list's
@@ -81,7 +83,8 @@ const ROWS: BoardRow[] = [
 const listed = (address: string) => {
   const state = parseBoard(new URLSearchParams(address))
   return sortRows(
-    ROWS.filter((each) => passes(each, state, searchTerms(state.q))),
+    INTERVIEWS_TABLE,
+    ROWS.filter((each) => passes(INTERVIEWS_TABLE, each, state, searchTerms(state.q))),
     state.sort,
   ).map((each) => each.serialNumber)
 }

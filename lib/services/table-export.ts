@@ -16,7 +16,8 @@ export type TableExportRecord = {
   columns: readonly string[]
   rowCount: number
   output: TableOutput | "print"
-  enrollmentYear: number
+  /** Null on a page without an enrollment year. */
+  enrollmentYear: number | null
   scope: TableScope
 }
 
@@ -28,7 +29,7 @@ export async function recordTableExport(supabase: SupabaseClient, record: TableE
     columns: record.columns,
     row_count: record.rowCount,
     output: record.output,
-    filters: { enrollment_year: record.enrollmentYear, scope: record.scope },
+    filters: { ...(record.enrollmentYear !== null && { enrollment_year: record.enrollmentYear }), scope: record.scope },
   })
   if (!error) return { ok: true, data: null }
   // 42501: the function isn't granted to the caller at all, as for someone signed out.

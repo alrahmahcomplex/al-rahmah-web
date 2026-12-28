@@ -4,15 +4,17 @@ import { cookies } from "next/headers"
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
 import { LIST_ROWS_COOKIE, listViewCookie } from "@/components/kit/shell/cookies"
+import { parseYear } from "@/lib/list-board"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { listInterviewYearCounts, listYearInterviews } from "@/lib/services/interview-list"
 import { listYearReleaseStatus } from "@/lib/services/result-release"
 import { createClient } from "@/utils/supabase/server"
 
+import { seenRows } from "../_table/seen-rows"
 import { NoAccessPage } from "../no-access/no-access-page"
 import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { requireStaff } from "../session"
-import { defaultInterviewYear, parseYear } from "./board"
+import { defaultInterviewYear, INTERVIEWS_TABLE } from "./board"
 import { InterviewsBoard } from "./interviews-board"
 import { boardRows } from "./rows"
 
@@ -65,7 +67,7 @@ export default async function InterviewsPage({
   const [list, statuses] = askedYear ?? (await readYear(year))
   if (!list.ok || !statuses.ok) return <Unavailable />
 
-  const rows = boardRows(list.data, statuses.data)
+  const rows = seenRows(INTERVIEWS_TABLE, staff, boardRows(list.data, statuses.data))
 
   // The year on show is offered even when it has no registrations, so the
   // year list always says which one is open.

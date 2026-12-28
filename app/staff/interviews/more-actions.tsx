@@ -1,32 +1,26 @@
 "use client"
 
-import { useRef, useState, useTransition } from "react"
+import { useRef, useState } from "react"
 
-import { ActionMenuItem, ExportSheet, ImportSheet, MoreMenu, PrintSheet, PrintTable, toast, type DraftChange, type RowDrafts, type ScopeCounts } from "@/components/kit"
-import { saveFile, saveWorkbook } from "@/lib/download"
+import { ImportSheet, toast, type DraftChange, type RowDrafts } from "@/components/kit"
+import { saveWorkbook } from "@/lib/download"
 import { counted } from "@/lib/format"
 import { importFileMessage } from "@/lib/import"
 import { orLost } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
-import type { PrintedTable, TableOutput, TableScope } from "@/lib/table-file"
+import type { SeenRows, TableState } from "@/lib/table-page"
 
-import { boardQuery, INTERVIEW_COLUMNS, type BoardRow, type BoardState, type ColumnKey } from "./board"
+import { TableMore, type MoreItem } from "../_table/table-more"
+import { INTERVIEWS_TABLE, type BoardRow, type ColumnKey } from "./board"
 import { printInterviews, readInterviewsFile } from "./file-actions"
 import { IMPORT_ACCEPT, IMPORT_LIMITS, planImport, refusedSheet, templateSheet, type ImportPlan, type ImportRows } from "./import-plan"
-import { scopeRows } from "./table-out"
 
-const EXPORT_PATH = "/staff/interviews/export"
-// No answer, or one that is no file and no refusal of the route's own: the connection dropped, or the sign-in ended.
-const EXPORT_LOST = "The file could not be downloaded. Check your connection, reload the page and try again."
-const PRINT_LOST = "The interviews could not be printed. Check your connection, reload the page and try again."
 const READ_LOST = "The file could not be read. Check your connection and choose it again."
 
 /**
  * The Interviews page's More button (#811, prototype AWArJ7kASGbcg3GeC7UyVM
  * v35): Import, for staff who can edit a column and never on a phone, then
- * Export and Print, for everyone who sees the table. Export and Print take
- * the saved values, read again on the server, which records each. The last
- * choices stay until the page is left.
+ * the shared Export and Print, for everyone who sees the table.
  */
 export function MoreActions({
   year,
@@ -41,8 +35,8 @@ export function MoreActions({
   onImport,
 }: {
   year: number
-  rows: readonly BoardRow[]
-  state: BoardState
+  rows: SeenRows<BoardRow>
+  state: TableState
   /** The columns on screen, in their order. */
   shown: readonly ColumnKey[]
   canImport: boolean
@@ -55,70 +49,21 @@ export function MoreActions({
   onImport: (changes: readonly DraftChange[]) => void
 }) {
   const more = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState<"import" | "export" | "print" | null>(null)
+  const [open, setOpen] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const [scope, setScope] = useState<TableScope>("current_view")
-  const [printScope, setPrintScope] = useState<TableScope>("current_view")
-  const [output, setOutput] = useState<TableOutput>("xlsx")
-  const [pending, start] = useTransition()
-  // The pages wait for the Print sheet to be gone before the browser's own window covers the screen.
-  const waiting = useRef<PrintedTable | null>(null)
-  const [printing, setPrinting] = useState<PrintedTable | null>(null)
   const [picked, setPicked] = useState<{ name: string; rows: ImportRows | null } | null>(null)
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const reading = useRef(0)
 
-  const show = (sheet: "import" | "export" | "print") => {
+  const show = () => {
     setProblem(null)
     setPicked(null)
     setPlan(null)
-    setOpen(sheet)
+    setOpen(true)
   }
   const close = () => {
     reading.current += 1
-    setOpen(null)
-  }
-
-  const counts: ScopeCounts = {
-    current_view: { columns: shown.length, rows: scopeRows("current_view", rows, state).length },
-    unfiltered: { columns: shown.length, rows: rows.length },
-    full: { columns: INTERVIEW_COLUMNS.length, rows: rows.length },
-  }
-  const list = () => boardQuery({ ...state, open: null, page: 1 }).toString()
-
-  const download = () => {
-    setProblem(null)
-    start(async () => {
-      const body = new URLSearchParams([["year", String(year)], ["scope", scope], ["output", output], ["list", list()], ...shown.map((key) => ["col", key])])
-      try {
-        const answer = await fetch(EXPORT_PATH, { method: "POST", body, cache: "no-store" })
-        const name = /filename="([^"]+)"/.exec(answer.headers.get("Content-Disposition") ?? "")?.[1]
-        if (!answer.ok || !name) {
-          const said = !answer.ok && (answer.headers.get("Content-Type") ?? "").startsWith("text/plain") ? await answer.text() : EXPORT_LOST
-          setProblem(said)
-          return
-        }
-        saveFile(await answer.blob(), name)
-        toast(`Exported ${counted(Number(answer.headers.get("X-Row-Count")), "interview")} to ${name}.`, { tone: "good" })
-        close()
-      } catch {
-        setProblem(EXPORT_LOST)
-      }
-    })
-  }
-
-  const print = () => {
-    setProblem(null)
-    start(async () => {
-      const answer = await orLost(() => printInterviews({ year: String(year), scope: printScope, list: list(), columns: shown }), { ok: false as const, message: PRINT_LOST })
-      if (!answer.ok) {
-        setProblem(answer.message)
-        return
-      }
-      waiting.current = answer.table
-      toast(`Printing ${counted(answer.count, "interview")}.`, { tone: "good" })
-      close()
-    })
+    setOpen(false)
   }
 
   // The file is read as soon as it is picked, so its rows show before Check the file.
@@ -142,53 +87,12 @@ export function MoreActions({
     }
   }
 
+  const items: MoreItem[] = [...(canImport ? [{ icon: "upload" as const, label: "Import", onClick: show }] : []), "export", "print"]
   return (
     <>
-      <MoreMenu ref={more}>
-        {canImport && (
-          <ActionMenuItem icon="upload" onClick={() => show("import")}>
-            Import
-          </ActionMenuItem>
-        )}
-        <ActionMenuItem icon="download" onClick={() => show("export")}>
-          Export
-        </ActionMenuItem>
-        <ActionMenuItem icon="print" onClick={() => show("print")}>
-          Print
-        </ActionMenuItem>
-      </MoreMenu>
-      <ExportSheet
-        open={open === "export"}
-        onOpenChange={(next) => !next && close()}
-        title="Export interviews"
-        finalFocus={more}
-        problem={problem}
-        counts={counts}
-        scope={scope}
-        onScope={setScope}
-        output={output}
-        onOutput={setOutput}
-        onDownload={download}
-        pending={pending}
-      />
-      <PrintSheet
-        open={open === "print"}
-        onOpenChange={(next) => !next && close()}
-        onClosed={() => {
-          setPrinting(waiting.current)
-          waiting.current = null
-        }}
-        title="Print interviews"
-        finalFocus={more}
-        problem={problem}
-        counts={counts}
-        scope={printScope}
-        onScope={setPrintScope}
-        onPrint={print}
-        pending={pending}
-      />
+      <TableMore table={INTERVIEWS_TABLE} year={year} rows={rows} state={state} shown={shown} items={items} exportPath="/staff/interviews/export" printAction={printInterviews} buttonRef={more} />
       <ImportSheet
-        open={open === "import" && canImport}
+        open={open && canImport}
         onOpenChange={(next) => !next && close()}
         title="Import interviews"
         finalFocus={more}
@@ -207,7 +111,6 @@ export function MoreActions({
         }}
         onRefused={() => plan && void saveWorkbook("interviews-rows-left-out.xlsx", refusedSheet(plan.refused))}
       />
-      <PrintTable table={printing} onDone={() => setPrinting(null)} />
     </>
   )
 }

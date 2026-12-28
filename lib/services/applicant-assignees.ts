@@ -112,17 +112,24 @@ export async function listAssigneesOf(supabase: SupabaseClient, leadIds: readonl
     }
     for (const row of data ?? []) found.set(row.lead_id, row.staff_id)
   }
-  // Staff rows are for administrators only: each assignee's name comes through assignee_name.
-  const names = new Map<string, string>()
-  for (const staffId of new Set(found.values())) {
-    const named = await supabase.rpc("assignee_name", { staff_id: staffId })
-    if (named.error) {
-      console.error("Could not read an assignee's name", named.error)
-      return { ok: false, error: "unavailable" }
-    }
-    names.set(staffId, (named.data as string | null) ?? "")
+  const names = await listAssigneeNames(supabase, found.values())
+  if (!names.ok) return names
+  return { ok: true, data: new Map([...found].map(([leadId, staffId]) => [leadId, { id: staffId, name: names.data.get(staffId) ?? "" }])) }
+}
+
+/**
+ * The names of these staff, by id. Staff rows are for administrators only, so each comes through assignee_name, which
+ * leaves out someone assigned to no one.
+ */
+export async function listAssigneeNames(supabase: SupabaseClient, staffIds: Iterable<string>): Promise<Result<Map<string, string>, "unavailable">> {
+  const ids = [...new Set(staffIds)]
+  const answers = await Promise.all(ids.map((staffId) => supabase.rpc("assignee_name", { staff_id: staffId })))
+  const failed = answers.find((answer) => answer.error)
+  if (failed) {
+    console.error("Could not read an assignee's name", failed.error)
+    return { ok: false, error: "unavailable" }
   }
-  return { ok: true, data: new Map([...found].map(([leadId, staffId]) => [leadId, { id: staffId, name: names.get(staffId) ?? "" }])) }
+  return { ok: true, data: new Map(ids.flatMap((id, at) => (typeof answers[at].data === "string" ? [[id, answers[at].data]] : []))) }
 }
 
 /** One applicant's assignee; null when it has none. */

@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
+import { APPLICANT_COLUMNS } from "@/app/staff/applicants/board"
 import { ENROLLMENT_COLUMN_LABELS } from "@/app/staff/enrollments/board"
 import { INTERVIEW_COLUMNS } from "@/app/staff/interviews/board"
 import { PROMO_COLUMNS } from "@/app/staff/promo-codes/board"
@@ -122,6 +123,24 @@ describe("recording a table's export", () => {
     const every = Object.keys(ENROLLMENT_COLUMN_LABELS)
     expect(await record(both, every)).toEqual(done)
     expect(await logsOf(both.id)).toEqual([{ kind: "enrollments", columns: every, row_count: 4, output: "xlsx", filters: { enrollment_year: 2027, scope: "full" } }])
+  })
+
+  test("the Applicants table is recorded with its year, and a parent's details go out only with leads.export", async () => {
+    const contacts = ["parent", "parent_mobile", "whatsapp"]
+    const all = APPLICANT_COLUMNS.map((column) => column.key)
+    const APPLICANTS: TableExportRecord = { kind: "applicants", columns: all.filter((key) => !contacts.includes(key)), rowCount: 4, output: "xlsx", enrollmentYear: 2027, scope: "current_view" }
+    const staff = await createThrowawayStaff(["leads.view"])
+    const client = await signedIn(staff)
+    for (const key of contacts) expect(await recordTableExport(client, { ...APPLICANTS, columns: ["student", key] })).toEqual({ ok: false, error: "forbidden" })
+    expect(await recordTableExport(client, { ...APPLICANTS, enrollmentYear: null })).toEqual({ ok: false, error: "invalid" })
+    expect(await recordTableExport(client, { ...APPLICANTS, columns: ["student", "relationship"] })).toEqual({ ok: false, error: "invalid" })
+    expect(await logsOf(staff.id)).toEqual([])
+    expect(await recordTableExport(client, APPLICANTS)).toEqual({ ok: true, data: null })
+    expect(await logsOf(staff.id)).toEqual([{ kind: "applicants", columns: APPLICANTS.columns, row_count: 4, output: "xlsx", filters: { enrollment_year: 2027, scope: "current_view" } }])
+
+    const exporter = await createThrowawayStaff(["leads.view", "leads.export"])
+    expect(await recordTableExport(await signedIn(exporter), { ...APPLICANTS, columns: all })).toEqual({ ok: true, data: null })
+    expect(await logsOf(exporter.id)).toMatchObject([{ kind: "applicants", columns: all }])
   })
 
   test("a record that isn't the table's own shape is refused", async () => {

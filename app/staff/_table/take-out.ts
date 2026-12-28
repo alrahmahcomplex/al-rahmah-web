@@ -114,7 +114,7 @@ export async function takeOut<Row>(
   const supabase = await createClient()
   // Only paper says what its rows are filtered by.
   const said = out.scope === "current_view" && (output === "pdf" || output === "print")
-  const [read, names] = await Promise.all([readSeenRows(source, supabase, { year: out.year, staff, state: out.state, columns: out.columns }), said ? source.readNames?.(supabase, out.state.own) : undefined])
+  const [read, names] = await Promise.all([readSeenRows(source, supabase, { year: out.year, staff, state: out.state, columns: out.columns, scope: out.scope }), said ? source.readNames?.(supabase, out.state.own) : undefined])
   if (!read.ok) return read
   const rows = read.data
   const count = scopeRows(table, out.scope, rows, out.state).length

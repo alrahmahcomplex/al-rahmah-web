@@ -128,6 +128,7 @@ describe("an export's or import's entry", () => {
     ["an export of Promo codes", "export_log", { kind: "promo_codes", output: "pdf", row_count: 2 }, "Exported 2 Promo codes"],
     ["one of Promo codes without its count, for someone who sees one school", "export_log", { kind: "promo_codes", output: "xlsx" }, "Exported Promo codes"],
     ["an export of Marketing Agents", "export_log", { kind: "agents", output: "csv", row_count: 2 }, "Exported 2 agents"],
+    ["an export of the Applicants table", "export_log", { kind: "applicants", output: "print", row_count: 1 }, "Printed 1 applicant"],
     ["an import with its count", "import_batches", { kind: "agents", file_name: "agents.csv", row_count: 2 }, "Imported 2 agents from agents.csv"],
     ["an import without it", "import_batches", { kind: "current_students", file_name: "students.csv" }, "Imported students from students.csv"],
   ])("%s", (_, table, newValues, event) => {
@@ -142,6 +143,17 @@ describe("an export's or import's entry", () => {
     expect(told.record).toMatchObject({ title: "Print", subtitle: "Promo codes" })
     expect(told.link).toEqual({ label: "Open Promo codes", href: "/staff/promo-codes" })
     expect(told.changes.map((line) => line.to)).toContain("Code, Interview discount, Fee after discount, Last day")
+  })
+})
+
+describe("an export of the Applicants table", () => {
+  it("names its columns as the page does and links to it, and Export full data keeps its own words", () => {
+    const told = (newValues: Record<string, unknown>) =>
+      describeAuditEntries([{ id: 1, at: "2026-12-28T08:00:00+00:00", area: "staff_admin" as const, table: "export_log", recordId: null, leadId: null, admissionNumber: null, action: "insert", oldValues: null, newValues, actor: "TEST MANAGER" }])[0]
+    const table = told({ kind: "applicants", output: "xlsx", columns: ["applied", "parent_mobile", "followup", "due"] })
+    expect(table).toMatchObject({ record: { title: "Export", subtitle: "Applicants" }, link: { label: "Open Applicants", href: "/staff/applicants" } })
+    expect(table.changes.map((line) => line.to)).toContain("Applied, Parent mobile, Follow-up, Due")
+    expect(told({ kind: "students", output: "csv", columns: ["guardian_name"] })).toMatchObject({ record: { title: "Export", subtitle: "Students" } })
   })
 })
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useState, useTransition } from "react"
+import { useEffect, useId, useState, useTransition, type RefObject } from "react"
 
 import { Button, CellNote, Disclosure, FilePicker, FinishedState, KeyValueList, LoadingState, Note, NoteLines, Sheet, SheetSteps, Table, Tag, TagRow, TextLines, TextLink } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
@@ -68,22 +68,39 @@ const TEMPLATE_COLUMNS: [string, string][] = [
 // Import on the Applicants list, for staff with leads.import: upload a CSV
 // of the admissions workbook, review every row, create the applicants all or
 // nothing, then show them in the list.
-export function ImportSheet({ staffName }: { staffName: string }) {
+// The page's More menu opens it and gets the keyboard back when it closes.
+export function ImportSheet({
+  staffName,
+  open,
+  onOpenChange,
+  finalFocus,
+}: {
+  staffName: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  finalFocus: RefObject<HTMLElement | null>
+}) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
   const [step, setStep] = useState<Step>({ name: "upload" })
   const [message, setMessage] = useState<ImportMessage | null>(null)
   const [checking, setChecking] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
+  function startOver() {
+    setStep({ name: "upload" })
+    setMessage(null)
+  }
+
+  // Closing starts over, and so does opening after an import finished. An
+  // import in flight keeps its answer for the next open.
   function openChange(next: boolean) {
-    setOpen(next)
-    // Closing starts over, and so does opening after an import finished. An
-    // import in flight keeps its answer for the next open.
-    if ((!next && !pending) || (next && step.name === "done")) {
-      setStep({ name: "upload" })
-      setMessage(null)
-    }
+    onOpenChange(next)
+    if (!next && !pending) startOver()
+  }
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open && step.name === "done") startOver()
   }
 
   function check(file: File) {
@@ -139,69 +156,65 @@ export function ImportSheet({ staffName }: { staffName: string }) {
   }
 
   function showInList(batchId: string) {
-    setOpen(false)
-    router.push(applicantsHref(null, { importBatch: batchId }))
+    onOpenChange(false)
+    router.push(applicantsHref(null, { own: { import: batchId } }))
   }
 
   const summary = step.name === "review" ? studentImportSummary(step.rows) : null
   const skippedInFile = summary ? skippedFileRows(summary) : 0
 
   return (
-    <>
-      <Button variant="ghost" size="small" icon="upload" onClick={() => openChange(true)}>
-        Import
-      </Button>
-      <Sheet
-        open={open}
-        onOpenChange={openChange}
-        placement="side"
-        title="Import applicants"
-        hint="Upload a CSV, review every row, then create the applicants."
-        chips={<SheetSteps steps={STEPS} current={STEP_INDEX[step.name]} />}
-        closeLabel="Close"
-        foot={
-          step.name === "review" && summary ? (
-            <>
-              <Button size="wide" pending={pending} disabled={!pending && toCreate(summary) === 0} onClick={() => confirm(step)}>
-                {pending ? "Creating…" : toCreate(summary) === 0 ? "Nothing to import" : createLabel(summary)}
-              </Button>
-              {skippedInFile > 0 && (
-                <Button
-                  variant="ghost"
-                  size="wide"
-                  onClick={() => downloadCsv(skippedFileName(step.fileName), refusedStudentRowsCsv(step.rows))}
-                >
-                  {skippedRowsLabel(skippedInFile)}
-                </Button>
-              )}
-              <Button variant="ghost" size="wide" onClick={() => openChange(false)}>
-                Cancel
-              </Button>
-            </>
-          ) : step.name === "done" ? (
-            <Button size="wide" chevron onClick={() => showInList(step.batchId)}>
-              Show them in the list
+    <Sheet
+      open={open}
+      onOpenChange={openChange}
+      placement="side"
+      title="Import applicants"
+      hint="Upload a CSV, review every row, then create the applicants."
+      chips={<SheetSteps steps={STEPS} current={STEP_INDEX[step.name]} />}
+      closeLabel="Close"
+      finalFocus={finalFocus}
+      foot={
+        step.name === "review" && summary ? (
+          <>
+            <Button size="wide" pending={pending} disabled={!pending && toCreate(summary) === 0} onClick={() => confirm(step)}>
+              {pending ? "Creating…" : toCreate(summary) === 0 ? "Nothing to import" : createLabel(summary)}
             </Button>
-          ) : (
+            {skippedInFile > 0 && (
+              <Button
+                variant="ghost"
+                size="wide"
+                onClick={() => downloadCsv(skippedFileName(step.fileName), refusedStudentRowsCsv(step.rows))}
+              >
+                {skippedRowsLabel(skippedInFile)}
+              </Button>
+            )}
             <Button variant="ghost" size="wide" onClick={() => openChange(false)}>
               Cancel
             </Button>
-          )
-        }
-      >
-        {message && (
-          <Note tone="bad" role="alert">
-            <NoteLines title={step.name === "upload" && message !== CHECK_LOST && "This file can't be imported"}>
-              <span>{message.en}</span>
-              {message.sw && <span lang="sw">{message.sw}</span>}
-            </NoteLines>
-          </Note>
-        )}
-        {step.name === "upload" && <Upload checking={checking} onFile={check} />}
-        {step.name === "review" && summary && <Review key={step.round} review={step} summary={summary} />}
-        {step.name === "done" && <Done done={step} />}
-      </Sheet>
-    </>
+          </>
+        ) : step.name === "done" ? (
+          <Button size="wide" chevron onClick={() => showInList(step.batchId)}>
+            Show them in the list
+          </Button>
+        ) : (
+          <Button variant="ghost" size="wide" onClick={() => openChange(false)}>
+            Cancel
+          </Button>
+        )
+      }
+    >
+      {message && (
+        <Note tone="bad" role="alert">
+          <NoteLines title={step.name === "upload" && message !== CHECK_LOST && "This file can't be imported"}>
+            <span>{message.en}</span>
+            {message.sw && <span lang="sw">{message.sw}</span>}
+          </NoteLines>
+        </Note>
+      )}
+      {step.name === "upload" && <Upload checking={checking} onFile={check} />}
+      {step.name === "review" && summary && <Review key={step.round} review={step} summary={summary} />}
+      {step.name === "done" && <Done done={step} />}
+    </Sheet>
   )
 }
 

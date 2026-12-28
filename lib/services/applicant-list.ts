@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { isClosed, type DayOrBoarding, type LeadClass, type LeadClosure, type LeadStatus, type SiblingFollowUp } from "./leads"
+import { isClosed, type DayOrBoarding, type LeadClass, type LeadClosure, type LeadStatus, type SiblingFollowUp, type StudentGender } from "./leads"
 import type { Result } from "./result"
 
 // The Applicants screen's list: one enrollment year's applicants, all of
@@ -15,6 +15,7 @@ export type ApplicantListItem = {
   studentName: string
   className: LeadClass
   dayOrBoarding: DayOrBoarding
+  gender: StudentGender | null
   status: LeadStatus
   closure: LeadClosure | null
   // Declined, Inactive or Archived. A closed applicant stays on the list,
@@ -27,7 +28,16 @@ export type ApplicantListItem = {
   importBatchId: string | null
   returningFamily: boolean
   initiallyDeclined: boolean
+  // The parent or guardian on file; null unless the read asked for them.
+  parent: ApplicantParent | null
 }
+
+// No WhatsApp number of its own means the same as the phone.
+export type ApplicantParent = { name: string; phone: string; whatsapp: string | null }
+
+// How a list is read: `parents` only for someone who may see them on the list
+// (leads.export). A smaller `chunk` is for tests.
+type ReadOptions = { parents?: boolean; chunk?: number }
 
 type ApplicantRow = {
   id: string
@@ -35,6 +45,7 @@ type ApplicantRow = {
   student_name: string
   class_name: LeadClass
   day_or_boarding: DayOrBoarding
+  gender: StudentGender | null
   status: LeadStatus
   closure: LeadClosure | null
   created_at: string
@@ -43,21 +54,23 @@ type ApplicantRow = {
   returning_family_joined: boolean
   returning_family_reapplied: boolean
   initially_declined: boolean
+  guardian_contacts?: { full_name: string; phone: string; whatsapp: string | null } | null
 }
 
-const APPLICANT_COLUMNS = "id, admission_number, student_name, class_name, day_or_boarding, status, closure, created_at, referral_code, import_batch_id, returning_family_joined, returning_family_reapplied, initially_declined"
+const APPLICANT_COLUMNS = "id, admission_number, student_name, class_name, day_or_boarding, gender, status, closure, created_at, referral_code, import_batch_id, returning_family_joined, returning_family_reapplied, initially_declined"
+const PARENT_COLUMNS = "guardian_contacts!guardian_contact_id (full_name, phone, whatsapp)"
 
 // The API hands back at most 1,000 rows a request (supabase/config.toml,
 // max_rows), so a year is read in chunks of that size.
 export const APPLICANT_CHUNK = 1000
 
-/** Every applicant of an enrollment year, the newest first. A smaller `chunk` is for tests. */
+/** Every applicant of an enrollment year, the newest first. */
 export async function listYearApplicants(
   supabase: SupabaseClient,
   enrollmentYear: number,
-  { chunk = APPLICANT_CHUNK }: { chunk?: number } = {},
+  options: ReadOptions = {},
 ): Promise<Result<ApplicantListItem[], "unavailable">> {
-  return readApplicants(supabase, { enrollmentYear }, chunk)
+  return readApplicants(supabase, { enrollmentYear }, options)
 }
 
 /**
@@ -67,11 +80,12 @@ export async function listYearApplicants(
 export async function listLinkedApplicants(
   supabase: SupabaseClient,
   named: { importBatchId: string } | { leadIds: readonly string[] },
+  options: ReadOptions = {},
 ): Promise<Result<ApplicantListItem[], "unavailable">> {
-  if ("importBatchId" in named) return readApplicants(supabase, { importBatchId: named.importBatchId }, APPLICANT_CHUNK)
+  if ("importBatchId" in named) return readApplicants(supabase, { importBatchId: named.importBatchId }, options)
   const found: ApplicantListItem[] = []
   for (let at = 0; at < named.leadIds.length; at += 200) {
-    const read = await readApplicants(supabase, { leadIds: named.leadIds.slice(at, at + 200) }, APPLICANT_CHUNK)
+    const read = await readApplicants(supabase, { leadIds: named.leadIds.slice(at, at + 200) }, options)
     if (!read.ok) return read
     found.push(...read.data)
   }
@@ -81,11 +95,12 @@ export async function listLinkedApplicants(
 async function readApplicants(
   supabase: SupabaseClient,
   where: { enrollmentYear?: number; importBatchId?: string; leadIds?: readonly string[] },
-  chunk: number,
+  { parents = false, chunk = APPLICANT_CHUNK }: ReadOptions,
 ): Promise<Result<ApplicantListItem[], "unavailable">> {
   const rows: ApplicantRow[] = []
+  const columns: string = parents ? `${APPLICANT_COLUMNS}, ${PARENT_COLUMNS}` : APPLICANT_COLUMNS
   for (let from = 0; ; from += chunk) {
-    let query = supabase.from("leads").select(APPLICANT_COLUMNS).eq("current_student", false)
+    let query = supabase.from("leads").select(columns).eq("current_student", false)
     if (where.enrollmentYear !== undefined) query = query.eq("enrollment_year", where.enrollmentYear)
     if (where.importBatchId) query = query.eq("import_batch_id", where.importBatchId)
     if (where.leadIds) query = query.in("id", [...where.leadIds])
@@ -109,6 +124,7 @@ async function readApplicants(
       studentName: row.student_name,
       className: row.class_name,
       dayOrBoarding: row.day_or_boarding,
+      gender: row.gender,
       status: row.status,
       closure: row.closure,
       closed: isClosed(row),
@@ -117,6 +133,7 @@ async function readApplicants(
       importBatchId: row.import_batch_id,
       returningFamily: row.returning_family_joined || row.returning_family_reapplied,
       initiallyDeclined: row.initially_declined,
+      parent: row.guardian_contacts ? { name: row.guardian_contacts.full_name, phone: row.guardian_contacts.phone, whatsapp: row.guardian_contacts.whatsapp } : null,
     })),
   }
 }

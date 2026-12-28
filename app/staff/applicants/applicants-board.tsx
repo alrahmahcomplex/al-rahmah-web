@@ -1,424 +1,192 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import {
-  Card,
-  CellNote,
-  ChipPanel,
-  ChipPicker,
-  ChoicesPanel,
+  ChangeView,
   CodeText,
-  ColumnHeader,
-  DateChoice,
-  DatePanel,
   EmptyState,
-  type FilterChoice,
   FilterGroupsMenu,
   FilterLine,
   FoldingButton,
   Highlight,
-  ListFoot,
   NameCell,
   PageHeader,
-  PageStack,
-  RowsChip,
   type RowsPerPage,
-  scrollStageToTop,
   SearchField,
   Select,
+  StandardTable,
+  type StandardColumn,
   StatusChip,
   StatusLine,
-  StickyTools,
-  Table,
-  type TableColumn,
+  TableStage,
   Tag,
-  TextLink,
   toast,
   ToolsRow,
-  useRememberedRows,
-  ValuePanel,
-  writeListAddress,
 } from "@/components/kit"
-import {
-  admissionMarks,
-  listedValues,
-  nameMarks,
-  nextSort,
-  pageCount,
-  pageKeeping,
-  pageOf,
-  pickedValues,
-  pickFrom,
-  pickWords,
-  searchTerms,
-} from "@/lib/list-board"
+import { admissionMarks, nameMarks } from "@/lib/list-board"
+import type { Permission } from "@/lib/permissions"
 import { formatDate } from "@/lib/school-calendar"
 import type { AssignableStaff } from "@/lib/services/applicant-assignees"
-import { DAY_OR_BOARDING, LEAD_CLASSES, LEAD_STATUSES, type LeadClass, type LeadStatus, type SiblingFollowUp } from "@/lib/services/leads"
+import type { LeadClass, LeadStatus } from "@/lib/services/leads"
+import type { FilterNames, SeenRows, TableState } from "@/lib/table-page"
 
+import { TableMore, type MoreItem } from "../_table/table-more"
+import { useTableList, useTableState } from "../_table/use-table-page"
 import { ApplicantSheet, type SheetApplicant } from "./applicant-sheet"
-import { applicantsHref, narrowed, NOT_ASSIGNED, parseBoard, passes, sortRows, type ApplicantRow, type BoardState, type FilterKey, type SortKey } from "./board"
-import { ExportSheet } from "./export-sheet"
-import type { ExportOptions } from "./export/options"
+import { APPLICANT_COLUMNS, applicantsHref, applicantsTable, isLinkList, type ApplicantRow, type ColumnKey } from "./board"
+import { printApplicants } from "./file-actions"
+import { FullDataSheet } from "./full-data-sheet"
 import { ImportSheet } from "./import-sheet"
 import { recordFromApplicants } from "./record-link"
 import { assignApplicantAction, loadApplicantSheet } from "./sheet-actions"
 import type { ApplicantSheetAnswer } from "./sheet-view"
 
-const STATUS_CHOICES: FilterChoice[] = LEAD_STATUSES.map((status) => ({ value: status, label: status }))
-const DB_CHOICES: FilterChoice[] = DAY_OR_BOARDING.map((each) => ({ value: each, label: each }))
-const CLASS_CHOICES: FilterChoice[] = LEAD_CLASSES.map((name) => ({ value: name, label: name }))
-
-const CLASS_HINT = "You can select multiple classes."
-const STATUS_HINT = "You can select multiple statuses."
-
-// What a sort button says the next press does, for the columns sorted by words.
+// What a sort button says the next press does.
 const NAME_SORT_WORDS = { lowest: "A to Z", highest: "Z to A", usual: "back to the newest first" }
-const DATE_SORT_WORDS = { lowest: "soonest first", highest: "latest first", usual: "back to the newest first" }
-
-// The columns filtered by the tick-box value list (#666 decision 12): each row's value, "" for none, and what "Filtered by" counts them as.
-type ValueKey = "student" | "referral" | "next"
-const VALUE_COLUMNS: Record<ValueKey, { label: string; noun: string; value: (row: ApplicantRow) => string; none?: string }> = {
-  student: { label: "Student", noun: "students", value: (row) => row.studentName },
-  referral: { label: "Referral", noun: "codes", value: (row) => row.referralCode ?? "", none: "None" },
-  next: { label: "Next step", noun: "steps", value: (row) => row.nextStep ?? "", none: "No next step" },
-}
-
-// The Sibling follow-up lists Reports opens (#311), as the "Filtered by" line names them.
-const FOLLOW_UP_LABELS: Record<SiblingFollowUp, string> = {
-  fee_edit_needed: "Granted: fee edit needed",
-  no_full: "Enrolled at 10%, no sibling Enrolled at full",
-  not_known: "Previous school not known yet",
-  missing: "Previous school missing",
-  kept_ten: "Kept the 10% from the old family rule",
-}
+const NUMBER_SORT_WORDS = { lowest: "lowest first", highest: "highest first", usual: "back to the newest first" }
+const APPLIED_SORT_WORDS = { lowest: "oldest first", highest: "newest first", usual: "back to the newest first" }
+const FOLLOW_UP_SORT_WORDS = { lowest: "soonest first", highest: "latest first", usual: "back to the newest first" }
 
 const LOST: ApplicantSheetAnswer = { status: "failed" }
 const REGISTER_HREF = "/staff/check-in/new"
 
-/** What the Class box says: the one class picked, or how many. */
-const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} classes`)
+const quiet = (words: string) => <span className="kit-st-none kit-nowrap">{words}</span>
+const day = (date: string) => <span className="kit-nowrap">{formatDate(date)}</span>
+const rowKey = (row: ApplicantRow) => row.id
+const rowLabel = (row: ApplicantRow) => `${row.studentName}, ${row.admissionNumber}: open the applicant`
+
+// Each column's look, beside its rules in board.ts. The widths are the first paint's, before the values are measured.
+type Look = Omit<StandardColumn<ApplicantRow>, keyof (typeof APPLICANT_COLUMNS)[number]>
+
+/** The Applicants columns as the table draws them. */
+function tableColumns(terms: readonly string[], today: string): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
+  const looks: Record<ColumnKey, Look> = {
+    applied: {
+      width: 124,
+      sortWords: APPLIED_SORT_WORDS,
+      dayBounds: { max: today },
+      words: (row) => formatDate(row.appliedOn),
+      cell: (row) => day(row.appliedOn),
+    },
+    student: {
+      width: 236,
+      frozen: true,
+      sortWords: NAME_SORT_WORDS,
+      cell: (row) => <NameCell name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />} closed={!!row.closed} />,
+    },
+    admission: {
+      width: 156,
+      sortWords: NUMBER_SORT_WORDS,
+      cell: (row) => (
+        <span className="kit-nowrap">
+          <Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />
+        </span>
+      ),
+    },
+    class: { width: 100, cell: (row) => <span className="kit-nowrap">{row.className}</span> },
+    boarding: { width: 136 },
+    gender: { width: 104, noneLast: true },
+    parent: { width: 200, sortWords: NAME_SORT_WORDS },
+    parent_mobile: { width: 156, sortWords: NUMBER_SORT_WORDS, cell: (_, value) => (value ? <span className="kit-nowrap">{value}</span> : quiet("None")) },
+    whatsapp: { width: 156, sortWords: NUMBER_SORT_WORDS, cell: (_, value) => (value ? <span className="kit-nowrap">{value}</span> : quiet("Same as mobile")) },
+    status: {
+      width: 168,
+      cell: (row) => (row.closed ? <Tag tone={row.closed.declined ? "bad" : "line"}>{row.closed.text}</Tag> : <StatusChip status={row.leadStatus} />),
+    },
+    referral: {
+      width: 112,
+      sortWords: NAME_SORT_WORDS,
+      cell: (row) => (row.referralCode ? <CodeText className="kit-nowrap">{row.referralCode}</CodeText> : quiet("None")),
+    },
+    // A next step or follow-up that couldn't be read says nothing: the line above the list tells why.
+    next: { width: 180, sortWords: NAME_SORT_WORDS, cell: (row) => row.nextStep ?? (row.stepUnread ? null : quiet("No next step")) },
+    followup: {
+      width: 124,
+      sortWords: FOLLOW_UP_SORT_WORDS,
+      words: (row) => (row.followUpOn ? formatDate(row.followUpOn) : row.stepUnread ? "" : "None"),
+      cell: (row) => (row.followUpOn ? day(row.followUpOn) : row.stepUnread ? null : quiet("None")),
+    },
+    due: {
+      width: 108,
+      noneLast: true,
+      cell: (row) => (row.due === "Overdue" ? <Tag tone="bad">Overdue</Tag> : (row.due ?? (row.stepUnread ? null : quiet("None")))),
+    },
+    assignee: { width: 160, sortWords: NAME_SORT_WORDS },
+  }
+  return APPLICANT_COLUMNS.map((column) => ({ ...column, ...looks[column.key] }))
+}
 
 /**
- * The Applicants list (prototype D7FoCbSoow7QWMMDAf1MVf v5, the standard list
- * page): the whole enrollment year, searched, filtered, sorted and paged here
- * as staff type. The state is the address, written with replaceState, so
- * nothing goes back to the server until the year changes or a save refreshes
- * the rows.
+ * The Applicants list on the standard table (#819), laid out as Interviews
+ * is: the whole enrollment year, searched, filtered, sorted and paged here as
+ * staff type. The state is the address, written with replaceState, so nothing
+ * goes back to the server until the year changes, a link's list is left or a
+ * save refreshes the rows. A row opens the applicant's side sheet.
  */
 export function ApplicantsBoard({
   year,
   years,
   rows,
+  yearCount,
   today,
   savedRows,
-  siblingIds,
-  importLabel,
+  savedView,
+  permissions,
+  filterNames,
   stepsMissing,
   assignable,
   canImport,
-  staffName,
-  exportOptions,
-  exportYears,
   canRegister,
+  canExportFull,
+  exportYears,
+  staffName,
 }: {
   year: number
   // Each year with its number of applicants, oldest first.
   years: { year: number; count: number }[]
-  rows: ApplicantRow[]
+  rows: SeenRows<ApplicantRow>
+  // How many applicants the year has, when the rows are only a link's list.
+  yearCount: number
   // Today in Tanzania, "YYYY-MM-DD".
   today: string
   // Rows per page this computer last picked (its cookie), for an address that doesn't say.
   savedRows: RowsPerPage
-  // The applicants a Sibling follow-up count from Reports names, while the address asks for one.
-  siblingIds: readonly string[] | null
-  // What the "Filtered by" line says while the list shows one import's applicants.
-  importLabel: string | null
+  // The view cookie's value the server read, so the first paint shows the same columns.
+  savedView: string | undefined
+  permissions: readonly Permission[]
+  // What "Filtered by" calls the import the list shows.
+  filterNames: FilterNames
   // The next steps could not all be worked out.
   stepsMissing: boolean
   // The staff the signed-in person may assign; null without leads.assign.
   // Each with the classes their role sees: an applicant offers only those who see its class (ADR 0011).
   assignable: AssignableStaff[] | null
   canImport: boolean
-  staffName: string
-  exportOptions: ExportOptions
-  exportYears: number[]
   canRegister: boolean
+  // Export full data: the Super Admin's.
+  canExportFull: boolean
+  exportYears: number[]
+  staffName: string
 }) {
   const router = useRouter()
-  const params = useSearchParams()
-  // The cookie as the browser holds it now, so a list Back brings from the router's cache still shows what was picked last.
-  const [rowsHere, rememberRows] = useRememberedRows(savedRows)
-  // A Sibling follow-up list the page didn't read (it needs payments.view) is no filter at all.
-  const state = useMemo(() => {
-    const fromAddress = parseBoard(params, rowsHere)
-    return fromAddress.sibling && !siblingIds ? { ...fromAddress, sibling: null } : fromAddress
-  }, [params, rowsHere, siblingIds])
-  const terms = useMemo(() => searchTerms(state.q), [state.q])
-  const sibling = useMemo(() => (siblingIds ? new Set(siblingIds) : null), [siblingIds])
-
+  const table = applicantsTable(permissions)
   // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
-  const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => applicantsHref(year, next, null))
-
-  const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms, sibling)), state.sort), [rows, state, terms, sibling])
-  const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)
-
-  // A new rows per page keeps the first row on screen in view, and this computer remembers it.
-  const setRows = (next: RowsPerPage) => {
-    rememberRows(next, () => set({ rows: next, page: pageKeeping(from, next) }))
-  }
-  const count = (key: FilterKey, test: (row: ApplicantRow) => boolean) => rows.filter((row) => passes(row, state, terms, sibling, key) && test(row)).length
-
-  // The Assignee column's list: nobody yet, then everyone assigned in this year, by name.
-  const assignees = useMemo(() => {
-    const byId = new Map<string, string>()
-    for (const row of rows) if (row.assignee) byId.set(row.assignee.id, row.assignee.name)
-    return [...byId].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => ({ id, name }))
-  }, [rows])
-  const choices = {
-    status: STATUS_CHOICES.map((c) => ({ ...c, count: count("status", (row) => row.status === c.value) })),
-    assignee: [
-      { value: NOT_ASSIGNED, label: "Not assigned", count: count("assignee", (row) => row.assignee === null) },
-      ...assignees.map((each) => ({ value: each.id, label: each.name, count: count("assignee", (row) => row.assignee?.id === each.id) })),
-    ],
-  }
-  const pickedClasses = [...state.classes].sort((a, b) => LEAD_CLASSES.indexOf(a) - LEAD_CLASSES.indexOf(b))
-  const setClasses = (value: string[]) => set({ classes: value as LeadClass[] })
-  const setStatus = (value: string[]) => set({ status: LEAD_STATUSES.filter((each) => value.includes(each)) })
-  const setDb = (value: string) => set({ db: value as BoardState["db"] })
-  const setAssignee = (value: string[]) => set({ assignee: value })
-  // Each value column's list: the values of the rows the other filters leave, and any it has picked.
-  const listed = (key: ValueKey) => listedValues(rows.filter((row) => passes(row, state, terms, sibling, key)).map(VALUE_COLUMNS[key].value), state[key])
-  const lists = { student: listed("student"), referral: listed("referral"), next: listed("next") }
-  // Each value column's values in the whole year, so a pick means the same rows whatever else is on.
-  const wholes = useMemo(
-    () => ({
-      student: [...new Set(rows.map(VALUE_COLUMNS.student.value))],
-      referral: [...new Set(rows.map(VALUE_COLUMNS.referral.value))],
-      next: [...new Set(rows.map(VALUE_COLUMNS.next.value))],
-    }),
-    [rows],
-  )
-  const valueWords = (key: ValueKey) => {
-    const column = VALUE_COLUMNS[key]
-    const pick = state[key]
-    return pick && `${column.label}: ${pickWords(pick, lists[key], column.noun, (value) => (value === "" ? (column.none ?? value) : value))}`
-  }
-  const valuePanel = (key: ValueKey, clearLabel: string) => {
-    const column = VALUE_COLUMNS[key]
-    return {
-      on: state[key] !== null,
-      draw: (close: () => void) => (
-        <ValuePanel
-          label={column.label}
-          values={lists[key]}
-          value={pickedValues(state[key], lists[key])}
-          onChange={(picked) => {
-            const change: Partial<BoardState> = {}
-            change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
-            set(change)
-          }}
-          show={(value) => (value === "" ? <span className="kit-meta">{column.none}</span> : value)}
-          text={(value) => (value === "" ? (column.none ?? "") : value)}
-          clearLabel={clearLabel}
-          onDone={close}
-        />
-      ),
-    }
-  }
+  const address = useTableState(table, { savedRows, href: (next) => applicantsHref(year, next, null), permissions })
+  const { state, terms } = address
   // A link's list (one import, a Reports count) holds only its own rows: leaving it asks the server for the year's.
-  const linkList = state.importBatch !== null || state.sibling !== null
-  const clearFilters = () => {
-    const cleared = {
-      date: "",
-      classes: [],
-      status: [],
-      db: "",
-      assignee: [],
-      student: null,
-      referral: null,
-      next: null,
-      due: "",
-      importBatch: null,
-      sibling: null,
-    } satisfies Partial<BoardState>
-    if (linkList) router.push(applicantsHref(year, { ...state, ...cleared, page: 1, open: null }, null))
-    else set(cleared)
+  const linkList = isLinkList(state.own)
+  const set = (changes: Partial<TableState>) => {
+    if (linkList && changes.own && !isLinkList(changes.own)) router.push(applicantsHref(year, { ...state, ...changes, page: 1, open: null }, null))
+    else address.set(changes)
   }
-  // The Filter menu's reset clears only the menu's own groups.
-  const clearMenu = () => set({ status: [], db: "" })
 
-  const assigneeWords = state.assignee.map((want) => (want === NOT_ASSIGNED ? "Not assigned" : (assignees.find((each) => each.id === want)?.name ?? "Someone")))
-  const on = [
-    state.date && `Applied ${formatDate(state.date)}`,
-    valueWords("student"),
-    pickedClasses.length > 0 && pickedClasses.join(", "),
-    state.status.length > 0 && state.status.join(", "),
-    state.db,
-    valueWords("referral"),
-    valueWords("next"),
-    state.due && `Follow-up ${formatDate(state.due)}`,
-    assigneeWords.length > 0 && `Assignee: ${assigneeWords.join(", ")}`,
-    state.importBatch && (importLabel ?? "One import’s applicants"),
-    state.sibling && FOLLOW_UP_LABELS[state.sibling],
-  ].filter(Boolean) as string[]
-
-  const sortOf = (key: SortKey) => (state.sort?.key === key ? state.sort.dir : null)
-  const ariaSort = (key: SortKey) => {
-    const dir = sortOf(key) ?? (state.sort === null && key === "applied" ? "desc" : null)
-    return dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined
-  }
-  const header = (
-    label: string,
-    key: SortKey,
-    filter?: { on: boolean; wide?: boolean; draw: (close: () => void) => ReactNode },
-    sortWords?: typeof NAME_SORT_WORDS,
-  ) => (
-    <ColumnHeader
-      label={label}
-      sort={sortOf(key)}
-      onSort={() => set({ sort: nextSort(state.sort, key) })}
-      filter={filter?.draw}
-      filterOn={filter?.on}
-      filterWide={filter?.wide}
-      sortWords={sortWords}
-    />
-  )
-
-  // Fixed widths, so the headings never move; Student takes the rest (prototype v5).
-  const columns: TableColumn<ApplicantRow>[] = [
-    {
-      name: "Applied",
-      width: 108,
-      header: header("Applied", "applied", {
-        on: state.date !== "",
-        wide: true,
-        draw: (close) => (
-          <DatePanel
-            value={state.date}
-            today={today}
-            onPick={(day) => {
-              set({ date: day })
-              close()
-            }}
-          />
-        ),
-      }),
-      ariaSort: ariaSort("applied"),
-      cell: (row) => <span className="kit-nowrap">{formatDate(row.appliedOn)}</span>,
-    },
-    {
-      // The name, and its Admission Number under it; the whole row opens the sheet.
-      name: "Student",
-      header: header("Student", "name", valuePanel("student", "Show every student"), NAME_SORT_WORDS),
-      ariaSort: ariaSort("name"),
-      rowHeader: true,
-      cell: (row) => (
-        <NameCell
-          name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />}
-          tags={row.closed?.text && <Tag tone="line">{row.closed.text}</Tag>}
-          caption={<Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />}
-          closed={!!row.closed}
-        />
-      ),
-    },
-    {
-      name: "Class",
-      width: 86,
-      header: header("Class", "class", {
-        on: state.classes.length > 0,
-        wide: true,
-        draw: (close) => <ChipPanel label="Class" hint={CLASS_HINT} options={CLASS_CHOICES} value={pickedClasses} onChange={setClasses} clearLabel="Show every class" onDone={close} />,
-      }),
-      ariaSort: ariaSort("class"),
-      cell: (row) => (
-        <span className="kit-nowrap">
-          {row.className}
-          <CellNote>{row.dayOrBoarding}</CellNote>
-        </span>
-      ),
-    },
-    {
-      name: "Status",
-      width: 108,
-      header: header("Status", "status", {
-        on: state.status.length > 0,
-        draw: (close) => <ChoicesPanel label="Status" many options={choices.status} value={state.status} onChange={setStatus} clearLabel="Clear the Status filter" onDone={close} />,
-      }),
-      ariaSort: ariaSort("status"),
-      cell: (row) => <StatusChip status={row.status} />,
-    },
-    {
-      name: "Referral",
-      width: 104,
-      header: header("Referral", "referral", valuePanel("referral", "Show every referral"), NAME_SORT_WORDS),
-      ariaSort: ariaSort("referral"),
-      cell: (row) => (row.referralCode ? <CodeText>{row.referralCode}</CodeText> : <span className="kit-meta">None</span>),
-    },
-    {
-      name: "Next step",
-      width: 120,
-      header: header("Next step", "next", valuePanel("next", "Show every next step"), NAME_SORT_WORDS),
-      ariaSort: ariaSort("next"),
-      cell: (row) => (row.nextStep ? <span className="ap-next">{row.nextStep}</span> : null),
-    },
-    {
-      name: "Follow-up",
-      width: 108,
-      header: header(
-        "Follow-up",
-        "followup",
-        {
-          on: state.due !== "",
-          wide: true,
-          draw: (close) => (
-            <DatePanel
-              value={state.due}
-              today={today}
-              onPick={(day) => {
-                set({ due: day })
-                close()
-              }}
-            />
-          ),
-        },
-        DATE_SORT_WORDS,
-      ),
-      ariaSort: ariaSort("followup"),
-      cell: (row) =>
-        row.followUpOn && (
-          <span className="kit-nowrap">
-            {formatDate(row.followUpOn)}
-            {row.followUpOn < today ? (
-              <CellNote>
-                <Tag tone="bad">Overdue</Tag>
-              </CellNote>
-            ) : row.followUpOn === today ? (
-              <CellNote>Today</CellNote>
-            ) : null}
-          </span>
-        ),
-    },
-    {
-      name: "Assignee",
-      width: 108,
-      header: header(
-        "Assignee",
-        "assignee",
-        {
-          on: state.assignee.length > 0,
-          draw: (close) => (
-            <ChoicesPanel label="Assignee" many options={choices.assignee} value={state.assignee} onChange={setAssignee} clearLabel="Clear the Assignee filter" onDone={close} />
-          ),
-        },
-        NAME_SORT_WORDS,
-      ),
-      ariaSort: ariaSort("assignee"),
-      cell: (row) => (row.assignee ? <span className="ap-assignee">{row.assignee.name}</span> : <span className="kit-meta">Not assigned</span>),
-    },
-  ]
+  const more = useRef<HTMLButtonElement>(null)
+  const [sheet, setSheet] = useState<"import" | "full" | null>(null)
+  const columns = useMemo(() => tableColumns(terms, today), [terms, today])
+  const list = useTableList({ at: { ...address, set }, columns, rows, savedView, filterNames })
+  const { on } = list
 
   // ---------- the side sheet ----------
 
@@ -436,13 +204,7 @@ export function ApplicantsBoard({
   useEffect(() => {
     openNow.current = openId
   }, [openId])
-  const applicantOf = (row: ApplicantRow): SheetApplicant => ({
-    id: row.id,
-    studentName: row.studentName,
-    status: row.status,
-    closure: row.closed?.text ? (row.closed.text as SheetApplicant["closure"]) : null,
-    tags: row.tags,
-  })
+  const applicantOf = (row: ApplicantRow): SheetApplicant => ({ id: row.id, studentName: row.studentName, status: row.leadStatus, closure: row.closure, tags: row.tags })
   // The record read for the open applicant, once it has come.
   const view = answer && answer.id === openId && answer.answer.status === "ready" ? answer.answer.view : null
   // A sibling from another year is not in the rows: what the sheet's own read says stands in, so a saved or shared address opens it too.
@@ -498,7 +260,12 @@ export function ApplicantsBoard({
     router.refresh()
   }
 
-  const matching = narrowed(state)
+  const items: MoreItem[] = [
+    ...(canImport ? [{ icon: "upload" as const, label: "Import", onClick: () => setSheet("import") }] : []),
+    "export",
+    "print",
+    ...(canExportFull ? [{ icon: "download" as const, label: "Export full data", onClick: () => setSheet("full") }] : []),
+  ]
   const search = state.q.trim()
   const listHref = applicantsHref(year, { ...state, open: null }, null)
 
@@ -507,121 +274,74 @@ export function ApplicantsBoard({
       <PageHeader
         title="Applicants"
         count={rows.length}
-        countLabel={`${rows.length} ${rows.length === 1 ? "applicant" : "applicants"} ${state.importBatch || state.sibling ? "on this list" : `for ${year}`}`}
-        actions={
-          <>
-            {canImport && <ImportSheet staffName={staffName} />}
-            <ExportSheet key={year} options={exportOptions} shownIds={shown.map((row) => row.id)} years={exportYears} defaultYear={exportYears.includes(year) ? year : undefined} />
-            {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" size="small" />}
-          </>
+        countLabel={`${rows.length} ${rows.length === 1 ? "applicant" : "applicants"} ${linkList ? "on this list" : `for ${year}`}`}
+        more={
+          <TableMore
+            table={table}
+            year={year}
+            rows={rows}
+            wholeCount={linkList ? yearCount : rows.length}
+            state={state}
+            shown={list.drawn.map((column) => column.key)}
+            items={items}
+            exportPath="/staff/applicants/export"
+            printAction={printApplicants}
+            permissions={permissions}
+            buttonRef={more}
+          />
         }
+        actions={canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" size="small" />}
       />
-      <PageStack>
-        {stepsMissing && (
-          <StatusLine>Some next steps could not be worked out. Try again in a moment.</StatusLine>
-        )}
-        <StickyTools>
-          <ToolsRow>
-            <SearchField
-              value={state.q}
-              onChange={(q) => set({ q })}
-              label={`Search the ${year} applicants by name or Admission Number`}
-              placeholder="Search a name or Admission Number"
-            />
-            <Select
-              aria-label="Enrollment year"
-              prefix="Enrollment year"
-              fit
-              value={String(year)}
-              options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "applicant" : "applicants"}` }))}
-              onValueChange={(value) => router.push(applicantsHref(Number(value)))}
-            />
-            <ChipPicker grow label="Class" hint={CLASS_HINT} options={CLASS_CHOICES} value={pickedClasses} onChange={setClasses} summary={classSummary} clearLabel="Show every class" />
-            <DateChoice label="Applied on" value={state.date} onChange={(date) => set({ date })} formatDay={formatDate} today={today} />
-            <FilterGroupsMenu
-              title="Filter applicants by"
-              onClear={clearMenu}
-              groups={[
-                { key: "status", label: "Status", hint: STATUS_HINT, many: true, look: "grid", wideFirst: 6, options: STATUS_CHOICES, value: state.status, onChange: setStatus },
-                { key: "db", label: "Day or boarding", look: "grid", options: DB_CHOICES, value: state.db, onChange: setDb },
-              ]}
-            />
-          </ToolsRow>
-
-          {on.length > 0 && (
-            <FilterLine filters={on} onClear={clearFilters} />
-          )}
-          <p className="sr-only" aria-live="polite">
-            {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}
-          </p>
-        </StickyTools>
-
-        {/* The headings stay with rows or without, and stay in view as the rows scroll. */}
-        <Card role={shown.length === 0 ? "status" : undefined}>
-          <Table
-            label={`Applicants for ${year}`}
-            columns={columns}
-            rows={pageRows}
-            rowKey={(row) => row.id}
-            onOpen={(row) => show(applicantOf(row))}
-            rowLabel={(row) => `${row.studentName}, ${row.admissionNumber}: open the applicant`}
-            sticky
-            compact
-            minWidth={970}
-            empty={
-              <EmptyState
-                illustration="search"
-                title={
-                  rows.length === 0 && !linkList
-                    ? `No one has applied for ${year} yet.`
-                    : search
-                      ? `No one matching “${search}” is on the ${year} list${on.length ? " with these filters" : ""}.`
-                      : "No applicants match these filters."
-                }
-                hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
-                clear={
-                  rows.length > 0 || linkList
-                    ? [
-                        search && (
-                          <TextLink key="search" onClick={() => set({ q: "" })}>
-                            Clear the search
-                          </TextLink>
-                        ),
-                        on.length > 0 && (
-                          <TextLink key="filters" onClick={clearFilters}>
-                            Clear filters
-                          </TextLink>
-                        ),
-                      ]
-                    : undefined
-                }
-              />
-            }
+      <TableStage>
+        {stepsMissing && <StatusLine>Some next steps could not be worked out. Try again in a moment.</StatusLine>}
+        <ToolsRow table>
+          <SearchField
+            value={state.q}
+            onChange={(q) => set({ q })}
+            label={`Search the ${year} applicants by name or Admission Number`}
+            placeholder="Search a name or Admission Number"
           />
-        </Card>
-        {shown.length > 0 && (
-          <ListFoot
-            summary={
-              <>
-                Showing <RowsChip from={from + 1} to={from + pageRows.length} value={state.rows} onChange={setRows} /> of <b>{shown.length}</b>{" "}
-                {matching ? `matching ${shown.length === 1 ? "applicant" : "applicants"}` : shown.length === 1 ? "applicant" : "applicants"}
-              </>
-            }
-            pagination={{
-              label: "Applicant pages",
-              page,
-              pageCount: pageCount(shown.length, state.rows),
-              onPage: (each) => {
-                set({ page: each })
-                scrollStageToTop()
-              },
-              previousLabel: "Previous page",
-              nextLabel: "Next page",
-              pageLabel: (each) => `Page ${each}`,
-            }}
+          <Select
+            aria-label="Enrollment year"
+            prefix="Enrollment year"
+            fit
+            value={String(year)}
+            options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "applicant" : "applicants"}` }))}
+            onValueChange={(value) => router.push(applicantsHref(Number(value)))}
           />
-        )}
-      </PageStack>
+          <ChangeView {...list.changeView} />
+          <FilterGroupsMenu title="Filter applicants by" {...list.filterMenu} />
+        </ToolsRow>
+
+        {on.length > 0 && <FilterLine filters={on} onClear={list.clearFilters} />}
+        <p className="sr-only" aria-live="polite">
+          {list.matchWords}
+        </p>
+
+        <StandardTable
+          {...list.tableProps}
+          label={`Applicants for ${year}`}
+          rowKey={rowKey}
+          today={today}
+          onOpen={(row) => show(applicantOf(row))}
+          rowLabel={rowLabel}
+          openKey={state.open}
+          empty={
+            <EmptyState
+              illustration="search"
+              title={
+                rows.length === 0 && !linkList
+                  ? `No one has applied for ${year} yet.`
+                  : search
+                    ? `No one matching “${search}” is on the ${year} list${on.length ? " with these filters" : ""}.`
+                    : "No applicants match these filters."
+              }
+              hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
+              clear={rows.length > 0 || linkList ? list.clearLinks : undefined}
+            />
+          }
+        />
+      </TableStage>
 
       <ApplicantSheet
         applicant={sheetApplicant}
@@ -641,6 +361,18 @@ export function ApplicantsBoard({
               : null
         }
       />
+      {canImport && <ImportSheet staffName={staffName} open={sheet === "import"} onOpenChange={(open) => setSheet(open ? "import" : null)} finalFocus={more} />}
+      {canExportFull && (
+        <FullDataSheet
+          key={year}
+          open={sheet === "full"}
+          onOpenChange={(open) => setSheet(open ? "full" : null)}
+          finalFocus={more}
+          shownIds={list.shown.map((row) => row.id)}
+          years={exportYears}
+          defaultYear={exportYears.includes(year) ? year : undefined}
+        />
+      )}
     </>
   )
 }

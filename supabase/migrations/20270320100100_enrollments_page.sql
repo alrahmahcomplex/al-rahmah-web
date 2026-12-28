@@ -180,7 +180,7 @@ begin
         left join lateral (
             select e.payment_type
             from public.effective_school_fee_payments(l.id) e
-            where money and e.payment_id = profile.enrolled_trigger_payment_id
+            where money and profile.enrolled_trigger_payment_id is not null and e.payment_id = profile.enrolled_trigger_payment_id
             offset 0
         ) trigger_payment on true
         left join lateral (

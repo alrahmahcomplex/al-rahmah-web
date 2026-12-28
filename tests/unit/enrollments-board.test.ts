@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { seenRows } from "@/app/staff/_table/seen-rows"
-import { boardRows, enrollmentsHref, enrollmentsTable, parseEnrollments, type BoardRow } from "@/app/staff/enrollments/board"
+import { boardRows, enrollmentsHref, enrollmentsTable, nextIsOverdue, parseEnrollments, type BoardRow } from "@/app/staff/enrollments/board"
 import { enrollmentsBackHref, recordFromEnrollments } from "@/app/staff/enrollments/record-link"
 import { interviewsBackHref } from "@/app/staff/interviews/record-link"
 import { searchTerms } from "@/lib/list-board"
@@ -67,6 +67,15 @@ describe("the columns", () => {
     const turned = new Set(columns.filter((column) => !column.always && !start.hidden.has(column.key)).map((column) => column.key))
     expect(parseView(writeView({ ...start, hidden: turned }, columns) ?? undefined, columns).hidden).toEqual(turned)
   })
+})
+
+it("a name typed in small letters reads in capitals", () => {
+  expect(boardRows([student(4, { studentName: "Rukia Maandalizi" })])[0].studentName).toBe("RUKIA MAANDALIZI")
+})
+
+it("an instalment is overdue from the day after its due date", () => {
+  expect(["2026-10-31", "2026-11-01", "2026-11-02"].map((today) => nextIsOverdue(ROWS[0], today))).toEqual([false, false, true])
+  expect(nextIsOverdue({ money: null }, "2026-11-02")).toBe(false)
 })
 
 it("rows for someone without payments.view hold no money", () => {

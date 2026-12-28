@@ -19,7 +19,12 @@ import { EMPTY_TABLE, parseTableState, seenTable, tableQuery, type PageColumn, t
 
 export type BoardRow = EnrollmentListItem & { id: string }
 
-export const boardRows = (students: readonly EnrollmentListItem[]): BoardRow[] => students.map((student) => ({ ...student, id: student.leadId }))
+/** The students as rows, each name in capitals however it was typed. */
+export const boardRows = (students: readonly EnrollmentListItem[]): BoardRow[] =>
+  students.map((student) => ({ ...student, id: student.leadId, studentName: student.studentName.toUpperCase() }))
+
+/** Whether the next instalment is late: from the day after its due date. `today` is Tanzania's, "YYYY-MM-DD". */
+export const nextIsOverdue = (row: Pick<BoardRow, "money">, today: string): boolean => !!row.money?.next && row.money.next.due < today
 
 export const STATUS_WITH_MONEY = ["Enrolled", "First instalment", "Deposit"] as const
 export const STATUS_WITHOUT = ["Enrolled", "Holding a seat"] as const

@@ -12,7 +12,7 @@ import type { CellValue } from "@/lib/table-board"
 import type { PageColumn, SeenRows } from "@/lib/table-page"
 
 import { useTableList, useTableState } from "../_table/use-table-page"
-import { enrollmentsHref, enrollmentsTable, type BoardRow, type ColumnKey, type EnrollmentsTable } from "./board"
+import { enrollmentsHref, enrollmentsTable, nextIsOverdue, type BoardRow, type ColumnKey, type EnrollmentsTable } from "./board"
 import { EnrollmentSheet } from "./enrollment-sheet"
 import { recordFromEnrollments } from "./record-link"
 
@@ -70,8 +70,7 @@ function tableColumns(table: EnrollmentsTable, { terms, today, highestFee }: { t
     next: { width: 128, cell: (_, value) => (value ? String(value) : null) },
     due: {
       width: 120,
-      // Overdue from the day after, on Tanzania's calendar.
-      overdue: (row) => !!row.money?.next && row.money.next.due < today,
+      overdue: (row) => nextIsOverdue(row, today),
       sortWords: DUE_SORT_WORDS,
       words: dayWords,
       cell: (_, value) => day(value),

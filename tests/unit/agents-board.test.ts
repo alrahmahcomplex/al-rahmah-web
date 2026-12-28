@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({ staff: vi.fn(), record: vi.fn(), rows: vi.fn(), batch: vi.fn() }))
+const mocks = vi.hoisted(() => ({ staff: vi.fn(), record: vi.fn(), rows: vi.fn(), batch: vi.fn(), pdf: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/utils/supabase/server", () => ({ createClient: async () => ({}) }))
 vi.mock("@/app/staff/session", () => ({ requireStaff: async () => mocks.staff() }))
@@ -9,6 +9,12 @@ vi.mock("@/lib/services/table-export", () => ({ recordTableExport: mocks.record 
 vi.mock("@/lib/services/marketing-agents", () => ({ listAllAgents: async () => ({ ok: true, data: [] }) }))
 vi.mock("@/lib/services/agent-import", () => ({ getAgentImport: mocks.batch }))
 vi.mock("@/app/staff/agents/agent-rows", () => ({ readAgentRows: mocks.rows }))
+
+// The real PDF, keeping the page it was asked to draw.
+vi.mock("@/lib/table-pdf", async (original) => {
+  const real = await original<typeof import("@/lib/table-pdf")>()
+  return { ...real, tablePdf: (paper: Parameters<typeof real.tablePdf>[0]) => (mocks.pdf(paper), real.tablePdf(paper)) }
+})
 
 import { exportTable, printTable } from "@/app/staff/_table/take-out"
 import { AGENT_COLUMNS, AGENTS_TABLE, agentsListHref, movedAddress, type AgentRow } from "@/app/staff/agents/board"
@@ -108,6 +114,28 @@ describe("the addresses", () => {
     for (const same of ["", "account=joined&status=retired", `import=${BATCH}`, "q=a+b&name=ASHA+SAMPLE"]) expect(moved(same)).toBeNull()
   })
 
+  // Before #818 the Filter menu's Applicants group and the column's own list could both be on.
+  it.each<[string, string, number[]]>([
+    ["apps=has&applicants=0", "applicants-none=1", []],
+    ["apps=has&applicants=0&applicants=3", "applicants=3", [1]],
+    ["apps=has&applicants-not=2", "applicants-not=0&applicants-not=2", [1]],
+    ["apps=has&applicants-not=3", "applicants-not=0&applicants-not=3", []],
+    ["apps=has&applicants-none=1", "applicants-none=1", []],
+    ["apps=none&applicants=0&applicants=3", "applicants=0", [5, 3, 2]],
+    ["apps=none&applicants=3", "applicants-none=1", []],
+    ["apps=none&applicants-not=3", "applicants=0", [5, 3, 2]],
+    ["apps=none&applicants-not=0", "applicants-none=1", []],
+    ["apps=none&applicants-none=1", "applicants-none=1", []],
+  ])("%s keeps what both filters meant: %s", (old, now, ids) => {
+    expect(movedAddress(new URLSearchParams(old))).toBe(`/staff/agents?${now}`)
+    expect(listed(now)).toEqual(ids)
+  })
+
+  it("an apps the list never wrote goes to the plain list", () => {
+    expect(movedAddress(new URLSearchParams("apps=foo"))).toBe("/staff/agents")
+    expect(movedAddress(new URLSearchParams("apps=foo&applicants-not=2"))).toBe("/staff/agents?applicants-not=2")
+  })
+
   it("leave out the statuses the page starts with, and say when they are taken off", () => {
     expect(agentsListHref()).toBe("/staff/agents")
     expect(agentsListHref({ q: "SMP-001" })).toBe("/staff/agents?q=SMP-001")
@@ -172,6 +200,31 @@ describe("Export and Print", () => {
     expect(mocks.record.mock.lastCall?.[1]).toMatchObject({ kind: "agents", enrollmentYear: null, columns: KEYS.filter((key) => key !== "mobile") })
     if (scope !== "full") expect((await post(scope, "", ["mobile"])).status).toBe(400)
     expect(JSON.stringify(await printTable(AGENTS_SOURCE, { year: "", scope, list: "mobile=%2B255 700 000 005", columns: KEYS }))).not.toMatch(/255/)
+  })
+
+  it.each([
+    ["a search for a mobile", "q=0700000005", ["SMP-005"]],
+    ["a filter on Mobile", "mobile=%2B255 700 000 005", ["SMP-005"]],
+    ["a sort by Mobile", "sort=mobile&dir=desc", ["SMP-005", "SMP-003", "SMP-001", "SMP-002"]],
+  ])("%s puts no mobile on the printed page or the PDF without leads.export", async (_, list, codes) => {
+    const papers = async () => {
+      const printed = await printTable(AGENTS_SOURCE, { year: "", scope: "current_view", list, columns: KEYS })
+      if (!printed.ok) throw new Error(printed.message)
+      mocks.pdf.mockClear()
+      const body = new URLSearchParams([["year", ""], ["scope", "current_view"], ["output", "pdf"], ["list", list], ...KEYS.map((key) => ["col", key])])
+      expect((await exportTable(AGENTS_SOURCE, new Request("https://staff.example/export", { method: "POST", body }))).status).toBe(200)
+      expect(mocks.pdf).toHaveBeenCalledOnce()
+      return [printed.table, mocks.pdf.mock.lastCall![0]].map((paper) => JSON.stringify(paper))
+    }
+    const mobile = /255|700 ?000/
+    for (const paper of await papers()) expect(paper).toMatch(mobile)
+    signIn("leads.view")
+    for (const paper of await papers()) {
+      expect(paper).not.toMatch(mobile)
+      expect(paper).not.toContain("Mobile")
+      // The same rows in the same order as the screen.
+      expect(paper.match(/SMP-\d+/g)).toEqual(codes)
+    }
   })
 
   it("the paper names the import a link opened, and reads its name only then", async () => {

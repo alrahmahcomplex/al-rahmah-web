@@ -1,7 +1,7 @@
 import { DEFAULT_ROWS, type RowsPerPage } from "@/components/kit/rows"
 import type { TagTone } from "@/components/kit/chips"
 import { spacedPhone, tzs } from "@/lib/format"
-import { plain, startsNameWord, UUID } from "@/lib/list-board"
+import { parsePick, pickPasses, plain, startsNameWord, UUID, writePick, type ValuePick } from "@/lib/list-board"
 import type { AccountState, AgentInviteNote } from "@/lib/services/agent-invites"
 import type { QueueClaim } from "@/lib/services/agent-email-claims"
 import { startTable, tableQuery, type PageColumn, type TablePage, type TableState } from "@/lib/table-page"
@@ -296,8 +296,19 @@ const OLD_ACCOUNT: Readonly<Record<string, string>> = {
   "invite-not-sent": "not-invited,failed",
   "link-expired": "failed,expired",
 }
-// The Applicants group the Filter menu had before #818, as the column's own filter says it.
-const OLD_APPLICANTS: Readonly<Record<string, string>> = { has: "1..", none: "0" }
+// The Applicants group the Filter menu had before #818: as the column's own
+// filter says it, and as a pick, to join with one the link already holds.
+const OLD_APPLICANTS: Readonly<Record<string, { alone: string; pick: ValuePick }>> = {
+  has: { alone: "1..", pick: { keep: false, values: ["0"] } },
+  none: { alone: "0", pick: { keep: true, values: ["0"] } },
+}
+
+/** The pick that passes only what both pass. */
+function bothPicks(a: ValuePick, b: ValuePick): ValuePick {
+  if (a.keep) return { keep: true, values: a.values.filter((value) => pickPasses(b, value)) }
+  if (b.keep) return bothPicks(b, a)
+  return { keep: false, values: [...new Set([...a.values, ...b.values])] }
+}
 
 /** Where an address the list wrote before now lives; null when it reads the same today. */
 export function movedAddress(params: URLSearchParams): string | null {
@@ -309,7 +320,12 @@ export function movedAddress(params: URLSearchParams): string | null {
     next.delete("status")
   }
   const applicants = OLD_APPLICANTS[params.get("apps") ?? ""]
-  if (applicants && !params.has("applicants")) next.set("applicants", applicants)
+  const picked = parsePick(params, "applicants")
+  if (applicants && picked) {
+    for (const name of ["applicants", "applicants-not", "applicants-none"]) next.delete(name)
+    writePick(next, "applicants", bothPicks(picked, applicants.pick))
+  } else if (applicants) next.set("applicants", applicants.alone)
   next.delete("apps")
-  return next.toString() === params.toString() ? null : `/staff/agents?${next}`
+  if (next.toString() === params.toString()) return null
+  return next.size > 0 ? `/staff/agents?${next}` : "/staff/agents"
 }

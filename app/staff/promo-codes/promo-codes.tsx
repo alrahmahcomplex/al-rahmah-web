@@ -69,8 +69,8 @@ function tableColumns({ terms, changing, today }: { terms: readonly string[]; ch
       cell: (row) => <NameCell name={<Highlight text={row.name} marks={nameMarks(row.name, terms)} />} />,
     },
     note: { width: 240, sortWords: AZ },
-    discount: { width: 156, align: "end", placeholders: ["0", "50000"], words: shillings, cell: money },
-    fee: { width: 156, align: "end", placeholders: ["0", "50000"], words: shillings, cell: money },
+    discount: { width: 156, align: "end", money: true, placeholders: ["0", "50000"], words: shillings, cell: money },
+    fee: { width: 156, align: "end", money: true, placeholders: ["0", "50000"], words: shillings, cell: money },
     last_day: {
       width: 124,
       words: (_, value) => (value ? formatDate(String(value)) : "No end date"),

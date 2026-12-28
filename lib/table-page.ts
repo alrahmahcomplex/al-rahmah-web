@@ -43,7 +43,7 @@ export type PageColumn<Row, Key extends string = string> = BoardColumn<Row> &
      * For a value some people who open the page must not see at all. Without
      * the permission the column doesn't exist for them: not on screen, in
      * Change view, the Filter menu, the address, a filter, a sort, the search,
-     * a count, a file, the printed page or "Filtered by" (`seenBy`).
+     * a count, a file, the printed page or "Filtered by" (`seenTable`, `seenRows`).
      *
      * If everyone who opens the page sees the value, use `needsToTakeOut`.
      */
@@ -101,27 +101,23 @@ export type TablePage<Row, Key extends string = string> = {
   pageFilters?: readonly PageFilter<Row>[]
 }
 
-/** A page as one person sees it. */
-export type SeenPage<Row, Key extends string = string> = {
-  /** The page, without the columns they may not see. */
-  table: TablePage<Row, Key>
-  /** The rows, without those columns' values. */
-  rows: (rows: readonly Row[]) => readonly Row[]
+/**
+ * The page as someone with these permissions sees it: a column whose `needsToSee` they lack is gone. The address, the
+ * filters, the sort, the search, the files and the paper all work from this. With nothing to hide it is the page itself.
+ */
+export function seenTable<Row, Key extends string>(table: TablePage<Row, Key>, permissions: readonly Permission[]): TablePage<Row, Key> {
+  const columns = table.columns.filter(({ needsToSee }) => !needsToSee || permissions.includes(needsToSee.permission))
+  return columns.length === table.columns.length ? table : { ...table, columns }
 }
 
+declare const seen: unique symbol
+
 /**
- * The page as someone with these permissions sees it: a column whose `needsToSee` they lack is gone from the table,
- * and its value from every row. The address, the filters, the sort, the search, the files and the paper all work from
- * this. With nothing to hide it is the page and the rows as they are.
+ * Rows as the person reading may see them. Only the server makes them (`seenRows` and `readSeenRows` in
+ * app/staff/_table/seen-rows.ts), and the list and the More button take nothing else, so a page that sends the
+ * browser its rows as it read them doesn't compile. Never cast to this type.
  */
-export function seenBy<Row, Key extends string>(table: TablePage<Row, Key>, permissions: readonly Permission[]): SeenPage<Row, Key> {
-  const unseen = table.columns.flatMap(({ needsToSee }) => (needsToSee && !permissions.includes(needsToSee.permission) ? [needsToSee] : []))
-  if (unseen.length === 0) return { table, rows: (rows) => rows }
-  return {
-    table: { ...table, columns: table.columns.filter(({ needsToSee }) => !needsToSee || !unseen.includes(needsToSee)) },
-    rows: (rows) => rows.map((row) => unseen.reduce((left, { without }) => without(left), row)),
-  }
-}
+export type SeenRows<Row> = readonly Row[] & { readonly [seen]: true }
 
 /** What the address asks of a list. */
 export type TableState = {

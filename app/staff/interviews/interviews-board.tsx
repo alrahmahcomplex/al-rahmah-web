@@ -36,6 +36,7 @@ import { formatDate } from "@/lib/school-calendar"
 import { LEAD_CLASSES } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
 import type { CellValue } from "@/lib/table-board"
+import type { SeenRows } from "@/lib/table-page"
 
 import { useTableList, useTableState } from "../_table/use-table-page"
 import { INTERVIEW_COLUMNS, INTERVIEWS_TABLE, interviewsHref, type BoardRow, type ColumnKey } from "./board"
@@ -235,7 +236,7 @@ export function InterviewsBoard({
   year: number
   // Each year with its number of registrations, oldest first.
   years: { year: number; count: number }[]
-  rows: BoardRow[]
+  rows: SeenRows<BoardRow>
   // Today in Tanzania, "YYYY-MM-DD".
   today: string
   canRecord: boolean

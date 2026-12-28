@@ -8,6 +8,7 @@ vi.mock("@/lib/services/interview-list", () => ({ listYearInterviews: async () =
 vi.mock("@/lib/services/result-release", () => ({ listYearReleaseStatus: async () => ({ ok: true, data: new Map() }) }))
 
 import nextConfig from "@/next.config"
+import { seenRows } from "@/app/staff/_table/seen-rows"
 import { readAsk, takeOut } from "@/app/staff/_table/take-out"
 import { boardQuery, INTERVIEW_COLUMNS, INTERVIEWS_TABLE, parseBoard, type BoardRow, type ColumnKey } from "@/app/staff/interviews/board"
 import { IMPORT_COLUMNS, planImport, readDay, templateSheet, type ImportRows } from "@/app/staff/interviews/import-plan"
@@ -17,7 +18,7 @@ import { readImportFile } from "@/lib/import"
 import type { School } from "@/lib/services/no-access"
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { paperSchool, tablePaper, tableSheet, takenColumns } from "@/lib/table-out"
-import { seenBy } from "@/lib/table-page"
+import { seenTable } from "@/lib/table-page"
 import { PDF_FILES, tablePdf } from "@/lib/table-pdf"
 import { sheetCsv } from "@/lib/table-sheet"
 
@@ -53,9 +54,8 @@ const list = (query: string) => parseBoard(new URLSearchParams(query))
 
 describe("what an export or print takes", () => {
   it("is the whole table and its rows as they are, for everyone who opens the page", () => {
-    const seen = seenBy(INTERVIEWS_TABLE, [])
-    expect(seen.table).toBe(INTERVIEWS_TABLE)
-    expect(seen.rows(ROWS)).toBe(ROWS)
+    expect(seenTable(INTERVIEWS_TABLE, [])).toBe(INTERVIEWS_TABLE)
+    expect(seenRows(INTERVIEWS_TABLE, { permissions: [] }, ROWS)).toBe(ROWS)
     expect(takenColumns(INTERVIEWS_TABLE, [])).toEqual(all)
   })
 

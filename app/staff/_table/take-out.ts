@@ -10,13 +10,14 @@ import { getStaffUser, type StaffMember } from "@/lib/services/staff-auth"
 import { recordTableExport, type TableExportRecord } from "@/lib/services/table-export"
 import { TABLE_OUTPUTS, TABLE_SCOPES, type PrintedTable, type TableOutput, type TableScope } from "@/lib/table-file"
 import { scopeRows, tablePaper, tableSheet, takenColumns, type TableOut } from "@/lib/table-out"
-import { parseTableState, seenBy, type ListState, type TablePage } from "@/lib/table-page"
+import { parseTableState, seenTable, type SeenRows, type TablePage } from "@/lib/table-page"
 import { tablePdf } from "@/lib/table-pdf"
 import { sheetCsv, sheetXlsx } from "@/lib/table-sheet"
 import { createClient } from "@/utils/supabase/server"
 
 import { schoolsSeen } from "../no-access/needs"
 import { requireStaff } from "../session"
+import { readSeenRows, type RowsAsk } from "./seen-rows"
 
 // Export and Print of a standard table, for any staff page (#811, #815). What
 // was asked is read back here against the columns the person may see, a
@@ -35,30 +36,8 @@ export type TableSource<Row> = {
   kind: TableExportRecord["kind"]
   /** Whether the person may open the page. */
   opens: (staff: StaffMember) => boolean
-  /** Every row of the list, read on the person's own session. Call it through `readSeenRows`, never by itself. */
+  /** Every row of the list, read on the person's own session. `readSeenRows` calls it, for Export and Print and for a page. */
   readRows: (supabase: SupabaseClient, ask: RowsAsk) => Promise<Result<Row[], "unavailable">>
-}
-
-/** What a page may need to read its rows. */
-export type RowsAsk = {
-  /** null on a page without one. */
-  year: number | null
-  /** The person reading, for words in a row that depend on their permissions. */
-  staff: StaffMember
-  /**
-   * The list as its address has it, for a list only a link opens whose rows must be marked first. It comes from the
-   * browser. Don't narrow the rows by it: they are narrowed afterwards, and only for Current view.
-   */
-  state: ListState
-}
-
-/**
- * The rows as the person may see them: a value whose column's `needsToSee` they lack is gone. A page with such a column
- * reads its own rows with this too, before any of them go to the browser.
- */
-export async function readSeenRows<Row>({ table, readRows }: Pick<TableSource<Row>, "table" | "readRows">, supabase: SupabaseClient, ask: RowsAsk): Promise<Result<readonly Row[], "unavailable">> {
-  const read = await readRows(supabase, ask)
-  return read.ok ? { ok: true, data: seenBy(table, ask.staff.permissions).rows(read.data) } : read
 }
 
 /** What the sheet sends: the list's own address for its search, filters and sort. `year` is "" on a page without one. */
@@ -81,7 +60,7 @@ export const refusalText = ({ nouns }: Pick<TablePage<never>, "nouns">, why: Ref
  * like one that doesn't exist: asked for, the ask is refused; in the address, its filter and sort mean nothing.
  */
 export function readAsk<Row, Key extends string>(page: TablePage<Row, Key>, { year: asked, scope, list, columns }: TakeOutAsk, permissions: readonly Permission[]): TableOut<Key> | null {
-  const { table } = seenBy(page, permissions)
+  const table = seenTable(page, permissions)
   const year = table.yearly ? parseYear(asked) : null
   if (year === undefined || !(TABLE_SCOPES as readonly string[]).includes(scope) || list.length > 20_000) return null
   const all: readonly string[] = table.columns.map((column) => column.key)
@@ -99,15 +78,15 @@ export async function takeOut<Row>(
   staff: StaffMember,
   out: TableOut,
   output: TableOutput | "print",
-): Promise<Result<{ rows: readonly Row[]; count: number }, Refusal>> {
-  const { table, kind, opens } = source
-  if (!opens(staff)) return { ok: false, error: "forbidden" }
+): Promise<Result<{ rows: SeenRows<Row>; count: number }, Refusal>> {
+  if (!source.opens(staff)) return { ok: false, error: "forbidden" }
+  const table = seenTable(source.table, staff.permissions)
   const supabase = await createClient()
   const read = await readSeenRows(source, supabase, { year: out.year, staff, state: out.state })
   if (!read.ok) return read
   const rows = read.data
   const count = scopeRows(table, out.scope, rows, out.state).length
-  const recorded = await recordTableExport(supabase, { kind, columns: out.columns, rowCount: count, output, enrollmentYear: out.year, scope: out.scope })
+  const recorded = await recordTableExport(supabase, { kind: source.kind, columns: out.columns, rowCount: count, output, enrollmentYear: out.year, scope: out.scope })
   return recorded.ok ? { ok: true, data: { rows, count } } : { ok: false, error: recorded.error }
 }
 
@@ -121,9 +100,10 @@ const isOutput = (value: string): value is TableOutput => (TABLE_OUTPUTS as read
 
 /** The download the Export sheet posts for: an Excel workbook, a CSV or a PDF, never cached. A refusal is a short line of plain text with its status, shown in the sheet. */
 export async function exportTable<Row>(source: TableSource<Row>, request: Request): Promise<Response> {
-  const { table } = source
-  const refuse = (why: Refusal) => new Response(refusalText(table, why), { status: STATUS[why], headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } })
   const staff = await requireStaff()
+  // From here on, the table as this person sees it.
+  const table = seenTable(source.table, staff.permissions)
+  const refuse = (why: Refusal) => new Response(refusalText(table, why), { status: STATUS[why], headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } })
   const asked = new URLSearchParams(await request.text())
   const output = asked.get("output") ?? ""
   const out = readAsk(table, { year: asked.get("year") ?? "", scope: asked.get("scope") ?? "", list: asked.get("list") ?? "", columns: asked.getAll("col") }, staff.permissions)
@@ -154,9 +134,9 @@ export type PrintAnswer = { ok: true; table: PrintedTable; count: number } | { o
 
 /** The pages' words for the Print sheet, recorded as an export is. `ask` comes straight from a Server Action, so its shape is checked too. */
 export async function printTable<Row>(source: TableSource<Row>, ask: TakeOutAsk): Promise<PrintAnswer> {
-  const { table } = source
   const staff = await getStaffUser(await createClient())
   if (!staff.ok) return { ok: false, message: SIGNED_OUT }
+  const table = seenTable(source.table, staff.data.permissions)
   const shaped = typeof ask === "object" && ask !== null && [ask.year, ask.scope, ask.list].every((each) => typeof each === "string") && Array.isArray(ask.columns)
   const out = shaped ? readAsk(table, ask, staff.data.permissions) : null
   if (!out) return { ok: false, message: refusalText(table, "invalid") }

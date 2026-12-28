@@ -7,7 +7,7 @@ import type { School } from "@/lib/services/no-access"
 import { filterOn } from "@/lib/table-board"
 import type { FileCell, PrintedTable, TableScope, TableSheet } from "@/lib/table-file"
 
-import { filtersOnWords, passes, seenBy, sortRows, writtenValue, type ListState, type PageColumn, type TablePage } from "./table-page"
+import { filtersOnWords, passes, seenTable, sortRows, writtenValue, type ListState, type PageColumn, type TablePage } from "./table-page"
 
 // What a standard table's Export and Print take (#811, prototype
 // AWArJ7kASGbcg3GeC7UyVM v35), for any page (#815), worked out from the saved
@@ -24,8 +24,8 @@ export type TableOut<Key extends string = string> = {
 
 /** The columns a person may take out of the page: those they see, but for any whose `needsToTakeOut` they lack. */
 export function takenColumns<Row, Key extends string>(table: TablePage<Row, Key>, permissions: readonly Permission[]): Key[] {
-  return seenBy(table, permissions)
-    .table.columns.filter(({ needsToTakeOut }) => needsToTakeOut === undefined || permissions.includes(needsToTakeOut))
+  return seenTable(table, permissions)
+    .columns.filter(({ needsToTakeOut }) => needsToTakeOut === undefined || permissions.includes(needsToTakeOut))
     .map((column) => column.key)
 }
 

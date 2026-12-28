@@ -10,7 +10,7 @@ import type { Permission } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import type { PrintedTable, TableOutput, TableScope } from "@/lib/table-file"
 import { scopeRows, takenColumns } from "@/lib/table-out"
-import { seenBy, tableQuery, type TablePage, type TableState } from "@/lib/table-page"
+import { tableQuery, type SeenRows, type TablePage, type TableState } from "@/lib/table-page"
 
 import type { PrintAnswer, TakeOutAsk } from "./take-out"
 
@@ -30,9 +30,9 @@ export type MoreItem = "export" | "print" | { icon: IconName; label: string; onC
  * which records each. The last choices stay until the page is left.
  */
 export function TableMore<Row>({
-  table: whole,
+  table,
   year = null,
-  rows: given,
+  rows,
   state,
   shown,
   items,
@@ -44,8 +44,8 @@ export function TableMore<Row>({
   table: TablePage<Row>
   /** The enrollment year on show; left out on a page without one. */
   year?: number | null
-  /** Every row of the list. */
-  rows: readonly Row[]
+  /** Every row of the list, from the server's `seenRows` or `readSeenRows`. */
+  rows: SeenRows<Row>
   state: TableState
   /** The keys of the columns on screen, in their order. */
   shown: readonly string[]
@@ -77,9 +77,6 @@ export function TableMore<Row>({
   }
   const close = () => setOpen(null)
 
-  const seen = seenBy(whole, permissions)
-  const table = seen.table
-  const rows = seen.rows(given)
   const all = takenColumns(table, permissions)
   const taken = shown.filter((key) => all.includes(key))
   const counts: ScopeCounts = {

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 // The address as Next.js gives it: read again after each replaceState.
 const address = vi.hoisted(() => ({ told: new Set<() => void>() }))
+vi.mock("server-only", () => ({}))
 vi.mock("next/navigation", () => ({
   useSearchParams: () => {
     const search = useSyncExternalStore(
@@ -18,6 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }))
 
+import { seenRows } from "@/app/staff/_table/seen-rows"
 import { TableMore } from "@/app/staff/_table/table-more"
 import { useTableList, useTableState, type TableList } from "@/app/staff/_table/use-table-page"
 import type { StandardColumn } from "@/components/kit"
@@ -39,15 +41,17 @@ const seen = (drawn: typeof list) => {
 }
 const discount = vi.fn()
 
-function Page({ keep, permissions }: { keep?: (row: Contact) => boolean; permissions?: readonly Permission[] }) {
+// `holds` is what the server knows the person holds; `permissions` is what the page passes on.
+function Page({ keep, permissions, holds = permissions ?? [] }: { keep?: (row: Contact) => boolean; permissions?: Permission[]; holds?: Permission[] }) {
+  const [rows] = useState(() => seenRows(CONTACTS_TABLE, { permissions: holds }, CONTACTS))
   const at = useTableState(CONTACTS_TABLE, { savedRows: 50, href, permissions })
   const batch = { key: "batch", label: "Batch", options: BATCHES, value: at.state.own.batch ?? "", onChange: (value: string) => at.set({ own: value ? { batch: value } : {} }) }
-  const drawn = useTableList({ at, columns: COLUMNS, rows: CONTACTS, savedView: undefined, keep, pageGroups: [batch] })
+  const drawn = useTableList({ at, columns: COLUMNS, rows, savedView: undefined, keep, pageGroups: [batch] })
   useEffect(() => seen(drawn))
   return (
     <TableMore
       table={CONTACTS_TABLE}
-      rows={CONTACTS}
+      rows={rows}
       state={at.state}
       shown={drawn.drawn.map((column) => column.key)}
       permissions={permissions}
@@ -143,6 +147,21 @@ describe("a column that needs a permission to be seen", () => {
     open("?q=255600000001")
     render(<Page permissions={permissions} />)
     expect([names(), list.matchWords]).toEqual([[], "0 matches"])
+  })
+})
+
+describe("the rows", () => {
+  it("are the server's or nothing: rows as the page read them don't typecheck", () => {
+    type ListRows = Parameters<typeof useTableList<Contact, StandardColumn<Contact>>>[0]["rows"]
+    type MoreRows = Parameters<typeof TableMore<Contact>>[0]["rows"]
+    // The typecheck is the test: it fails here if either ever takes plain rows.
+    // @ts-expect-error plain rows for the list
+    const forList: ListRows = CONTACTS
+    // @ts-expect-error plain rows for the More button
+    const forMore: MoreRows = CONTACTS
+    const made = seenRows(CONTACTS_TABLE, { permissions: [] }, CONTACTS) satisfies ListRows & MoreRows
+    expect([forList, forMore].every((rows) => rows.some((row) => row.guardian))).toBe(true)
+    expect(made.map((row) => row.guardian)).toEqual([null, null, null])
   })
 })
 

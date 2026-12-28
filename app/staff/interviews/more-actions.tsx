@@ -8,7 +8,7 @@ import { counted } from "@/lib/format"
 import { importFileMessage } from "@/lib/import"
 import { orLost } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
-import type { TableState } from "@/lib/table-page"
+import type { SeenRows, TableState } from "@/lib/table-page"
 
 import { TableMore, type MoreItem } from "../_table/table-more"
 import { INTERVIEWS_TABLE, type BoardRow, type ColumnKey } from "./board"
@@ -35,7 +35,7 @@ export function MoreActions({
   onImport,
 }: {
   year: number
-  rows: readonly BoardRow[]
+  rows: SeenRows<BoardRow>
   state: TableState
   /** The columns on screen, in their order. */
   shown: readonly ColumnKey[]

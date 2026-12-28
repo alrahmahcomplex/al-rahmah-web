@@ -7,8 +7,11 @@ vi.mock("@/app/staff/session", () => ({ requireStaff: async () => mocks.staff() 
 vi.mock("@/lib/services/staff-auth", () => ({ getStaffUser: async () => ({ ok: true, data: mocks.staff() }) }))
 vi.mock("@/lib/services/table-export", () => ({ recordTableExport: mocks.record }))
 
+import { readSeenRows, seenRows } from "@/app/staff/_table/seen-rows"
 import { exportTable, printTable, type TableSource } from "@/app/staff/_table/take-out"
 import type { Permission } from "@/lib/permissions"
+import type { StaffMember } from "@/lib/services/staff-auth"
+import { EMPTY_TABLE } from "@/lib/table-page"
 
 import { CONTACTS, CONTACTS_TABLE, type Contact } from "../support/contacts-table"
 
@@ -116,6 +119,17 @@ describe("a column that needs a permission to be seen", () => {
     signIn("leads.view")
     expect((await post({ list, columns: ["name"] })).headers.get("X-Row-Count")).toBe("0")
     expect(await print("current_view", list, ["name"])).toMatchObject({ count: 0, table: { rows: [] } })
+  })
+
+  it("is gone from the rows a page sends the browser, read by the page or by its source", async () => {
+    const staff = (...permissions: Permission[]) => ({ permissions }) as unknown as StaffMember
+    const ask = { year: null, state: EMPTY_TABLE }
+    for (const rows of [seenRows(CONTACTS_TABLE, staff("leads.view"), CONTACTS), await readSeenRows(SOURCE, {} as never, { ...ask, staff: staff("leads.view") }).then((read) => (read.ok ? read.data : null))]) {
+      expect(rows).toHaveLength(3)
+      expect(JSON.stringify(rows)).not.toContain("2556")
+    }
+    expect(seenRows(CONTACTS_TABLE, staff("leads.edit"), CONTACTS)).toBe(CONTACTS)
+    expect(await readSeenRows(SOURCE, {} as never, { ...ask, staff: staff("leads.edit") })).toEqual({ ok: true, data: CONTACTS })
   })
 
   it("filters, sorts and is named in Filtered by for someone who holds it", async () => {

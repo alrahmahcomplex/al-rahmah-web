@@ -4,9 +4,12 @@ import { Suspense } from "react"
 import { Note, PageHeader, PageStack, pageTitle, ScrollToAnchor, Tabs } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
+import { getSeatFiguresByClass } from "@/lib/services/dashboard"
 import { getYearStreamChildren, getYearStreams } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
+import { namedSeatsTab } from "../../_home/seats-named"
+import { seatsAnchor } from "../../_new-shell/search-anchors"
 import { parseScheduleYear } from "../../fees/years"
 import StaffForbidden from "../../forbidden"
 import { requireStaff } from "../../session"
@@ -31,14 +34,16 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
   const { year: requested } = await searchParams
   const year = requested === undefined ? defaultSeatsYear(years, tanzaniaToday()) : parseScheduleYear(requested)
   const manages = staff.permissions.includes("academic_years.manage")
-  const [streams, previous, children] =
+  const [streams, previous, children, figures] =
     year === null
-      ? [null, null, null]
+      ? [null, null, null, null]
       : await Promise.all([
           getYearStreams(supabase, year),
           years.includes(year - 1) ? getYearStreams(supabase, year - 1) : null,
           // The Change sheet shows who would move where, so only the Manager reads the children placed.
           manages ? getYearStreamChildren(supabase, year) : null,
+          // The chart's paid, part-paid and Occupied seats; a year with no Fee schedule has none to read.
+          years.includes(year) ? getSeatFiguresByClass(supabase, year) : null,
         ])
   const tabs =
     years.length > 0 ? (
@@ -90,6 +95,8 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
         imports: staff.permissions.includes("current_students.manage") && staff.permissions.includes("leads.view"),
       }}
       tabs={tabs}
+      // Without the figures the chart hides; the class cards still show.
+      chart={figures?.ok ? namedSeatsTab(figures.data.classes, year, (className) => `#${seatsAnchor(className)}`) : null}
       // Without the children the Change sheet can’t say who moves, so the pencils hide; the page still shows.
       placed={children?.ok ? children.data : null}
       />

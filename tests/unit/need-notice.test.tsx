@@ -120,3 +120,55 @@ describe.each([
     expect(screen.queryByText(staff)).toBeNull()
   })
 })
+
+// Seats redesign: what a class needs is in its own card, not on top of the page.
+describe("a class card", () => {
+  it("lists its waiting children in order and counts its streams with 0 seats", () => {
+    const stream = { takes: "Mixed", position: 1, placed: 0, boys: 0, girls: 0, over: 0, broughtUpFrom: null } as const
+    const full = { freeForBoy: false, freeForGirl: false, freeForAny: false }
+    render(
+      <StreamsView
+        data={{
+          year: 2027,
+          classes: [
+            { className: "STD 1", streams: [{ ...stream, id: "s1", label: "A", seats: 10 }], ...full, waiting: [] },
+            {
+              className: "STD 2",
+              streams: [{ ...stream, id: "s2", label: "A", seats: 0 }],
+              ...full,
+              waiting: [{ ...child("SECOND", "Girl"), rank: 2 }, child("FIRST", "Boy")],
+            },
+          ],
+          requests: [],
+        }}
+        previous={null}
+        who={{ manages: true, mayDecline: true, imports: false }}
+        tabs={null}
+      />,
+    )
+    const card = (className: string) => within(document.getElementById(`seats-${className.toLowerCase().replace(" ", "-")}`)!)
+    expect(card("STD 2").getByText("Waiting for a seat · 2")).toBeTruthy()
+    expect(
+      card("STD 2")
+        .getAllByRole("link", { name: /^(FIRST|SECOND)$/ })
+        .map((link) => link.textContent),
+    ).toEqual(["FIRST", "SECOND"])
+    expect(card("STD 2").getByText("1 stream has 0 seats.")).toBeTruthy()
+    expect(card("STD 1").queryByText(/Waiting for a seat|has 0 seats/)).toBeNull()
+  })
+})
+
+describe("Import current students", () => {
+  const show = (imports: boolean) =>
+    render(<StreamsView data={{ year: 2027, classes: [], requests: [] }} previous={null} who={{ manages: false, mayDecline: false, imports }} tabs={null} />)
+
+  it("is under the More button, only for staff who may import", async () => {
+    show(true)
+    expect(screen.queryByRole("link", { name: "Import current students" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }))
+    expect((await screen.findByRole("link", { name: "Import current students" })).getAttribute("href")).toBe("/staff/seats/import")
+    cleanup()
+    show(false)
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull()
+  })
+})

@@ -39,11 +39,16 @@ it("sends the fee and the payments with payments.view", async () => {
   expect(await loadEnrollmentSheet(LEAD)).toMatchObject({ ok: true, details: { money: { fee: { totalPaid: 300_000 }, payments: [], refunds: [] } } })
 })
 
-it("sends nothing of a student the person can't see, or without leads.view, or for an id that is none", async () => {
+it("sends nothing of a student the person can't see", async () => {
   signedIn("leads.view", "school.primary", "payments.view")
   stubs.lead.mockResolvedValue({ ok: false, error: "not-found" })
   expect(await loadEnrollmentSheet(LEAD)).toEqual({ ok: false, message: "This student could not be found." })
+})
+
+it("reads nothing without leads.view, or for an id that is none", async () => {
+  signedIn("leads.view", "school.primary", "payments.view")
   expect(await loadEnrollmentSheet("12")).toEqual({ ok: false, message: "This student could not be found." })
-  signedIn("agents.view", "school.primary")
-  expect(await loadEnrollmentSheet(LEAD)).toMatchObject({ ok: false })
+  signedIn("agents.view", "school.primary", "payments.view")
+  expect(await loadEnrollmentSheet(LEAD)).toEqual({ ok: false, message: "You don't have access to enrollments." })
+  for (const read of [stubs.lead, stubs.fee, stubs.payments, stubs.refunds]) expect(read).not.toHaveBeenCalled()
 })

@@ -22,6 +22,11 @@ export type RowsAsk = {
    * browser. Don't narrow the rows by it: they are narrowed afterwards, and only for Current view.
    */
   state: ListState
+  /**
+   * The columns Export or Print takes out, as the person may; left out when the page itself reads. A value only
+   * Full table holds is read when its column is here, and never sent with the page's rows.
+   */
+  columns?: readonly string[]
 }
 
 /** Rows a page has already read, as the person may see them: a value whose column's `needsToSee` they lack is gone. */

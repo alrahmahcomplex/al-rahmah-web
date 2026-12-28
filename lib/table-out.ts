@@ -29,6 +29,12 @@ export function takenColumns<Row, Key extends string>(table: TablePage<Row, Key>
     .map((column) => column.key)
 }
 
+/** The columns Full table takes: every one the person may take out, then those only it holds (`fullTable`). */
+export function fullTableColumns<Row>(table: TablePage<Row>, permissions: readonly Permission[]): string[] {
+  const added = (table.fullTable ?? []).filter(({ needsToTakeOut }) => needsToTakeOut === undefined || permissions.includes(needsToTakeOut))
+  return [...takenColumns(table, permissions), ...added.map((column) => column.key)]
+}
+
 /** The rows a choice takes, in the order the list is sorted. Only Current view keeps the search and filters. */
 export function scopeRows<Row>(table: TablePage<Row>, scope: TableScope, rows: readonly Row[], state: ListState): Row[] {
   if (scope !== "current_view") return sortRows(table, rows, state.sort)
@@ -55,7 +61,10 @@ export function paperCell<Row>(column: PageColumn<Row>, row: Row): string {
   return column.type === "date" ? String(cell) : writtenValue(column, cell)
 }
 
-const columnsOf = <Row,>(table: TablePage<Row>, keys: readonly string[]) => keys.map((key) => table.columns.find((column) => column.key === key)!)
+const columnsOf = <Row,>(table: TablePage<Row>, keys: readonly string[]): PageColumn<Row>[] => {
+  const every: readonly PageColumn<Row>[] = [...table.columns, ...(table.fullTable ?? [])]
+  return keys.map((key) => every.find((column) => column.key === key)!)
+}
 
 /** The table as a workbook or CSV holds it. `rows` is the whole list. */
 export function tableSheet<Row>(table: TablePage<Row>, { scope, year, state, columns: keys }: TableOut, rows: readonly Row[]): TableSheet {

@@ -16,8 +16,9 @@ export function leadTab(param: string | string[] | undefined): LeadTab {
   return LEAD_TABS.find((tab) => tab.key === value)?.key ?? "overview"
 }
 
-// The lead page on a tab, optionally scrolled to a panel.
-export function leadTabHref(leadId: string, tab: LeadTab, anchor?: string): string {
-  const query = tab === "overview" ? "" : `?tab=${tab}`
-  return `/staff/applicants/${leadId}${query}${anchor ? `#${anchor}` : ""}`
+// The lead page on a tab, optionally scrolled to a panel. `from` is the list
+// the record was opened from, which Back leads to.
+export function leadTabHref(leadId: string, tab: LeadTab, anchor?: string, from?: string): string {
+  const query = [...(tab === "overview" ? [] : [`tab=${tab}`]), ...(from ? [`from=${encodeURIComponent(from)}`] : [])].join("&")
+  return `/staff/applicants/${leadId}${query && `?${query}`}${anchor ? `#${anchor}` : ""}`
 }

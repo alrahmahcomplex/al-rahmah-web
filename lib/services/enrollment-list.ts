@@ -124,6 +124,31 @@ export async function listYearEnrollments(supabase: SupabaseClient, enrollmentYe
   }
 }
 
+/** A student's custodian: null when none is on file. `phone` is there only when it was asked for. */
+export type EnrollmentCustodian = { name: string | null; phone?: string | null }
+
+/**
+ * The custodians of an Enrollment year's list, by lead id, in one read (#826). Needs leads.view, and `phones` needs
+ * leads.export: the database refuses it to anyone else. For Export and Print's Full table, never for the page.
+ */
+export async function listYearCustodians(
+  supabase: SupabaseClient,
+  enrollmentYear: number,
+  { phones }: { phones: boolean },
+): Promise<Result<ReadonlyMap<string, EnrollmentCustodian>, "forbidden" | "unavailable">> {
+  const { data, error } = await supabase.rpc("enrollment_custodians", { schedule_year: enrollmentYear, with_phones: phones })
+  if (error) {
+    if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: "forbidden" }
+    console.error("Could not list the enrollments' custodians", error)
+    return { ok: false, error: "unavailable" }
+  }
+  const rows = data as { lead_id: string; custodian_name: string | null; custodian_phone?: string | null }[]
+  return {
+    ok: true,
+    data: new Map(rows.map((row) => [row.lead_id, { name: row.custodian_name, ...("custodian_phone" in row && { phone: row.custodian_phone }) }])),
+  }
+}
+
 /** The Enrollment years with anyone on the list, oldest first, each with how many. Needs leads.view. */
 export async function listEnrollmentYearCounts(supabase: SupabaseClient): Promise<Result<{ year: number; count: number }[], "forbidden" | "unavailable">> {
   const { data, error } = await supabase.rpc("enrollment_year_counts")

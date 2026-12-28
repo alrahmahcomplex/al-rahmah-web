@@ -68,6 +68,17 @@ export type PageColumn<Row, Key extends string = string> = BoardColumn<Row> &
   }
 
 /**
+ * A column only the Full table of Export and Print holds (#826), such as the
+ * custodian. The list never has it: not on screen, in Change view, a filter, a
+ * sort, the address or the search, and no other choice can ask for it.
+ *
+ * `needsToTakeOut` leaves it out as it does a column of the list. There is no
+ * `needsToSee`: rows on the page must not hold its value at all, so a page
+ * reads it only when the column goes out (`RowsAsk.columns`).
+ */
+export type FullTableColumn<Row> = Omit<PageColumn<Row>, "needsToSee" | "always" | "hidden">
+
+/**
  * A filter that is no column's: the list a link opens (one import), or a
  * group only the Filter menu has. It lives in the address under `param`, so
  * Export and Print of the Current view narrow by it as the screen does.
@@ -99,6 +110,8 @@ export type TablePage<Row, Key extends string = string> = {
   nouns: readonly [string, string]
   /** In the order the table shows them. */
   columns: readonly PageColumn<Row, Key>[]
+  /** What Full table adds after them. Their keys differ from the columns'. */
+  fullTable?: readonly FullTableColumn<Row>[]
   /**
    * Whether a row answers the words typed in the search. It must never match a value the reader may not see, or the
    * rows that come back give the value away. A `needsToSee` column's value is already gone from the row by then; any

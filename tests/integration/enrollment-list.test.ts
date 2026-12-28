@@ -327,6 +327,57 @@ test("a person who sees one school gets only its students, streams and counts", 
   })
 })
 
+// Full table's custodians (#826).
+test("the custodians are those of the list, for the person's schools, and their phones need leads.export", async () => {
+  const CONTACTS = await createThrowawayStaff(["leads.view", "leads.export", "school.primary"])
+  const {
+    year,
+    classes: [primary],
+  } = await yearAndClasses(1, ["STD 1", "STD 2", "STD 3"])
+  const {
+    classes: [secondary],
+  } = await yearAndClasses(1, ["FORM 1", "FORM 2", "FORM 3"])
+  await inRolledBackTransaction(async (sql) => {
+    const [child, unpaid] = [await student(sql, year, primary), await student(sql, year, primary)]
+    const other = await student(sql, year, secondary)
+    const current = await addCurrentStudent(sql, year, primary)
+    for (const id of [child, other, current]) await pay(sql, id, 300_000, 5)
+    await system(sql)
+    const contact = async (id: string) => (await sql.query("select c.full_name, c.phone from public.leads l left join public.guardian_contacts c on c.id = l.guardian_contact_id where l.id = $1", [id])).rows[0]
+
+    type Custodian = { lead_id: string; custodian_name: string | null; custodian_phone?: string | null }
+    const custodians = async (staff: { id: string }, phones: boolean | null) => {
+      await asOwner(sql)
+      await actAsStaff(sql, staff.id)
+      const { rows } = await sql.query<{ a: Custodian[] }>("select public.enrollment_custodians($1, $2) as a", [year, phones])
+      await asOwner(sql)
+      return rows[0].a
+    }
+
+    // The same students as the list, whoever reads.
+    const all = await custodians(PLAIN, false)
+    expect(all.map((each) => each.lead_id).sort()).toEqual((await readAs(sql, PLAIN, year)).students.map((each) => each.lead_id).sort())
+    expect(all.map((each) => each.lead_id)).toEqual(expect.arrayContaining([child, other, current]))
+    expect(all.map((each) => each.lead_id)).not.toContain(unpaid)
+    expect(all.find((each) => each.lead_id === child)).toEqual({ lead_id: child, custodian_name: (await contact(child)).full_name })
+    expect(all.find((each) => each.lead_id === current)?.custodian_name).toBe((await contact(current)).full_name)
+    // Not a phone in it, though the money is allowed.
+    for (const staff of [PLAIN, WITH_MONEY]) expect(JSON.stringify(await custodians(staff, false))).not.toMatch(/phone|\+255/)
+
+    const withPhones = await custodians(CONTACTS, true)
+    expect(withPhones.find((each) => each.lead_id === child)).toEqual({ lead_id: child, custodian_name: "ENROLLMENT PARENT", custodian_phone: (await contact(child)).phone })
+    // One school's person gets only its students.
+    expect(withPhones.map((each) => each.lead_id)).not.toContain(other)
+
+    for (const staff of [PLAIN, WITH_MONEY])
+      for (const phones of [true, null]) {
+        await asOwner(sql)
+        await actAsStaff(sql, staff.id)
+        expect(await refusal(sql, "select public.enrollment_custodians($1, $2)", [year, phones])).toBe("forbidden")
+      }
+  })
+})
+
 test("a student with no stream has none, and a stream with no label goes by its class", async () => {
   const {
     year,

@@ -18,7 +18,7 @@ export async function sheetXlsx(sheet: TableSheet): Promise<Uint8Array<ArrayBuff
   return new Uint8Array(file)
 }
 
-/** The byte-order mark lets Excel read the names' accents; cells that start like a formula are guarded. */
+/** The byte-order mark lets Excel read the names' accents; words that start like a formula are guarded. */
 export function sheetCsv(sheet: TableSheet): string {
-  return `\ufeff${toCsv([sheet.columns, ...sheet.rows.map((row) => row.map((cell) => (cell === null ? "" : String(cell))))])}`
+  return `\ufeff${toCsv([sheet.columns, ...sheet.rows.map((row) => row.map((cell) => cell ?? ""))])}`
 }

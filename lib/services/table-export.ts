@@ -13,7 +13,7 @@ import type { Result } from "./result"
 
 export type TableExportRecord = {
   /** The tables record_table_export knows. */
-  kind: "interviews" | "promo_codes" | "agents"
+  kind: "interviews" | "promo_codes" | "agents" | "enrollments"
   columns: readonly string[]
   rowCount: number
   output: TableOutput | "print"

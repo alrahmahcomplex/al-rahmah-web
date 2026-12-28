@@ -75,7 +75,7 @@ async function PendingFamily({ lead, staff, open }: LeadPanelProps) {
 }
 
 // What is paid towards the year's fee, and Record a payment for staff who may.
-async function RecordFeeCard({ lead, staff }: { lead: Lead; staff: StaffMember }) {
+async function RecordFeeCard({ lead, staff, listFrom }: { lead: Lead; staff: StaffMember; listFrom?: string }) {
   if (!staff.permissions.includes("payments.view")) return null
   const fee = await readFee(lead.id)
   const line = !fee.ok
@@ -88,7 +88,7 @@ async function RecordFeeCard({ lead, staff }: { lead: Lead; staff: StaffMember }
   return (
     <StepCard aria-label="Record the School fee" title="Record the School fee" caption={line}>
       {due && staff.permissions.includes("payments.record") && (
-        <ButtonLink href={leadTabHref(lead.id, "school-fee", "lead-school-fee")} icon="fees">
+        <ButtonLink href={leadTabHref(lead.id, "school-fee", "lead-school-fee", listFrom)} icon="fees">
           Record a payment
         </ButtonLink>
       )}
@@ -133,7 +133,7 @@ export async function CurrentStudentPage({
   tab: LeadTab
   // The list the page was opened from, such as Enrollments; without one there is no Back.
   back?: string
-  // That list as the address holds it, which the tabs carry along.
+  // That list as the address holds it, which the tabs and Record a payment carry along.
   listFrom?: string
   // A sheet to open at once, from a seat's popover on the stream page.
   opening: CurrentStudentSheet | null
@@ -182,7 +182,7 @@ export async function CurrentStudentPage({
         }
       />
 
-      {open ? <RecordFeeCard lead={lead} staff={staff} /> : <ClosedLeadBanner lead={lead} canRequestReopening={canRequestReopening} />}
+      {open ? <RecordFeeCard lead={lead} staff={staff} listFrom={listFrom} /> : <ClosedLeadBanner lead={lead} canRequestReopening={canRequestReopening} />}
 
       <LeadTabs leadId={lead.id} tab={shown} from={listFrom} only={CURRENT_STUDENT_TABS} short />
 

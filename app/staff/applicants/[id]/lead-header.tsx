@@ -11,7 +11,7 @@ import { LostSeatTags } from "./lost-seat-tags"
 
 // The record's own steps in the address: its tabs, and the list it was opened
 // from, which the tabs carry along. Back passes them to the page before.
-const RECORD_STEPS = ["tab", "from"] as const
+export const RECORD_STEPS = ["tab", "from"] as const
 
 // The top of the lead page: the round Back, who the student is and where the
 // lead stands, with Family, History for the Super Admin and the More menu on

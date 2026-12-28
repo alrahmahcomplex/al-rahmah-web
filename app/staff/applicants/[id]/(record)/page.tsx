@@ -9,6 +9,7 @@ import { getLeadStatusSince } from "@/lib/services/system-audit"
 import { getLeadAccess } from "@/lib/services/lead-access"
 import { createClient } from "@/utils/supabase/server"
 
+import { enrollmentsBackHref } from "../../../enrollments/record-link"
 import { interviewsBackHref } from "../../../interviews/record-link"
 import { applicantsBackHref } from "../../record-link"
 import { custodianFamilyHref } from "../../../family/model"
@@ -47,11 +48,17 @@ export default async function LeadPage({
   const backToInterviews = interviewsBackHref(from)
   // Or from the Applicants list's, with its filters.
   const backToApplicants = applicantsBackHref(from)
+  // Or from the Enrollments list's.
+  const backToEnrollments = enrollmentsBackHref(from, staff.permissions.includes("payments.view"))
   const backTo = backToInterviews
     ? { label: "Interviews", href: backToInterviews }
     : backToApplicants
       ? { label: "Applicants", href: backToApplicants }
-      : null
+      : backToEnrollments
+        ? { label: "Enrollments", href: backToEnrollments }
+        : null
+  // The tabs carry the list along.
+  const listFrom = backTo ? (Array.isArray(from) ? from[0] : from) : undefined
   const tab = leadTab(tabParam)
   const supabase = await createClient()
   const [lead, statusSince, importMark] = await Promise.all([
@@ -77,6 +84,8 @@ export default async function LeadPage({
         lead={lead.data}
         staff={staff}
         tab={tab}
+        back={backTo?.href}
+        listFrom={listFrom}
         opening={sheet === "move" || sheet === "remove" ? sheet : null}
         canRequestReopening={canRequestReopening && (await nobodyHasAsked(lead.data.id))}
       />
@@ -118,7 +127,7 @@ export default async function LeadPage({
         <ClosedLeadBanner lead={lead.data} canRequestReopening={canRequestReopening} />
       )}
 
-      <LeadTabs leadId={lead.data.id} tab={tab} from={backTo ? (Array.isArray(from) ? from[0] : from) : undefined} />
+      <LeadTabs leadId={lead.data.id} tab={tab} from={listFrom} />
 
       <Bento columns={2}>
         {LEAD_PANELS.filter((panel) => panel.tab === tab && (open || panel.readOnlyWhenClosed)).map(

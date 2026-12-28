@@ -15,6 +15,7 @@ import { CurrentStudentActions, type CurrentStudentSheet } from "./current-stude
 import { CURRENT_STUDENT_TABS, currentStudentTab, movedUpLine, seatChip } from "./current-student-words"
 import { FamilySection } from "./family-section"
 import { readFee } from "./lead-reads"
+import { RECORD_STEPS } from "./lead-header"
 import { LeadMoreMenu } from "./lead-more-menu"
 import { LeadTabs } from "./lead-tabs"
 import { LostSeatTags } from "./lost-seat-tags"
@@ -122,12 +123,18 @@ export async function CurrentStudentPage({
   lead,
   staff,
   tab,
+  back,
+  listFrom,
   opening,
   canRequestReopening,
 }: {
   lead: Lead
   staff: StaffMember
   tab: LeadTab
+  // The list the page was opened from, such as Enrollments; without one there is no Back.
+  back?: string
+  // That list as the address holds it, which the tabs carry along.
+  listFrom?: string
   // A sheet to open at once, from a seat's popover on the stream page.
   opening: CurrentStudentSheet | null
   canRequestReopening: boolean
@@ -142,6 +149,7 @@ export async function CurrentStudentPage({
   return (
     <PageStack>
       <RecordHeader
+        back={back ? { fallback: back, within: "/staff", pageParams: RECORD_STEPS } : undefined}
         initials={firstLastInitials(lead.studentName)}
         title={name}
         chips={
@@ -176,7 +184,7 @@ export async function CurrentStudentPage({
 
       {open ? <RecordFeeCard lead={lead} staff={staff} /> : <ClosedLeadBanner lead={lead} canRequestReopening={canRequestReopening} />}
 
-      <LeadTabs leadId={lead.id} tab={shown} only={CURRENT_STUDENT_TABS} short />
+      <LeadTabs leadId={lead.id} tab={shown} from={listFrom} only={CURRENT_STUDENT_TABS} short />
 
       {!from.ok && (
         <Note tone="bad" role="alert">

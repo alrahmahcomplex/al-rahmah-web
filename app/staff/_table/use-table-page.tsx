@@ -117,7 +117,7 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
   pageGroups?: readonly FilterGroup[]
 }): TableList<Row, Column> {
   const columns = useMemo(() => every.filter((column) => table.columns.some((each) => each.key === column.key)), [every, table])
-  const [view, rememberView] = useRememberedView(table.key, table.columns, savedView)
+  const [view, rememberView] = useRememberedView(table.viewKey ?? table.key, table.columns, savedView)
   const address = { filters: state.filters, sort: state.sort }
   const onShow = shownColumns(table.columns, view.hidden, address)
   // Change view ticks what is on screen, a column the address shows for this visit included; Default view is on while that or the saved view differs from the defaults.

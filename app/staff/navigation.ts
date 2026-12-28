@@ -39,6 +39,7 @@ export const STAFF_NAV: readonly StaffNavEntry[] = [
   { href: "/staff/interviews", label: "Interviews", group: "Admissions", iconName: "interviews", permission: "leads.view" },
   { href: "/staff/follow-ups", label: "Follow-ups", group: "Admissions", iconName: "followups", permission: "leads.view" },
   { href: "/staff/re-applications", label: "Re-applications", group: "Admissions", iconName: "reapps", permission: "leads.view" },
+  { href: "/staff/enrollments", label: "Enrollments", group: "Admissions", iconName: "enrollments", permission: "leads.view" },
   { href: "/staff/agents", label: "Marketing Agents", group: "Referrals", iconName: "agents", permission: "leads.view" },
   { href: "/staff/promo-codes", label: "Promo codes", group: "Referrals", iconName: "promo", permission: "leads.view" },
   { href: "/staff/group-links", label: "WhatsApp groups", group: "Referrals", iconName: "groups", permission: "leads.view" },

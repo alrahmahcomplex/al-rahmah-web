@@ -298,6 +298,8 @@ describe("what a manager's rows may be about", () => {
       expect((await read(sql, primaryHead.id, await did(sql, actor, deleted)))?.new_values).toEqual({ kind: "promo_code", name: "X" })
       expect((await read(sql, primaryHead.id, await did(sql, actor, line)))?.new_values).toEqual({ kind: "retired" })
       expect((await read(sql, primaryHead.id, await did(sql, actor, exported)))?.new_values).toEqual({ kind: "students", filters: { class_name: "FORM 1" } })
+      const students: Line = { table: "import_batches", action: "insert", values: { kind: "current_students", row_count: 4, created_count: 3, updated_count: 0, skipped_count: 1 } }
+      expect((await read(sql, primaryHead.id, await did(sql, actor, students)))?.new_values).toEqual({ kind: "current_students" })
       // An agents import counts agents, not students.
       expect((await read(sql, primaryHead.id, await did(sql, actor, imported)))?.new_values).toEqual({ kind: "agents", row_count: 4 })
       // A real export by someone who sees both schools.
@@ -312,7 +314,7 @@ describe("what a manager's rows may be about", () => {
       await manage(sql, primaryHead.roleId, head.roleId, false)
       await manage(sql, primaryHead.roleId, managed, false)
       await manage(sql, head.roleId, managed)
-      expect((await read(sql, head.id, await did(sql, actor, line)))?.new_values).toEqual(values)
+      for (const each of [line, exported, deleted, students]) expect((await read(sql, head.id, await did(sql, actor, each)))?.new_values).toEqual(each.values)
     })
   })
 

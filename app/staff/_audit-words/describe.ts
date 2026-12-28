@@ -574,22 +574,24 @@ function summarizeNonLeadTable(entry: AuditEntry, lookups: AuditLookups): string
     }
 
     case "import_batches": {
-      const count = typeof newValues.row_count === "number" ? newValues.row_count : Number(newValues.row_count ?? 0)
       const file = typeof newValues.file_name === "string" ? newValues.file_name : ""
-      const unit = newValues.kind === "agents" ? (count === 1 ? "agent" : "agents") : count === 1 ? "student" : "students"
-      return file ? `Imported ${count} ${unit} from ${file}` : `Imported ${count} ${unit}`
+      const imported = `Imported ${countedIfTold(newValues.row_count, newValues.kind === "agents" ? "agent" : "student")}`
+      return file ? `${imported} from ${file}` : imported
     }
 
     case "export_log": {
       const verb = newValues.output === "print" ? "Printed" : "Exported"
-      const unit = newValues.kind === "interviews" ? "interview" : "student"
-      // Someone who sees one school reads it without the count (audit_values_shown).
-      return newValues.row_count === undefined ? `${verb} ${unit}s` : `${verb} ${counted(Number(newValues.row_count), unit)}`
+      return `${verb} ${countedIfTold(newValues.row_count, newValues.kind === "interviews" ? "interview" : "student")}`
     }
 
     default:
       return entry.table ? `${entry.action} on ${entry.table}` : entry.action
   }
+}
+
+/** "3 students", or "students" when the count is left out for someone who sees one school (audit_values_shown). */
+function countedIfTold(count: unknown, unit: string): string {
+  return count === undefined ? `${unit}s` : counted(Number(count), unit)
 }
 
 function summarizeStaffAdmin(entry: AuditEntry, lookups: AuditLookups, baseSummary: string): string {

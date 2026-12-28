@@ -8,4 +8,4 @@
 - **Placeholder** (`--gf-placeholder`, `#8a94a6`): placeholder text, in the kit's boxes and the guided form's. The rest of a type-ahead suggestion after the typed letters is lighter (`--gf-type-ahead-rest`, `#a3acbd`).
 - **Focus and wrong glows** (`--gf-focus-glow`, `--gf-bad-glow`): the 4px soft ring outside a focused box (Indigo at 12%) and a wrong one (Red at 10%), in the guided form's boxes.
 - **Go Green** (`#0f7a3d`) on **Green Tint** (`#eefbf3`): success marks and the finished-group tick.
-- **Alert Red** (`#c81e1e`) on **Red Tint** (`#fef2f2`): field errors and destructive confirmation.
+- **Alert Red** (`#c81e1e`) on **Red Tint** (`#fef2f2`): field errors and destructive confirmation. Alert Red alone also marks a standard table's overdue date.

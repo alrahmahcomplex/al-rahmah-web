@@ -32,6 +32,8 @@
 .kit-st-tbl thead th[data-align="end"] .kit-th { justify-content: flex-end; }
 .kit-st-tbl [data-align="end"] { text-align: right; }
 .kit-st-tbl .kit-pick { padding-inline: 14px 0; }
+/* A date whose day has passed: red on its one line. */
+.kit-st-tbl :is(td, th)[data-overdue] > .kit-st-cv { color: var(--gf-red); }
 .kit-st-none { color: var(--kit-quiet, var(--gf-quiet)); }
 /* One line a row: a column narrower than its value cuts it off. */
 .kit-st-cv { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -159,6 +161,9 @@ body.kit-st-moving .kit-st-wrap .kit-st-tbl [data-frozen][data-lane] { position:
 .kit-numpanel .kit-pop-foot { margin-top: 0; padding: 12px 2px 0; }
 .kit-nrange { display: flex; align-items: center; gap: 8px; }
 .kit-nrange-to { font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
+/* Amounts in shillings don't fit side by side, so the boxes stand one under the other. */
+.kit-nrange[data-money] { flex-direction: column; align-items: stretch; }
+.kit-nrange[data-money] .kit-nbox { flex: none; }
 .kit-nbox {
   flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 16px;
   border-radius: 999px; border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-paper);

@@ -77,6 +77,10 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
   cell?: (row: Row, value: CellValue) => ReactNode
   /** What a cell with no value says, such as "Not yet". */
   noneLabel?: string
+  /** Date: whether this row's day has passed with something still to do. Its date is red, and a screen reader says "overdue" after it. */
+  overdue?: (row: Row) => boolean
+  /** Number: whole shillings, so the filter's boxes read "TZS 3,900,000". `placeholders` stay plain digits. */
+  money?: boolean
   /** `end` right-aligns: scores and money. */
   align?: "end"
   /** Stays on the left while the others slide under it: the row's name. It names its row. */
@@ -327,6 +331,7 @@ function StandardRowInner<Row>({
         // A wrong value shows over a refusal; a refusal shows only while the cell still holds the refused change.
         const wrong = editing ? ((changed && check ? check(row, column.key, get) : null) ?? (draft ? refused?.[column.key] : null) ?? null) : null
         const canEdit = editing && !!column.editable
+        const overdue = column.type === "date" && !!column.overdue?.(row)
         const Cell = column.frozen ? "th" : "td"
         return (
           <Cell
@@ -334,6 +339,7 @@ function StandardRowInner<Row>({
             scope={column.frozen ? "row" : undefined}
             data-cell={column.key}
             data-align={column.align}
+            data-overdue={overdue ? "" : undefined}
             data-frozen={column.frozen ? "" : undefined}
             data-ed={canEdit ? "" : undefined}
             data-draft={draft && editing ? "" : undefined}
@@ -358,6 +364,7 @@ function StandardRowInner<Row>({
             ) : (
               <span className="kit-st-cv">{drawCell(column, row, value)}</span>
             )}
+            {overdue && <span className="sr-only">, overdue</span>}
             {wrong && <small className="sr-only">{wrong}</small>}
             {draft && editing && !wrong && <span className="sr-only">, changed</span>}
             {active === column.key && !isTyped(column) && (
@@ -974,6 +981,7 @@ function ColumnFilter<Row>({
         canReset={filterOn(filter) || (!!range && (range.from !== "" || range.to !== ""))}
         onDone={close}
         column
+        money={column.money}
       />
     )
   }

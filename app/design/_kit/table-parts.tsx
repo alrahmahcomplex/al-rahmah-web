@@ -839,6 +839,22 @@ function ScoreFilter() {
   )
 }
 
+function FeeFilter({ start }: { start: Range | null }) {
+  const [fees, setFees] = useState<Range | null>(start)
+  return (
+    <NumberRangePanel
+      label="School fee"
+      value={fees}
+      onChange={setFees}
+      placeholders={["0", "3900000"]}
+      clearLabel="Show every school fee"
+      onDone={noFilter}
+      column
+      money
+    />
+  )
+}
+
 function BoardingFilter() {
   const [boarding, setBoarding] = useState<string[]>(["Day"])
   return (
@@ -902,6 +918,12 @@ export function ColumnFiltersCard() {
           <ScoreFilter />
         </Pop>
         <Pop>
+          <FeeFilter start={null} />
+        </Pop>
+        <Pop>
+          <FeeFilter start={{ from: "1000000", to: "3900000" }} />
+        </Pop>
+        <Pop>
           <BoardingFilter />
         </Pop>
         <Pop>
@@ -913,8 +935,8 @@ export function ColumnFiltersCard() {
       </div>
       <p className="kit-spec">
         The filter cards as they open from a column&apos;s name (<code>column</code>), so none has a heading. Text: a tick-box list with search and Select all.
-        Date: the calendar with Any date and Today at its foot, a range by two presses, later days greyed. Number: From and To boxes. Two values: rows, All
-        first, one value at a time; a pick closes the card. Status and Result: the same rows with tick boxes. Class: chips with All first, under one italic
+        Date: the calendar with Any date and Today at its foot, a range by two presses, later days greyed. Number: From and To boxes. Money (<code>money</code>): amounts
+        read TZS 3,900,000 as they are typed, up to nine digits, so the two boxes stand one under the other, 8px apart. Two values: rows, All first, one value at a time; a pick closes the card. Status and Result: the same rows with tick boxes. Class: chips with All first, under one italic
         line. The cards elsewhere keep their heading, hint and Done.
       </p>
     </Card>
@@ -1085,6 +1107,51 @@ export function RowHeightCard() {
       <p className="kit-spec">
         Edit mode only. Rows start at 42px. Drag the line under any row, from 30px to 120px: it turns indigo and only that row grows or shrinks. Let go and every
         row takes the new height, so the rows stay even. Kept on this computer with the widths and the order.
+      </p>
+    </Card>
+  )
+}
+
+type Due = { id: string; name: string; due: string }
+const DUES: Due[] = [
+  { id: "a", name: "AMINA JUMA MRISHO", due: "2026-12-03" },
+  { id: "b", name: "KHAMIS ALLY PAZI", due: "2027-04-06" },
+]
+const DUE_COLUMNS: StandardColumn<Due>[] = [
+  { key: "student", type: "text", label: "Student", width: 220, value: (row) => row.name, frozen: true },
+  {
+    key: "due",
+    type: "date",
+    label: "Due",
+    width: 140,
+    value: (row) => row.due,
+    overdue: (row) => row.due < TODAY,
+    words: (row) => shortDay(row.due),
+    cell: (row) => shortDay(row.due),
+  },
+]
+
+export function OverdueDateCard() {
+  return (
+    <Card stack id="overdue-date" title="Overdue date">
+      <div className="kp-st-states">
+        <StandardTable
+          label="Dates due"
+          columns={DUE_COLUMNS}
+          rows={DUES}
+          rowKey={(row) => row.id}
+          filters={{}}
+          onFilter={() => {}}
+          sort={null}
+          onSort={() => {}}
+          listValues={() => []}
+          columnValues={() => []}
+          rowLabel={(row) => row.name}
+        />
+      </div>
+      <p className="kit-spec">
+        A date column can say which rows are overdue (<code>overdue</code>): the date turns red on its one line, with no tag, and a screen reader says
+        &quot;overdue&quot; after it. The page decides which rows are.
       </p>
     </Card>
   )

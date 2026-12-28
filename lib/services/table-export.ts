@@ -12,7 +12,8 @@ import type { Result } from "./result"
 // (audited, so the Super Admin sees it in Audit).
 
 export type TableExportRecord = {
-  kind: "interviews"
+  /** The tables record_table_export knows. */
+  kind: "interviews" | "promo_codes"
   columns: readonly string[]
   rowCount: number
   output: TableOutput | "print"

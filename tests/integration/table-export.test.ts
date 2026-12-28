@@ -2,6 +2,8 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
+import { INTERVIEW_COLUMNS } from "@/app/staff/interviews/board"
+import { PROMO_COLUMNS } from "@/app/staff/promo-codes/board"
 import { recordTableExport, type TableExportRecord } from "@/lib/services/table-export"
 
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
@@ -18,6 +20,16 @@ const RECORD: TableExportRecord = {
   output: "print",
   enrollmentYear: 2027,
   scope: "current_view",
+}
+
+// Promo codes have no enrollment year (#817).
+const PROMO_RECORD: TableExportRecord = {
+  kind: "promo_codes",
+  columns: ["code", "last_day"],
+  rowCount: 3,
+  output: "pdf",
+  enrollmentYear: null,
+  scope: "full",
 }
 
 const logsOf = (staffId: string) =>
@@ -40,14 +52,31 @@ describe("recording a table's export", () => {
     expect(audited).toEqual([{ scope: "staff_admin", output: "print" }])
   })
 
+  test("every column of each table can be taken, and a table without a year records none", async () => {
+    const staff = await createThrowawayStaff(["leads.view"])
+    const client = await signedIn(staff)
+    const interviews = { ...RECORD, columns: INTERVIEW_COLUMNS.map((column) => column.key) }
+    const promo = { ...PROMO_RECORD, columns: PROMO_COLUMNS.map((column) => column.key) }
+    for (const record of [interviews, promo]) expect(await recordTableExport(client, record)).toEqual({ ok: true, data: null })
+    expect(await logsOf(staff.id)).toEqual(
+      expect.arrayContaining([
+        { kind: "interviews", columns: interviews.columns, row_count: 12, output: "print", filters: { enrollment_year: 2027, scope: "current_view" } },
+        { kind: "promo_codes", columns: promo.columns, row_count: 3, output: "pdf", filters: { scope: "full" } },
+      ]),
+    )
+  })
+
   // Every role in use sees students, so the staff refused are those switched off.
   test("staff switched off or on a retired role, an agent and someone signed out are refused, and nothing is recorded", async () => {
     for (const staff of [DEACTIVATED, RETIRED_ROLE]) {
       expect(await recordTableExport(await signedIn(staff), RECORD)).toEqual({ ok: false, error: "forbidden" })
+      expect(await recordTableExport(await signedIn(staff), PROMO_RECORD)).toEqual({ ok: false, error: "forbidden" })
       expect(await logsOf(staff.id)).toEqual([])
     }
     expect(await recordTableExport(await signedIn(SEEDED_AGENT), RECORD)).toEqual({ ok: false, error: "forbidden" })
+    expect(await recordTableExport(await signedIn(SEEDED_AGENT), PROMO_RECORD)).toEqual({ ok: false, error: "forbidden" })
     expect(await recordTableExport(anonClient(), RECORD)).toEqual({ ok: false, error: "forbidden" })
+    expect(await recordTableExport(anonClient(), PROMO_RECORD)).toEqual({ ok: false, error: "forbidden" })
   })
 
   test("a record that isn't the table's own shape is refused", async () => {
@@ -62,6 +91,11 @@ describe("recording a table's export", () => {
       { kind: "students" },
       { scope: "everything" },
       { enrollmentYear: null },
+      // One table's columns and year are not another's.
+      { columns: ["code"] },
+      { ...PROMO_RECORD, columns: ["student"] },
+      { ...PROMO_RECORD, enrollmentYear: 2027 },
+      { ...PROMO_RECORD, kind: "agents" },
     ]
     const answers = await Promise.all(bad.map((change) => recordTableExport(client, { ...RECORD, ...change } as TableExportRecord)))
     expect(answers).toEqual(bad.map(() => ({ ok: false, error: "invalid" })))

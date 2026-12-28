@@ -42,11 +42,6 @@ export function formatDay(day: string): string {
   return formatDate(day)
 }
 
-// "TZS 25,000 · fee TZS 25,000"
-export function promoAmountLine(amount: number): { off: string; fee: string } {
-  return { off: tzs(amount), fee: `· fee ${tzs(50_000 - amount)}` }
-}
-
 export type CodeCheck =
   | { status: "empty" }
   | { status: "unreadable" }

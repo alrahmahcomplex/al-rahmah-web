@@ -125,6 +125,7 @@ describe("an export's or import's entry", () => {
   it.each([
     ["an export with its count", "export_log", { kind: "students", output: "csv", row_count: 1 }, "Exported 1 student"],
     ["an export without it, for someone who sees one school", "export_log", { kind: "interviews", output: "print" }, "Printed interviews"],
+    ["an export of Promo codes", "export_log", { kind: "promo_codes", output: "pdf", row_count: 2 }, "Exported 2 Promo codes"],
     ["an import with its count", "import_batches", { kind: "agents", file_name: "agents.csv", row_count: 2 }, "Imported 2 agents from agents.csv"],
     ["an import without it", "import_batches", { kind: "current_students", file_name: "students.csv" }, "Imported students from students.csv"],
   ])("%s", (_, table, newValues, event) => {

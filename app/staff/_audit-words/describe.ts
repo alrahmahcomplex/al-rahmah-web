@@ -11,8 +11,8 @@ import { agentRecordHref } from "../agents/outcome"
 import { becauseText } from "../applicants/[id]/history/because"
 import { LEAD_HISTORY_LABELS, describeLeadAuditEntry, type MatchStep, type MatchTimeline } from "../applicants/[id]/history/describe"
 import { capitalize, formatAuditDate, formatAuditTime, formatOnOff, formatPercent, formatRawScalar, formatTzs, formatYesNo } from "./format"
-import type { ColumnKey } from "../interviews/board"
 import { COLUMN_LABELS } from "../interviews/column-words"
+import { PROMO_COLUMN_LABELS } from "../promo-codes/board"
 import { RECORD_DELETED_EVENT, recordDeletedLine, recordDeletedRecord } from "./record-deleted"
 import { AUDIT_ACTION_FIELDS, AUDIT_TABLE_FIELDS, type FieldSpec } from "./schema"
 
@@ -172,7 +172,11 @@ const IMPORT_KINDS: Readonly<Record<string, string>> = {
 const EXPORT_KINDS: Readonly<Record<string, string>> = {
   students: "Students",
   interviews: "Interviews",
+  promo_codes: "Promo codes",
 }
+
+// What one row of an export is called; a student unless the table is said here.
+const EXPORT_UNITS: Readonly<Record<string, string>> = { interviews: "interview", promo_codes: "Promo code" }
 
 // What an export was made as (#811); a printed page is recorded as one too.
 const EXPORT_OUTPUTS: Readonly<Record<string, string>> = { ...OUTPUT_LABELS, print: "Printed" }
@@ -181,8 +185,10 @@ const EXPORT_COLUMN_HEADERS: Readonly<Record<string, string>> = Object.fromEntri
   EXPORT_COLUMNS.map((c) => [c.key, c.header]),
 )
 
-const exportColumnWords = (column: string, kind: unknown) =>
-  (kind === "interviews" ? COLUMN_LABELS[column as ColumnKey] : EXPORT_COLUMN_HEADERS[column]) ?? column
+// Each table's own column names; the students' export has its own.
+const EXPORT_TABLE_COLUMNS: Readonly<Record<string, Readonly<Record<string, string>>>> = { interviews: COLUMN_LABELS, promo_codes: PROMO_COLUMN_LABELS }
+
+const exportColumnWords = (column: string, kind: unknown) => (EXPORT_TABLE_COLUMNS[String(kind)] ?? EXPORT_COLUMN_HEADERS)[column] ?? column
 
 const EXPORT_FILTER_LABELS: Readonly<Record<string, string>> = {
   query: "Search",
@@ -581,7 +587,7 @@ function summarizeNonLeadTable(entry: AuditEntry, lookups: AuditLookups): string
 
     case "export_log": {
       const verb = newValues.output === "print" ? "Printed" : "Exported"
-      return `${verb} ${countedIfTold(newValues.row_count, newValues.kind === "interviews" ? "interview" : "student")}`
+      return `${verb} ${countedIfTold(newValues.row_count, EXPORT_UNITS[String(newValues.kind)] ?? "student")}`
     }
 
     default:
@@ -846,6 +852,12 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
       return {
         record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Interviews" },
         link: { label: "Open Interviews", href: "/staff/interviews" },
+      }
+    }
+    if (newValues.kind === "promo_codes") {
+      return {
+        record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Promo codes" },
+        link: { label: "Open Promo codes", href: "/staff/promo-codes" },
       }
     }
     return {

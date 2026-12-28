@@ -82,6 +82,8 @@ export type PageFilter<Row> = {
 export type TablePage<Row, Key extends string = string> = {
   /** Names the page's view cookie and its files, such as "interviews". Kept on people's computers, so it never changes. */
   key: string
+  /** Names the view cookie, when people with different columns must not share one saved view; `key` when left out. The files keep `key`. */
+  viewKey?: string
   /** The page's name, on the sheet and the printed page. */
   title: string
   /** One row and several: "interview", "interviews". */

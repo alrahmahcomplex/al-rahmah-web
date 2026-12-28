@@ -71,6 +71,17 @@ export const reapps = icon({
   detail: <path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 21l-3-3 3-3" />,
 })
 
+export const enrollments = icon({
+  outline: (
+    <>
+      <circle cx="9" cy="8" r="3.8" />
+      <path d="M2.5 20.5c0-3.4 2.8-5.8 6.5-5.8 1.3 0 2.5.3 3.5.8" />
+      <path d="M15.6 4.4a3.8 3.8 0 0 1 0 7.2" />
+    </>
+  ),
+  detail: <path d="m14.5 18 2.4 2.4 4.6-5" />,
+})
+
 export const agents = icon({
   outline: <path d="M4 9.5h3.5L17 5v14l-9.5-4.5H4z" />,
   detail: <path d="M20 9.4a3.8 3.8 0 0 1 0 5.2M8 14.8V19a1.5 1.5 0 0 0 3 0v-2.8" />,
@@ -369,6 +380,7 @@ export const ICONS = {
   interviews,
   followups,
   reapps,
+  enrollments,
   agents,
   promo,
   groups,

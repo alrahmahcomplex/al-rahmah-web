@@ -116,6 +116,9 @@ The date the school year of an **Enrollment year** begins, in January, set by th
 
 **Enrolled** is recomputed whenever **Total paid** or the **School fee** changes. A correction that drops a lead below the required priority returns it to the status it held before **Enrolled**; a discount that lowers the fee may enrol it. The lead history records the cause.
 
+**Enrollments**:
+The staff page listing one **Enrollment year**'s students who are **Enrolled**, and those not Enrolled yet who hold a **First instalment** or **Deposit** **Seat priority**. **Declined** students are left out, and so is a **Current student** no payment holds a seat for. A student marked **Inactive** or **Archived** stays on it. It is read only, and the newest is first. Everyone with `leads.view` opens it, for the students of the schools they may see. With `payments.view` it also shows each student's Seat priority, what enrolled them (a payment, the **Academic-year start**, **Fee waived** or the import), the **School fee**, its discount, **Total paid**, the balance, and the next instalment with its due date. Without it, a student is only **Enrolled** or **Holding a seat**, dated from the day the seat was first held, and none of those values is sent to them. An instalment is overdue from the day after its due date, in Tanzania.
+
 **School-fee discount**:
 A reduction of the annual **School fee**: **Sibling** 10%, **Staff child** 25%, or **Qualified orphan** 100%. A lead has at most one; when more than one applies, the largest is used. **Sibling** comes from the child's **Sibling group** (see **Sibling fee rule**); staff may also tick **Has a sibling already at Al-Rahmah** with the sibling's name and class, for a sibling from before the system, which gives that child the 10% and makes no group member. **Staff child** and **Qualified orphan** are requested by admissions staff with a note and granted only by the Admissions Manager; supporting documents are checked outside the system. No discount applies to the **Pre-Form One programme** fee, and the **Discount code** never affects school fees.
 
@@ -216,7 +219,7 @@ The permissions are:
 | `reopenings.approve` | Approving or rejecting a reopening request. |
 | `lifecycle.intervene` | Correcting or advancing a lead outside the normal lifecycle sequence. |
 | `agents.approve` | Approving a Marketing Agent's **Pending** **Referral code**. |
-| `payments.view` | Seeing school-fee payments and payment adjustments. |
+| `payments.view` | Seeing school-fee payments and payment adjustments, and the money on **Enrollments**. |
 | `payments.record` | Recording school-fee payments and payment adjustments, maintaining the fee amounts in the **Fee schedule**, and changing a student's Sibling discount with a **Manual Sibling fee edit**. |
 | `discounts.approve` | Granting or refusing a **Staff child** or **Qualified orphan** discount or a **Sibling request**. |
 | `academic_years.manage` | Setting the **Academic-year start**, opening **Streams**, correcting their names and seats and **Bringing up streams**, and releasing a seat with **No seat available**. |

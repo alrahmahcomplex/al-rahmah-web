@@ -836,6 +836,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { enrollment_year: "2027", page_limit: "1000", page_offset: "0" },
     agent: { refused: "forbidden" },
   },
+  // The Enrollments page (#825): leads.view; the money only with payments.view.
+  "public.enrollment_year_counts()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { refused: "forbidden" },
+  },
+  "public.year_enrollments(schedule_year integer)": {
+    roles: ["authenticated"],
+    args: { schedule_year: "2027" },
+    agent: { refused: "forbidden" },
+  },
   "public.interview_year_counts()": {
     roles: ["authenticated"],
     args: {},
@@ -3067,6 +3078,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "row_level_security",
     reason: "runs as the caller, so the tables' policies leave the student out",
   },
+  "public.enrollment_year_counts()": {
+    category: "count",
+    reason: "a number across students; the count check compares the staff member's with the Super Admin's",
+  },
   "public.group_invitation_family_count(link_year integer)": {
     category: "count",
     reason: "a number across students; the count check compares the staff member's with the Super Admin's",
@@ -3373,6 +3388,10 @@ export const CANARY_COUNTS: Record<string, { setup?: string; count: string | str
   "public.change_marketing_agent_status(agent_id uuid, kind text, reason text)": {
     setup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
     count: "select public.change_marketing_agent_status('a4a4a4a4-0000-4000-8000-000000000002', 'switched_off', 'A sample reason')",
+  },
+  "public.enrollment_year_counts()": {
+    // The canary holds a Deposit priority: 350,000 as adjusted, less the 40,000 refund.
+    count: "select t.student_count::integer from public.enrollment_year_counts() t where t.enrollment_year = 2027",
   },
   "public.group_invitation_family_count(link_year integer)": {
     setup: "insert into public.guardian_contacts (id, full_name, phone, origin) values ('c0c00616-0000-4000-8000-000000000002', 'ZZ CANARY OTHER', '+255799616002', 'front_desk'); update public.leads set guardian_contact_id = 'c0c00616-0000-4000-8000-000000000002' where id = 'ca9a0000-0000-4000-8000-000000000001'",

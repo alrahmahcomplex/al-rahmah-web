@@ -75,6 +75,7 @@ export const SKELETON_ROUTES: SkeletonRoute[] = [
     from: `/staff/applicants/${CLOSED_LEAD}`,
   },
   { loading: "app/staff/interviews/loading.tsx", path: "/staff/interviews" },
+  { loading: "app/staff/enrollments/loading.tsx", path: "/staff/enrollments" },
   { loading: "app/staff/follow-ups/loading.tsx", path: "/staff/follow-ups" },
   { loading: "app/staff/reopenings/loading.tsx", path: "/staff/reopenings" },
   { loading: "app/staff/discounts/loading.tsx", path: "/staff/discounts", from: "/staff/group-links" },

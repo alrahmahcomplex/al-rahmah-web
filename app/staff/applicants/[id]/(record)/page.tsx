@@ -9,6 +9,7 @@ import { getLeadStatusSince } from "@/lib/services/system-audit"
 import { getLeadAccess } from "@/lib/services/lead-access"
 import { createClient } from "@/utils/supabase/server"
 
+import { enrollmentsBackHref } from "../../../enrollments/record-link"
 import { interviewsBackHref } from "../../../interviews/record-link"
 import { applicantsBackHref } from "../../record-link"
 import { custodianFamilyHref } from "../../../family/model"
@@ -47,11 +48,15 @@ export default async function LeadPage({
   const backToInterviews = interviewsBackHref(from)
   // Or from the Applicants list's, with its filters.
   const backToApplicants = applicantsBackHref(from)
+  // Or from the Enrollments list's.
+  const backToEnrollments = enrollmentsBackHref(from, staff.permissions.includes("payments.view"))
   const backTo = backToInterviews
     ? { label: "Interviews", href: backToInterviews }
     : backToApplicants
       ? { label: "Applicants", href: backToApplicants }
-      : null
+      : backToEnrollments
+        ? { label: "Enrollments", href: backToEnrollments }
+        : null
   const tab = leadTab(tabParam)
   const supabase = await createClient()
   const [lead, statusSince, importMark] = await Promise.all([

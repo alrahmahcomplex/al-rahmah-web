@@ -166,9 +166,11 @@ export function parseAuditBoard(params: Params, rows: RowsPerPage = AUDIT_ROWS):
  * The address a link saved before the standard table means now, or null for a
  * link that is already current. It asked `from` and `to` for days, `actor` for
  * a staff id or a system actor's code, and `record` for an Admission Number
- * or a record id; the page number it named counted other pages.
+ * or a record id; the page number it named counted other pages. It never
+ * named its rows per page, which every address auditHref writes does.
  */
 export function currentAddress(params: URLSearchParams, nameOf: (staffId: string) => string | undefined): string | null {
+  if (params.has("rows")) return null
   const [from, to] = ["from", "to"].map((name) => params.get(name) ?? "").map((day) => (DAY.test(day) ? day : ""))
   const actor = params.get("actor") ?? ""
   const system = SYSTEM_ACTORS.find((each) => each.value === actor)?.label

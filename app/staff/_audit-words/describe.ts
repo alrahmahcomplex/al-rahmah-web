@@ -581,9 +581,10 @@ function summarizeNonLeadTable(entry: AuditEntry, lookups: AuditLookups): string
     }
 
     case "export_log": {
-      const count = typeof newValues.row_count === "number" ? newValues.row_count : Number(newValues.row_count ?? 0)
       const verb = newValues.output === "print" ? "Printed" : "Exported"
-      return `${verb} ${counted(count, newValues.kind === "interviews" ? "interview" : "student")}`
+      const unit = newValues.kind === "interviews" ? "interview" : "student"
+      // Someone who sees one school reads it without the count (audit_values_shown).
+      return newValues.row_count === undefined ? `${verb} ${unit}s` : `${verb} ${counted(Number(newValues.row_count), unit)}`
     }
 
     default:

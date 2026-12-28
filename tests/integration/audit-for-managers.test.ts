@@ -289,14 +289,27 @@ describe("what a manager's rows may be about", () => {
       const actor = await member(sql, managed)
       const values = { kind: "retired", lead_ids: [randomUUID()], student_count: 4 }
       const line: Line = { table: "agent_status_changes", scope: "lead", action: "insert", values }
-      const exported: Line = { table: "export_log", action: "insert", values: { kind: "students", filters: { query: "ZAINAB", class_name: "FORM 1" } } }
+      const exported: Line = { table: "export_log", action: "insert", values: { kind: "students", row_count: 7, filters: { query: "ZAINAB", lead_count: 7, class_name: "FORM 1" } } }
+      const imported: Line = { table: "import_batches", action: "insert", values: { kind: "agents", row_count: 4 } }
 
-      const deleted: Line = { table: null, action: "record_deleted", scope: "lead", values: { kind: "promo_code", name: "X", students: 3 } }
+      const deleted: Line = { table: null, action: "record_deleted", scope: "lead", values: { kind: "promo_code", name: "X", students: 3, rows_deleted: 9 } }
 
       await manage(sql, primaryHead.roleId, managed)
       expect((await read(sql, primaryHead.id, await did(sql, actor, deleted)))?.new_values).toEqual({ kind: "promo_code", name: "X" })
       expect((await read(sql, primaryHead.id, await did(sql, actor, line)))?.new_values).toEqual({ kind: "retired" })
       expect((await read(sql, primaryHead.id, await did(sql, actor, exported)))?.new_values).toEqual({ kind: "students", filters: { class_name: "FORM 1" } })
+      // An agents import counts agents, not students.
+      expect((await read(sql, primaryHead.id, await did(sql, actor, imported)))?.new_values).toEqual({ kind: "agents", row_count: 4 })
+      // A real export by someone who sees both schools.
+      await manage(sql, primaryHead.roleId, head.roleId)
+      await as(sql, head.id, () =>
+        sql.query("select public.record_table_export('interviews', array['student'], 12, 'csv', $1)", [{ enrollment_year: 2027, scope: "full" }]),
+      )
+      const { rows: logged } = await sql.query("select id from public.audit_log where table_name = 'export_log' and actor_staff_id = $1 order by id desc limit 1", [head.id])
+      const real = (await read(sql, primaryHead.id, Number(logged[0].id)))?.new_values
+      expect(real).toMatchObject({ kind: "interviews", filters: { scope: "full" } })
+      expect(real).not.toHaveProperty("row_count")
+      await manage(sql, primaryHead.roleId, head.roleId, false)
       await manage(sql, primaryHead.roleId, managed, false)
       await manage(sql, head.roleId, managed)
       expect((await read(sql, head.id, await did(sql, actor, line)))?.new_values).toEqual(values)

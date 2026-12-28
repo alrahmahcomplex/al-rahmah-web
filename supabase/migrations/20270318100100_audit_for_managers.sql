@@ -179,9 +179,10 @@ revoke execute on function public.audit_deleted_shown(jsonb, public.lead_class[]
 
 -- An entry's values as a manager may read them. A row about one thing can
 -- list or count other students: who an agent's or a discount's change or
--- deletion touched, the brothers' and sisters' fees a Sibling fee edit moved, what an export
--- searched for. Someone who sees one school reads the row without them, as
--- those tables' own policies keep them back (ADR 0011).
+-- deletion touched, the brothers' and sisters' fees a Sibling fee edit moved,
+-- what an export searched for and how many it took. Someone who sees one
+-- school reads the row without them, as those tables' own policies keep them
+-- back (ADR 0011). An agents import counts agents, so its numbers stay.
 create function public.audit_values_shown(details jsonb, sees_both boolean, sees_payments boolean)
 returns jsonb
 language sql
@@ -190,9 +191,11 @@ set search_path = ''
 as $$
     select (details
         - case when sees_both then '{}'::text[]
-               else array['lead_ids', 'student_count', 'students', 'fee_change_count', 'changes', 'sibling_lead_ids'] end
+               else array['lead_ids', 'student_count', 'students', 'fee_change_count', 'changes', 'sibling_lead_ids', 'rows_deleted'] end
+        - case when sees_both or details ->> 'kind' = 'agents' then '{}'::text[] else array['row_count'] end
         - case when sees_payments then '{}'::text[] else array['school_fees'] end)
-        #- case when sees_both then '{}'::text[] else '{filters,query}'::text[] end;
+        #- case when sees_both then '{}'::text[] else '{filters,query}'::text[] end
+        #- case when sees_both then '{}'::text[] else '{filters,lead_count}'::text[] end;
 $$;
 
 revoke execute on function public.audit_values_shown(jsonb, boolean, boolean) from public, anon, authenticated, service_role;

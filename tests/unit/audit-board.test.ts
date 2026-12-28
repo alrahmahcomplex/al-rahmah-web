@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { AUDIT_COLUMNS, auditHref, auditTerms, auditWindow, currentAddress, EMPTY_AUDIT_BOARD, parseAuditBoard, passes, recordAsked, sortRows, windowKey, type AuditBoardRow } from "@/app/staff/audit/board"
 import { chunkHref, readChunkAsk } from "@/app/staff/audit/chunk-address"
 import { entryLink } from "@/app/staff/audit/entry-link"
+import { describeAuditEntries } from "@/app/staff/_audit-words"
 import { navFor, STAFF_NAV } from "@/app/staff/navigation"
 import type { Permission } from "@/lib/permissions"
 import { shownColumns } from "@/lib/table-board"
@@ -115,8 +116,18 @@ describe("a link saved before the standard table", () => {
     expect(now(query)).toBeNull()
   })
 
-  it.each(["", "q=asha&date=2026-12-01&page=2", "actor=TEST+ADMISSIONS&record=ASHA+JUMA"])("leaves a current one alone: %s", (query) => {
+  it.each(["", "q=asha&date=2026-12-01&page=2", "actor=TEST+ADMISSIONS&record=ASHA+JUMA", "record=ADMSN-12345&record=ASHA+JUMA&rows=25"])("leaves a current one alone: %s", (query) => {
     expect(now(query)).toBeNull()
+  })
+})
+
+describe("an export's entry", () => {
+  it.each([
+    ["with its count", { kind: "students", output: "csv", row_count: 1 }, "Exported 1 student"],
+    ["without it, for someone who sees one school", { kind: "interviews", output: "print" }, "Printed interviews"],
+  ])("%s", (_, newValues, event) => {
+    const entry = { id: 1, at: "2026-12-28T08:00:00+00:00", area: "staff_admin" as const, table: "export_log", recordId: null, leadId: null, admissionNumber: null, action: "insert", oldValues: null, newValues, actor: "TEST MANAGER" }
+    expect(describeAuditEntries([entry])[0].event).toBe(event)
   })
 })
 

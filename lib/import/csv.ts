@@ -66,7 +66,8 @@ export function unescapeCell(value: string): string {
   return value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1) : value
 }
 
-// A CSV file's text, CRLF line ends, every cell guarded against formulas.
-export function toCsv(records: readonly (readonly string[])[]): string {
-  return records.map((record) => record.map(escapeCell).join(",") + "\r\n").join("")
+// A CSV file's text, CRLF line ends, every cell of text guarded against
+// formulas. A number can't be one, so one below zero stays a number.
+export function toCsv(records: readonly (readonly (string | number)[])[]): string {
+  return records.map((record) => record.map((cell) => (typeof cell === "number" ? String(cell) : escapeCell(cell))).join(",") + "\r\n").join("")
 }

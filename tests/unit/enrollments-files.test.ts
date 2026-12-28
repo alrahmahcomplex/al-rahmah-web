@@ -137,6 +137,12 @@ describe("Full table", () => {
   })
 })
 
+it("a CSV keeps a balance below zero a number, and marks a name that starts like a formula", async () => {
+  const overpaid = student(1, { studentName: "=ASHA", money: { ...MONEY, totalPaid: 2_000_000, balance: -500_000, next: null } })
+  mocks.list.mockResolvedValue({ ok: true, data: { hasSchedule: true, streams: [], students: [overpaid] } })
+  expect((await linesOf(await post({ columns: ["student", "balance"] })))[1]).toBe("'=ASHA,-500000")
+})
+
 it("the other choices never hold the custodian, even asked for by name", async () => {
   for (const scope of ["current_view", "unfiltered"]) {
     expect((await linesOf(await post({ scope, columns: ["student", "class"] })))[0]).toBe("Student,Class")

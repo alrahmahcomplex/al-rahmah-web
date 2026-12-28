@@ -1,26 +1,24 @@
-import { FilterBar, FilterBarActions, FilterField, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage, SkeletonTool } from "@/components/kit"
 
-// The filters: From, To, Who, Area, Record.
-const FIELDS = ["date", "date", "narrow", "medium", "wide"] as const
+import "./audit.css"
 
-// Audit while it opens, in the page's own boxes (#510): the title, the filter
-// rows, then the table card.
+// Audit while it opens, in the page's own boxes (#510): the title and its
+// count, the row of tools (search, Change view, Filter), then the table's
+// card filling the stage, as the standard table does.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the audit…" stack>
-      <SkeletonHeader title={120} flush />
-      <FilterBar as="div">
-        {FIELDS.map((size, index) => (
-          <FilterField key={index} size={size}>
-            <SkeletonBlock height={44} shape="pill" />
-          </FilterField>
-        ))}
-        <FilterBarActions>
-          <SkeletonBlock width={87} height={44} shape="pill" />
-          <SkeletonBlock width={44} height={44} shape="pill" />
-        </FilterBarActions>
-      </FilterBar>
-      <SkeletonBlock height={640} shape="card" />
+    <SkeletonPage label="Loading the audit…" fill>
+      <SkeletonHeader title={80} count />
+      <div className="kit-st-stage">
+        <div className="kit-tools-row" data-table="">
+          <SkeletonTool box="search" />
+          <SkeletonBlock width={150} height={44} shape="pill" />
+          <SkeletonTool box="filter" />
+        </div>
+        <div className="kit-st">
+          <SkeletonBlock shape="card" className="au-skel-table" />
+        </div>
+      </div>
     </SkeletonPage>
   )
 }

@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { roleTemplate } from "@/lib/role-templates"
-import { getAuditPage } from "@/lib/services/system-audit"
+import { readAuditEntries } from "@/lib/services/system-audit"
 
 import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
@@ -147,10 +147,11 @@ describe("the Admissions Manager manages Admissions Staff", () => {
 })
 
 describe("an Administrator manages Managers and Head Accountants, never roles", () => {
-  test("reads no audit history", async () => {
+  // Their own rows and their managed staff's, through audit_entries alone (audit-for-managers.test.ts).
+  test("reads the audit only through the Audit page", async () => {
     const client = await signedIn(administrator)
     expect((await client.from("audit_log").select("id").limit(5)).data).toEqual([])
-    expect(await getAuditPage(client, {})).toEqual({ ok: false, error: "forbidden" })
+    expect((await readAuditEntries(client, { limit: 1 })).ok).toBe(true)
   })
 })
 

@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}))
 import { getLeadHistory } from "@/lib/services/audit"
 import { getResultReleases } from "@/lib/services/result-release"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
-import { getAuditPage } from "@/lib/services/system-audit"
+import { readAuditEntries } from "@/lib/services/system-audit"
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
@@ -106,12 +106,14 @@ describe("an inactive Super Admin", () => {
 })
 
 describe("the audit history is the Super Admin's", () => {
-  test("each seeded role is refused every audit read", async () => {
+  // The Audit page itself is open to a role that manages another (audit-for-managers.test.ts).
+  test("each seeded role is refused every other audit read, and the Audit page when it manages no one", async () => {
     for (const person of SEEDED_ROLES) {
       const client = await signedIn(person)
       expect((await client.from("audit_log").select("id").limit(5)).data, person.roleName).toEqual([])
       expect(await getLeadHistory(client, SEEDED_LEAD.id), person.roleName).toEqual({ ok: false, error: "forbidden" })
-      expect(await getAuditPage(client, {}), person.roleName).toEqual({ ok: false, error: "forbidden" })
+      const page = await readAuditEntries(client, { limit: 1 })
+      expect(page.ok ? "read" : page.error, person.roleName).toBe(person === MANAGER ? "read" : "forbidden")
       const overview = await getStaffAndRoles(client)
       if (!overview.ok) throw new Error("Staff and roles could not be read")
       expect(await getStaffAdminHistory(client, overview.data), person.roleName).toEqual({ ok: false, error: "forbidden" })

@@ -2,13 +2,12 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { readDeletedRecords } from "./deleted-records"
 import type { LeadClass } from "./leads"
 import { SUPER_ADMIN_ROLE_ID } from "./staff-admin"
 import { streamName, type StreamTakes } from "./streams"
 import type { AuditActor, AuditEntry } from "./system-audit"
 
-// Names looked up alongside one page of /staff/audit (#504), so entries name
+// Names looked up alongside entries of /staff/audit (#504), so entries name
 // people, streams, agents, Promo codes, imports and roles instead of raw ids.
 // Every lookup is optional decoration: a batch that fails leaves those entries
 // unnamed rather than hiding the audit page.
@@ -74,77 +73,44 @@ async function readById<Row extends { id: string }, Out>(
   return out
 }
 
-// Each contact's unconfirmed Family match over time, from its own audit_log
-// rows (oldest first). Uses the caller's existing audit.view permission on
-// audit_log so the Audit page reads Family confirmations the same way
-// Application history does.
-async function readFamilyMatchTimeline(
+// What entries need from other audit rows. The audit_log table is the Super
+// Admin's alone, so all three come through audit_related, which leaves out the
+// contacts and records the caller may not see.
+type AuditRelated = {
+  // Each contact's unconfirmed Family match over time, oldest first.
+  matches: { id: number; contact: string; match: unknown }[]
+  // When each agent invite batch started.
+  batches: { id: string; started_at: string | null }[]
+  // The names of the students, agents and Promo codes deleted since.
+  deleted: { id: string; kind: string | null; name: string | null; number: string | null }[]
+}
+
+async function readRelated(
   supabase: SupabaseClient,
-  contactIds: readonly string[],
-): Promise<Record<string, FamilyMatchStep[]>> {
-  if (contactIds.length === 0) return {}
+  { contacts = [], batches = [], records = [] }: { contacts?: string[]; batches?: string[]; records?: string[] },
+): Promise<AuditRelated> {
+  const none: AuditRelated = { matches: [], batches: [], deleted: [] }
+  if (contacts.length + batches.length + records.length === 0) return none
+  const { data, error } = await supabase.rpc("audit_related", { contact_ids: contacts, batch_ids: batches, record_ids: records })
+  if (error || !data) {
+    console.error("Could not read the related audit rows for the audit page", error)
+    return none
+  }
+  return data as AuditRelated
+}
+
+type ContactLead = { id: string; student_name: string; admission_number: string; guardian_contact_id: string }
+
+async function readContactLeads(supabase: SupabaseClient, contactIds: readonly string[]): Promise<ContactLead[]> {
   const batches: string[][] = []
   for (let i = 0; i < contactIds.length; i += BATCH) batches.push(contactIds.slice(i, i + BATCH))
   const results = await Promise.all(
-    batches.map((batch) =>
-      supabase
-        .from("audit_log")
-        .select("id, row_id, new_values")
-        .eq("table_name", "guardian_contacts")
-        .in("row_id", batch)
-        .order("id", { ascending: true }),
-    ),
+    batches.map((batch) => supabase.from("leads").select("id, student_name, admission_number, guardian_contact_id").in("guardian_contact_id", batch)),
   )
-  const out: Record<string, FamilyMatchStep[]> = {}
-  for (const { data, error } of results) {
-    if (error) {
-      console.error("Could not read guardian_contacts match history for the audit page", error)
-      continue
-    }
-    for (const row of (data ?? []) as { id: number; row_id: string | null; new_values: Record<string, unknown> | null }[]) {
-      if (!row.row_id || !row.new_values || !("pending_family_match_id" in row.new_values)) continue
-      const list = (out[row.row_id] ??= [])
-      list.push({ id: Number(row.id), match: row.new_values.pending_family_match_id ?? null })
-    }
-  }
-  for (const list of Object.values(out)) list.sort((a, b) => a.id - b.id)
-  return out
-}
-
-// Each invite batch's start time from its own insert row in audit_log.
-// agent_invite_batches is read only through RPCs, while audit_log is already
-// readable under audit.view and indexed on (table_name, row_id), so one query
-// resolves every batch on the page without calling getInviteBatchReport per row.
-async function readInviteBatchStartTimes(
-  supabase: SupabaseClient,
-  batchIds: readonly string[],
-): Promise<Record<string, { startedAt: string }>> {
-  if (batchIds.length === 0) return {}
-  const batches: string[][] = []
-  for (let i = 0; i < batchIds.length; i += BATCH) batches.push(batchIds.slice(i, i + BATCH))
-  const results = await Promise.all(
-    batches.map((batch) =>
-      supabase
-        .from("audit_log")
-        .select("row_id, new_values")
-        .eq("table_name", "agent_invite_batches")
-        .eq("action", "insert")
-        .in("row_id", batch),
-    ),
-  )
-  const out: Record<string, { startedAt: string }> = {}
-  for (const { data, error } of results) {
-    if (error) {
-      console.error("Could not read agent_invite_batches start times for the audit page", error)
-      continue
-    }
-    for (const row of (data ?? []) as { row_id: string | null; new_values: Record<string, unknown> | null }[]) {
-      if (row.row_id && typeof row.new_values?.started_at === "string") {
-        out[row.row_id] = { startedAt: row.new_values.started_at }
-      }
-    }
-  }
-  return out
+  return results.flatMap(({ data, error }) => {
+    if (error) console.error("Could not read the contacts' students for the audit page", error)
+    return (data ?? []) as ContactLead[]
+  })
 }
 
 export async function getAuditLookups(
@@ -270,8 +236,8 @@ export async function getAuditLookups(
   const [
     leads,
     contacts,
-    contactLeadsRaw,
-    familyMatchTimeline,
+    contactLeadRows,
+    related,
     streams,
     streamRequests,
     agents,
@@ -286,7 +252,6 @@ export async function getAuditLookups(
     groupLinks,
     siblingGroups,
     permissionsResult,
-    fetchedInviteBatches,
   ] = await Promise.all([
     readById<{ id: string; student_name: string; admission_number: string }, { name: string; admissionNumber: string }>(
       supabase,
@@ -296,10 +261,11 @@ export async function getAuditLookups(
       (r) => ({ name: r.student_name, admissionNumber: r.admission_number }),
     ),
     readById<{ id: string; full_name: string }, string>(supabase, "guardian_contacts", "id, full_name", [...contactIds], (r) => r.full_name),
-    contactForLeadIds.size > 0
-      ? supabase.from("leads").select("id, student_name, admission_number, guardian_contact_id").in("guardian_contact_id", [...contactForLeadIds])
-      : Promise.resolve({ data: [], error: null }),
-    readFamilyMatchTimeline(supabase, [...matchContactIds]),
+    readContactLeads(supabase, [...contactForLeadIds]),
+    readRelated(supabase, {
+      contacts: [...matchContactIds],
+      batches: [...inviteBatchIds].filter((id) => !(id in pageInviteBatches)),
+    }),
     readById<
       { id: string; class_name: LeadClass; label: string; takes: StreamTakes; enrollment_year: number; opened_at: string },
       { name: string; year: number; openedAt: string }
@@ -390,10 +356,6 @@ export async function getAuditLookups(
       (r) => ({ fullPayerLeadId: r.full_payer_lead_id }),
     ),
     needPermissions ? supabase.from("permissions").select("name, label") : Promise.resolve({ data: [], error: null }),
-    readInviteBatchStartTimes(
-      supabase,
-      [...inviteBatchIds].filter((id) => !(id in pageInviteBatches)),
-    ),
   ])
 
   // Follow-up names revealed by the first pass (e.g. a stream opened for a
@@ -427,29 +389,23 @@ export async function getAuditLookups(
     ...[...agentIds].filter((id) => !(id in agents)),
     ...[...promoCodeIds].filter((id) => !(id in promoCodes)),
   ]
-  const deletedRecords = await readDeletedRecords(supabase, missing)
+  const { deleted } = await readRelated(supabase, { records: [...new Set(missing)] })
   const deletedLeads: Record<string, { name: string; admissionNumber: string; deleted: true }> = {}
   const deletedAgents: Record<string, { name: string; code: string; retired: boolean; deleted: true }> = {}
   const deletedPromoCodes: Record<string, { code: string; name: string; deleted: true }> = {}
-  for (const [id, record] of Object.entries(deletedRecords)) {
-    if (record.kind === "student") deletedLeads[id] = { name: record.name, admissionNumber: record.number ?? "", deleted: true }
-    else if (record.kind === "marketing_agent") deletedAgents[id] = { name: record.name, code: record.number ?? "", retired: false, deleted: true }
-    else if (record.kind === "promo_code") deletedPromoCodes[id] = { code: `${record.number ?? record.name} · deleted`, name: record.name, deleted: true }
+  for (const { id, kind, name, number } of deleted) {
+    if (!name) continue
+    if (kind === "student") deletedLeads[id] = { name, admissionNumber: number ?? "", deleted: true }
+    else if (kind === "marketing_agent") deletedAgents[id] = { name, code: number ?? "", retired: false, deleted: true }
+    else if (kind === "promo_code") deletedPromoCodes[id] = { code: `${number ?? name} · deleted`, name, deleted: true }
   }
 
   // A guardian contact linked to exactly one lead resolves straight to that applicant.
   const contactLeadMap = new Map<string, { id: string; name: string; admissionNumber: string }[]>()
-  if (!contactLeadsRaw.error) {
-    for (const row of (contactLeadsRaw.data ?? []) as {
-      id: string
-      student_name: string
-      admission_number: string
-      guardian_contact_id: string
-    }[]) {
-      const list = contactLeadMap.get(row.guardian_contact_id) ?? []
-      list.push({ id: row.id, name: row.student_name, admissionNumber: row.admission_number })
-      contactLeadMap.set(row.guardian_contact_id, list)
-    }
+  for (const row of contactLeadRows) {
+    const list = contactLeadMap.get(row.guardian_contact_id) ?? []
+    list.push({ id: row.id, name: row.student_name, admissionNumber: row.admission_number })
+    contactLeadMap.set(row.guardian_contact_id, list)
   }
   const contactLeads: Record<string, { id: string; name: string; admissionNumber: string }> = {}
   for (const [contactId, list] of contactLeadMap) {
@@ -461,7 +417,11 @@ export async function getAuditLookups(
     for (const row of (permissionsResult.data ?? []) as { name: string; label: string }[]) permissions[row.name] = row.label
   }
 
-  const inviteBatches: Record<string, { startedAt: string }> = { ...fetchedInviteBatches, ...pageInviteBatches }
+  const familyMatchTimeline: Record<string, FamilyMatchStep[]> = {}
+  for (const step of related.matches) (familyMatchTimeline[step.contact] ??= []).push({ id: Number(step.id), match: step.match ?? null })
+
+  const inviteBatches: Record<string, { startedAt: string }> = { ...pageInviteBatches }
+  for (const batch of related.batches) if (batch.started_at) inviteBatches[batch.id] = { startedAt: batch.started_at }
 
   return {
     leads: { ...allLeads, ...deletedLeads },

@@ -68,7 +68,7 @@
 - On a phone the search takes the first line. The rest share one row under it, as wide as the search: the year's pill with its value alone, the chip picker taking the room left (so it keeps one size), the round date button and Filter.
 - Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 380px and under it takes less inner room so the longest class name fits; at 360px and under, always the value alone.
 
-**Filter row with Apply** (`FilterBar`, Audit)
+**Filter row with Apply** (`FilterBar`)
 - For a list whose filters send together: the boxes at the kit's 44px heights, aligned at their foot, 10px × 8px apart, and Apply with a round Clear at the end.
 - No label above a box: dates carry their name inside, lists their quiet prefix.
 - Each box takes room by its kind (`FilterField`): a date 260px and never narrower, a short list 170px or 190px, a record box 300px and growing more. The row wraps rather than squeeze a box.
@@ -133,4 +133,4 @@
 - It only shows the link. A small ghost button with the link icon, beside the page's other actions, opens it. WhatsApp groups, the Discount code result and the agents' waiting code and profile use it.
 
 **Two-line rows on a phone** (`Table stack="lines"`)
-- At 640px and under, each row folds into two short lines: the `main` cell in 600 and a `side` value at the right on the first, the `sub` words and a `sub-side` value at the right on the second, both 12.5px. Every line but the main one is quiet 400 (a Tag keeps its own look), and a NameCell on the second line runs on as one line, its caption after " · ". The table reaches 6px past each side, unless it is `flush`. The headings stay for a screen reader. Audit uses it.
+- At 640px and under, each row folds into two short lines: the `main` cell in 600 and a `side` value at the right on the first, the `sub` words and a `sub-side` value at the right on the second, both 12.5px. Every line but the main one is quiet 400 (a Tag keeps its own look), and a NameCell on the second line runs on as one line, its caption after " · ". The table reaches 6px past each side, unless it is `flush`. The headings stay for a screen reader.

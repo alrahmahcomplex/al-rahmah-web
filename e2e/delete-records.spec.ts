@@ -59,11 +59,11 @@ test.describe("deleting a record", () => {
     await expect(page.getByText(/ is deleted\.$/)).toBeVisible()
     await expect(page).toHaveURL(/\/staff\/applicants$/)
 
+    // An address saved before the standard table: it opens as a search.
     await page.goto(`/staff/audit?record=${lead.admissionNumber}`)
-    const line = page.getByRole("row", { name: /^Student record deleted, / })
+    const line = page.getByRole("row").filter({ hasText: "Student record deleted" })
     await expect(line).toHaveCount(1)
     await expect(line).toContainText(`${lead.name} · deleted`)
-    await expect(line).toContainText(lead.admissionNumber)
   })
 
   test("staff without Delete records see no Delete", async ({ page }) => {

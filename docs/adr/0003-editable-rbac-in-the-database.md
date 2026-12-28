@@ -76,3 +76,7 @@ Owner decision 10 on #614 (the school split, ADR 11). A head of school should be
 ## Amendment, 2026-12-03: a permission only the Super Admin gives
 
 `permissions.super_admin_only` marks a permission that only the Super Admin adds to a role or takes away. The first is `records.delete`, Delete records (ADR 12). `save_role_changes`, and `set_role_permission` through it, refuses anyone else with `super_admin_only`, even someone whose own role holds it, because giving a permission you hold is the rule for every other one. A trigger on `roles` refuses any other write that changes it from a staff session, and `request_access` doesn't accept it. The Roles page hides the box until the delete screens ship (#648).
+
+## Amendment, 2026-12-28: a role that manages others opens the Audit page
+
+The owner asked that whoever manages staff sees what those staff do. Migration `20270318100100_audit_for_managers.sql` opens the Audit page to every role with a managed set. It is not a permission: `audit.view` is still the Super Admin's alone and refused to every role, and it still gates `audit_log`, `lead_history()`, the Staff and roles history and `result_releases()`. What a manager reads is in ADR 4's amendment of the same day.

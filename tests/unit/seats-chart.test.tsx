@@ -30,6 +30,13 @@ describe("the Seats chart on Seats", () => {
     expect(scrolled).toHaveBeenCalledOnce()
   })
 
+  it("stays put on a press that opens the card in another tab", () => {
+    const scrolled = card()
+    window.location.hash = "#seats-kg-1"
+    for (const key of ["ctrlKey", "metaKey", "shiftKey"]) fireEvent.click(screen.getByRole("link", { name: /KG 1/ }), { [key]: true })
+    expect(scrolled).not.toHaveBeenCalled()
+  })
+
   it("leaves the first press to the router", () => {
     const scrolled = card()
     fireEvent.click(screen.getByRole("link", { name: /KG 1/ }))

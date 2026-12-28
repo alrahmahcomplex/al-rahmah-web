@@ -62,7 +62,7 @@ function tableColumns(table: EnrollmentsTable, { terms, today, highestFee }: { t
     boarding: { width: 136 },
     stream: { width: 100, noneLast: true },
     gender: { width: 104, noneLast: true },
-    enrolledBy: { width: 160, noneLast: true },
+    enrolled_by: { width: 160, noneLast: true },
     fee: { ...amount, cell: (_, value) => amountCell(value, "No fee schedule") },
     discount: { width: 168 },
     paid: { ...amount, cell: (_, value) => amountCell(value) },

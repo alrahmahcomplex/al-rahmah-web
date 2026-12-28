@@ -41,7 +41,7 @@ export type ColumnKey =
   | "boarding"
   | "stream"
   | "gender"
-  | "enrolledBy"
+  | "enrolled_by"
   | "fee"
   | "discount"
   | "paid"
@@ -97,7 +97,7 @@ export function enrollmentsTable({ money, streams }: { money: boolean; streams: 
     },
     { key: "gender", label: "Gender", noneLabel: "Not given", noneOption: "Not given", type: "choice", value: (row) => row.gender, options: STUDENT_GENDERS, hidden: true },
     {
-      key: "enrolledBy",
+      key: "enrolled_by",
       label: "Enrolled by",
       noneLabel: "Not yet",
       noneOption: "Not yet",

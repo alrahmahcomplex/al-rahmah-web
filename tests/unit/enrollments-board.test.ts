@@ -8,6 +8,7 @@ import { enrollmentsBackHref, recordFromEnrollments } from "@/app/staff/enrollme
 import { interviewsBackHref } from "@/app/staff/interviews/record-link"
 import { searchTerms } from "@/lib/list-board"
 import type { EnrollmentListItem, EnrollmentMoney } from "@/lib/services/enrollment-list"
+import { defaultView, parseView, writeView } from "@/lib/table-board"
 import { EMPTY_TABLE, filtersOnWords, parseTableState, passes, seenTable, sortRows, tableQuery } from "@/lib/table-page"
 
 // The Enrollments list's rules (#825): the two sets of columns, the order,
@@ -58,6 +59,13 @@ describe("the columns", () => {
 
   it("keep each person's saved view apart from the other set's", () => {
     expect([withMoney.viewKey, plain.viewKey]).toEqual(["enrollments", "enrollments-plain"])
+  })
+
+  it("shown or hidden in Change view stay so when the page is opened again", () => {
+    const { columns } = withMoney
+    const start = defaultView(columns)
+    const turned = new Set(columns.filter((column) => !column.always && !start.hidden.has(column.key)).map((column) => column.key))
+    expect(parseView(writeView({ ...start, hidden: turned }, columns) ?? undefined, columns).hidden).toEqual(turned)
   })
 })
 

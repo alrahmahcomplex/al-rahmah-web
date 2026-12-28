@@ -63,6 +63,10 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await expect(streams.first()).toContainText("1 of 1")
   const main = page.getByRole("main")
 
+  // The Seats chart sits on top; a class in it goes to its card.
+  await main.getByRole("region", { name: "Seats by class" }).getByRole("link", { name: new RegExp(`${className}.*Full`) }).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/seats\\?year=${year}#seats-`))
+
   // The full girls' stream has a notice of its own; the boy's request comes first (#606).
   await expect(main.getByText(`The ${className} streams for girls are full.`)).toBeVisible()
   await expect(main.getByText(`Open a new ${className} stream for boys.`)).toBeVisible()

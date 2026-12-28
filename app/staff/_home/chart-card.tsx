@@ -3,10 +3,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useState } from "react"
 
-import { ActionLine, BarList, Card, Chart, ChartAxis, ChartEmpty, ColumnChart, LineChart, RingChart, SeatCapsuleKey, SeatCapsules, Select, spokenTip, TabSwitch, type ChartMark } from "@/components/kit"
+import { ActionLine, BarList, Card, Chart, ChartEmpty, ColumnChart, LineChart, RingChart, Select, TabSwitch } from "@/components/kit"
 
-import type { ChartTab, SeatsTab } from "./charts"
+import type { ChartTab } from "./charts"
 import "./chart.css"
+import { SeatCapsulesPanel, SeatKey } from "./seat-capsules-panel"
 
 const TAB_NAMES: Record<ChartTab["kind"], string> = { classes: "Classes", months: "Months", seats: "Seats", sources: "Sources", status: "Status" }
 
@@ -94,22 +95,6 @@ function YearPick({ years, year, current }: { years: number[]; year: number; cur
   )
 }
 
-/** What the Seats capsules' shades mean; Over the seats since #590. */
-function SeatKey() {
-  return (
-    <SeatCapsuleKey
-      label="Seats key"
-      items={[
-        { kind: "paid", name: "Paid in full" },
-        { kind: "partial", name: "Partial payment" },
-        { kind: "current", name: "Current students" },
-        { kind: "over", name: "Over the seats" },
-        { kind: "free", name: "Empty" },
-      ]}
-    />
-  )
-}
-
 function ChartPanel({ tab }: { tab: ChartTab }) {
   return (
     <Chart>
@@ -123,35 +108,5 @@ function ChartPanel({ tab }: { tab: ChartTab }) {
         </>
       )}
     </Chart>
-  )
-}
-
-/**
- * Seats: the kit's Seats capsules, one per class; "N empty", a red "Full" or
- * a red "N over" over each (#590). Each opens its class page once the year
- * is known.
- */
-function SeatCapsulesPanel({ tab, mark }: { tab: SeatsTab; mark: ChartMark }) {
-  const opens = tab.points.every((point) => point.href)
-  return (
-    <SeatCapsules
-      capsules={tab.points.map((point) => {
-        const words = point.over > 0 ? `${point.free > 0 ? `${point.free} empty, ` : ""}${point.over} over` : point.full ? "Full" : `${point.free} empty`
-        return {
-          key: point.label,
-          name: point.short,
-          seats: point.seats,
-          paid: point.paid,
-          partial: point.partial,
-          current: point.occupied,
-          over: point.over,
-          empty: point.full ? null : point.free,
-          href: point.href,
-          label: opens ? `${spokenTip(point.tip)}, ${words}` : spokenTip(point.tip),
-          attrs: mark(point.label, point.tip),
-        }
-      })}
-      after={<ChartAxis points={tab.points} gap={10} />}
-    />
   )
 }

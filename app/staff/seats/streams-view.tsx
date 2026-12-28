@@ -1,20 +1,22 @@
 import type { ReactNode } from "react"
 
-import { ActionLine, Bento, ButtonLink, Card, CardHead, Note, NumberText, PageHeader, PageStack, RankedList, RankedRow, StreamRow, StreamRows, Tag, TextLinkTo } from "@/components/kit"
+import { Bento, ButtonLink, Card, CardHead, MoreMenu, Note, PageHeader, PageStack, RankedList, RankedRow, Section, StreamRow, StreamRows, Tag, TextLinkTo } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
-import { streamName, type ClassStreams, type PlacedChild, type Stream, type YearStreams } from "@/lib/services/streams"
+import { streamName, type ClassStreams, type PlacedChild, type Stream, type WaitingChild, type YearStreams } from "@/lib/services/streams"
 
+import type { SeatsTab } from "../_home/charts"
 import { seatsAnchor } from "../_new-shell/search-anchors"
 import { declineHref } from "../applicants/decline-link"
 import { BringUpButton, ChangeStreamButton, OpenStreamButton, RequestStreamButton, TakesTag } from "./stream-sheets"
 import { classHref, streamHref } from "./seat-map-routes"
 import { bringUpPlan, childName, seatNeeds, type SeatNeed } from "./stream-rules"
+import { SeatsChart } from "./seats-chart"
 
-// Seats once streams are on (#449, prototype v42): the notices, the children
-// waiting for a stream, and a card per class with its streams. Words are
-// v42's. The Manager (academic_years.manage) opens and changes streams;
+// Seats once streams are on (#449, prototype v42): the Seats chart, then a
+// card per class with its own notices, its streams and the children waiting
+// for a seat in it. Words are v42's. The Manager (academic_years.manage) opens and changes streams;
 // other staff who may view payments see the same and can ask for a stream.
 
 // imports: may import current students (#581, slice B2).
@@ -181,11 +183,16 @@ function ClassCard({
   entry,
   who,
   placed,
+  needs,
+  allStreams,
 }: {
   className: LeadClass
   year: number
   entry: ClassStreams | undefined
   who: Who
+  // The class’s own notices, shown in its card rather than on top of the page.
+  needs: SeatNeed[]
+  allStreams: Stream[]
   // The children placed in the class’s streams, for the Change sheet; null when they couldn’t be read, which hides the pencils.
   placed: PlacedChild[] | null
 }) {
@@ -199,10 +206,23 @@ function ClassCard({
       </Card>
     )
   }
+  const zero = streams.filter((s) => s.seats === 0).length
+  const notices = (
+    <>
+      {needs.map((need) => (
+        <NeedNotice key={`${need.className}-${need.need ?? "any"}`} need={need} year={year} classStreams={allStreams} who={who} />
+      ))}
+      {who.manages && zero > 0 && (
+        <Note tone="wait" title={`${zero} ${zero === 1 ? "stream has" : "streams have"} 0 seats.`}>
+          Children can’t take a seat in {zero === 1 ? "it" : "them"} until you type the seats. Use the pencil.
+        </Note>
+      )}
+    </>
+  )
   const held = streams.reduce((sum, s) => sum + s.placed, 0)
   const seats = streams.reduce((sum, s) => sum + s.seats, 0)
   return (
-    <Card className="st-class" id={seatsAnchor(className)}>
+    <Card stack className="st-class" id={seatsAnchor(className)}>
       <CardHead
         title={
           <TextLinkTo href={classHref(year, className)} heading>
@@ -216,6 +236,7 @@ function ClassCard({
         }
         actions={add}
       />
+      {notices}
       <StreamRows label={`${className} streams`}>
         {streams.map((stream, i) => (
           <StreamRow
@@ -245,41 +266,42 @@ function ClassCard({
           />
         ))}
       </StreamRows>
+      <WaitingSection waiting={entry?.waiting ?? []} who={who} />
     </Card>
   )
 }
 
-function WaitingCard({ classes, who }: { classes: ClassStreams[]; who: Who }) {
-  const waiting = classes
-    .toSorted((a, b) => LEAD_CLASSES.indexOf(a.className) - LEAD_CLASSES.indexOf(b.className))
-    .flatMap((each) => each.waiting.toSorted((a, b) => a.rank - b.rank).map((child) => ({ ...child, className: each.className })))
+/**
+ * The children of one class with a Seat priority and no seat, at the foot of
+ * their class card in the order they take a seat; nothing when there are none.
+ */
+function WaitingSection({ waiting, who }: { waiting: WaitingChild[]; who: Who }) {
   if (waiting.length === 0) return null
   return (
-    <Card
-      title="Waiting for a stream"
-      caption="They hold a Seat priority but no stream has a free seat that takes them. They take the first seat that frees, in this order."
-    >
+    <Section title={`Waiting for a seat · ${waiting.length}`}>
       <RankedList>
-        {waiting.map((child, i) => (
-          <RankedRow
-            key={child.leadId}
-            rank={i + 1}
-            name={childName(child)}
-            href={`/staff/applicants/${child.leadId}`}
-            caption={
-              // A current student who has not paid holds no Seat priority yet (#581).
-              child.priority && child.reachedOn ? `${child.className} · ${child.priority} since ${formatDate(child.reachedOn)}` : child.className
-            }
-            action={
-              // A current student is removed from their record, never declined (#581).
-              who.mayDecline && !child.currentStudent
-                ? { href: declineHref(child.leadId, SEAT_RELEASE_REASON), label: <>Decline: {SEAT_RELEASE_REASON}</>, ariaLabel: `Decline ${childName(child)}: ${SEAT_RELEASE_REASON}` }
-                : undefined
-            }
-          />
-        ))}
+        {waiting
+          .toSorted((a, b) => a.rank - b.rank)
+          .map((child, i) => (
+            <RankedRow
+              key={child.leadId}
+              rank={i + 1}
+              name={childName(child)}
+              href={`/staff/applicants/${child.leadId}`}
+              caption={
+                // A current student who has not paid holds no Seat priority yet (#581).
+                child.priority && child.reachedOn ? `${child.priority} since ${formatDate(child.reachedOn)}` : "Current student"
+              }
+              action={
+                // A current student is removed from their record, never declined (#581).
+                who.mayDecline && !child.currentStudent
+                  ? { href: declineHref(child.leadId, SEAT_RELEASE_REASON), label: <>Decline: {SEAT_RELEASE_REASON}</>, ariaLabel: `Decline ${childName(child)}: ${SEAT_RELEASE_REASON}` }
+                  : undefined
+              }
+            />
+          ))}
       </RankedList>
-    </Card>
+    </Section>
   )
 }
 
@@ -289,7 +311,10 @@ export function StreamsView({
   who,
   tabs,
   placed = null,
+  chart = null,
 }: {
+  // Home’s Seats tab for the year, its classes taking you to their cards.
+  chart?: SeatsTab | null
   data: YearStreams
   previous: YearStreams | null
   who: Who
@@ -301,61 +326,36 @@ export function StreamsView({
   const byClass = new Map(data.classes.map((each) => [each.className, each]))
   const needs = seatNeeds(data.classes, data.requests)
   const plan = previous ? bringUpPlan(previous.classes, data.classes) : []
-  const zero = data.classes.flatMap((c) => c.streams).filter((s) => s.seats === 0).length
   const streamCount = data.classes.reduce((n, c) => n + c.streams.length, 0)
   const fresh = plan.length > 0
   return (
     <>
       <PageHeader
         title="Seats"
-        subtitle={
-          fresh
-            ? "Bring up last year’s streams one class, then type the seats in each room."
-            : "Streams and their seats for the Enrollment year. Press a class to see its streams, or a stream to see its seats."
-        }
-        actions={
+        more={
           who.imports ? (
-            <ButtonLink variant="ghost" href="/staff/seats/import">
-              Import current students
-            </ButtonLink>
+            <MoreMenu>
+              <ButtonLink variant="ghost" size="small" icon="upload" href="/staff/seats/import">
+                Import current students
+              </ButtonLink>
+            </MoreMenu>
           ) : undefined
         }
       />
       <PageStack>
         {tabs}
-        <ActionLine>
-          <p className="kit-text">
-            Year <NumberText>{year}</NumberText>
-            {!fresh && " · Day or boarding no longer splits seats; it only sets the fee."}
-          </p>
-          {who.manages && fresh && <BringUpButton year={year} rows={plan} />}
-        </ActionLine>
-
         {fresh &&
           (who.manages ? (
-            <Note title={`${plan.length} ${plan.length === 1 ? "stream" : "streams"} from ${year - 1} can come up.`} />
+            <Note title={`${plan.length} ${plan.length === 1 ? "stream" : "streams"} from ${year - 1} can come up.`} action={<BringUpButton year={year} rows={plan} />}>
+              Bring up last year’s streams one class, then type the seats in each room.
+            </Note>
           ) : (
             <Note>
               {year} has {streamCount === 1 ? "one stream" : `${streamCount} streams`} so far. Only the Admissions Manager can bring up last year’s streams.
             </Note>
           ))}
-        {who.manages && zero > 0 && (
-          <Note tone="wait" title={`${zero} ${zero === 1 ? "stream has" : "streams have"} 0 seats.`}>
-            Children can’t take a seat in them until you type the seats. Use the pencil on each.
-          </Note>
-        )}
 
-        {needs.map((need) => (
-          <NeedNotice
-            key={`${need.className}-${need.need ?? "any"}`}
-            need={need}
-            year={year}
-            classStreams={byClass.get(need.className)?.streams ?? []}
-            who={who}
-          />
-        ))}
-
-        <WaitingCard classes={data.classes} who={who} />
+        {chart && <SeatsChart tab={chart} />}
 
         <Bento columns={2}>
           {LEAD_CLASSES.map((className) => (
@@ -366,6 +366,8 @@ export function StreamsView({
               entry={byClass.get(className)}
               who={who}
               placed={placed === null ? null : placed.filter((child) => child.className === className)}
+              needs={needs.filter((need) => need.className === className)}
+              allStreams={byClass.get(className)?.streams ?? []}
             />
           ))}
         </Bento>

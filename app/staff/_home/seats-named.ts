@@ -1,5 +1,5 @@
 import type { ClassStreamFigures } from "@/lib/services/dashboard"
-import { LEAD_CLASSES } from "@/lib/services/leads"
+import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import type { YearStreams } from "@/lib/services/streams"
 
 import { classHref } from "../seats/seat-map-routes"
@@ -18,7 +18,12 @@ const sum = <T>(items: readonly T[], value: (item: T) => number) => items.reduce
  * class reads Full only when none of its streams has a free seat, so FORM 1
  * still shows seats while its Girls stream has some.
  */
-export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: number | null): SeatsTab | null {
+export function namedSeatsTab(
+  classes: readonly ClassStreamFigures[],
+  year?: number | null,
+  // Where a class takes you: its class page (#581), once the year is known.
+  hrefOf: (className: LeadClass) => string | undefined = (className) => (year ? classHref(year, className) : undefined),
+): SeatsTab | null {
   return seatsTabOf(
     classes
       .filter((entry) => entry.streams.length > 0)
@@ -35,8 +40,7 @@ export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: num
           over: sum(streams, (stream) => stream.over),
           free,
           full: free === 0,
-          // The class page (#581), once the year is known.
-          href: year ? classHref(year, className) : undefined,
+          href: hrefOf(className),
         }
       }),
   )

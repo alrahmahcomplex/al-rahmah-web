@@ -2,7 +2,7 @@
 
 import { AlertDialog } from "@base-ui/react/alert-dialog"
 import { Dialog } from "@base-ui/react/dialog"
-import { useRef, useState, type ReactNode, type Ref } from "react"
+import { useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
 
@@ -10,6 +10,7 @@ import { Button } from "./button"
 import "./kit.css"
 import "./standard-table.css"
 import { TextArea } from "./text-area"
+import { useKeyboardInset } from "./use-keyboard-inset"
 
 // The standard table's saving parts (spec #794, prototype v10): the Save bar
 // under the toolbar, the Save check that lists each change before it is saved,
@@ -101,28 +102,8 @@ export type SaveCheckRow = {
   changes: SaveCheckChange[]
 }
 
-/**
- * The Save check (prototype v10): each changed row under its name, each
- * change as its column's name, the value before, an arrow and the new value
- * in bold, with what else it does on an orange line. Save N changes and
- * Back to editing. When a change needs a reason (#816, prototype v36), one
- * Reason box sits under the list and Save stays off until it is written; the
- * page's save gets that reason for every change that needs one. The box is
- * empty each time the check opens.
- */
-export function SaveCheck({ open, onBack, saving = false, ...body }: SaveCheckProps) {
-  const title = useRef<HTMLHeadingElement>(null)
-  return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && !saving && onBack()}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="kit-sheet-back" />
-        <Dialog.Popup className="kit-st-dlg" data-wide="" initialFocus={title}>
-          <SaveCheckBody {...body} onBack={onBack} saving={saving} titleRef={title} />
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-}
+// The room the dialog keeps above and below it: what takes less of the window than this, such as a scrollbar, covers nothing.
+const DIALOG_MARGIN = 24
 
 type SaveCheckProps = {
   open: boolean
@@ -142,12 +123,22 @@ type SaveCheckProps = {
   }
 }
 
-// Inside the dialog, which drops it on closing: that is what empties the Reason box.
-function SaveCheckBody({
+/**
+ * The Save check (prototype v10): each changed row under its name, each
+ * change as its column's name, the value before, an arrow and the new value
+ * in bold, with what else it does on an orange line. Save N changes and
+ * Back to editing. When a change needs a reason (#816, prototype v36), one
+ * Reason box sits under the list and Save stays off until it is written; the
+ * page's save gets that reason for every change that needs one. The box is
+ * empty each time the check opens. The dialog keeps clear of the on-screen
+ * keyboard the box brings, and scrolls when what is left is too short for it.
+ */
+export function SaveCheck({
+  open,
   rows,
   onSave,
   onBack,
-  saving,
+  saving = false,
   reasonMin = 1,
   reasonMax = 500,
   words = {
@@ -156,68 +147,91 @@ function SaveCheckBody({
     back: "Back to editing",
     reason: "Reason",
   },
-  titleRef,
-}: Omit<SaveCheckProps, "open"> & { titleRef: Ref<HTMLHeadingElement> }) {
+}: SaveCheckProps) {
+  const title = useRef<HTMLHeadingElement>(null)
   const [typed, setTyped] = useState("")
+  // Emptied at each opening, not by the closing: the dialog is still there while it fades out.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setTyped("")
+  }
   const count = rows.reduce((n, row) => n + row.changes.length, 0)
   const asks = rows.some((row) => row.changes.some((change) => change.needsReason))
   const reason = typed.trim()
+  // Only a check with a box to type in can have the on-screen keyboard over it.
+  const inset = useKeyboardInset(open && asks)
+  const keyboard = inset && inset.taken > DIALOG_MARGIN ? inset : null
   return (
-    <div className="kit-st-check">
-      <Dialog.Title ref={titleRef} tabIndex={-1}>
-        {words.title(count)}
-      </Dialog.Title>
-      <ul className="kit-st-ck-list">
-        {rows.map((row) => (
-          <li key={row.id} className="kit-st-ck-row">
-            <h3>
-              {row.name}
-              {row.note && <small>{row.note}</small>}
-            </h3>
-            <ul>
-              {row.changes.map((change, i) => (
-                <li key={i}>
-                  <span className="kit-st-ck-ch">
-                    <span className="kit-st-ck-c">{change.label}</span>
-                    <span className="kit-st-ck-from">{change.from}</span>
-                    <Icon name="right" size={16} />
-                    <span className="sr-only">to</span>
-                    <b>{change.to}</b>
-                  </span>
-                  {change.warn && (
-                    <span className="kit-st-ck-warn">
-                      <Icon name="alert" size={16} />
-                      <span>{change.warn}</span>
-                    </span>
-                  )}
+    <Dialog.Root open={open} onOpenChange={(next) => !next && !saving && onBack()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="kit-sheet-back" />
+        <Dialog.Popup
+          className="kit-st-dlg"
+          data-wide=""
+          data-asks={asks ? "" : undefined}
+          data-keyboard={keyboard ? "" : undefined}
+          style={keyboard ? ({ "--kit-kb": `${keyboard.cover}px`, "--kit-vvh": `${keyboard.height}px` } as CSSProperties) : undefined}
+          initialFocus={title}
+        >
+          <div className="kit-st-check">
+            <Dialog.Title ref={title} tabIndex={-1}>
+              {words.title(count)}
+            </Dialog.Title>
+            <ul className="kit-st-ck-list">
+              {rows.map((row) => (
+                <li key={row.id} className="kit-st-ck-row">
+                  <h3>
+                    {row.name}
+                    {row.note && <small>{row.note}</small>}
+                  </h3>
+                  <ul>
+                    {row.changes.map((change, i) => (
+                      <li key={i}>
+                        <span className="kit-st-ck-ch">
+                          <span className="kit-st-ck-c">{change.label}</span>
+                          <span className="kit-st-ck-from">{change.from}</span>
+                          <Icon name="right" size={16} />
+                          <span className="sr-only">to</span>
+                          <b>{change.to}</b>
+                        </span>
+                        {change.warn && (
+                          <span className="kit-st-ck-warn">
+                            <Icon name="alert" size={16} />
+                            <span>{change.warn}</span>
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ul>
-          </li>
-        ))}
-      </ul>
-      {asks && (
-        <TextArea
-          className="kit-st-ck-reason"
-          rows={2}
-          required
-          maxLength={reasonMax}
-          placeholder={words.reason}
-          aria-label={words.reason}
-          value={typed}
-          readOnly={saving}
-          onChange={(event) => setTyped(event.target.value)}
-        />
-      )}
-      <div className="kit-st-dlg-acts">
-        <Button variant="go" onClick={() => onSave(asks ? reason : null)} disabled={asks && reason.length < reasonMin} pending={saving}>
-          {words.save(count)}
-        </Button>
-        <Button variant="ghost" onClick={onBack} disabled={saving}>
-          {words.back}
-        </Button>
-      </div>
-    </div>
+            {asks && (
+              <TextArea
+                className="kit-st-ck-reason"
+                rows={2}
+                required
+                maxLength={reasonMax}
+                placeholder={words.reason}
+                aria-label={words.reason}
+                value={typed}
+                readOnly={saving}
+                onChange={(event) => setTyped(event.target.value)}
+              />
+            )}
+            <div className="kit-st-dlg-acts">
+              <Button variant="go" onClick={() => open && onSave(asks ? reason : null)} disabled={asks && reason.length < reasonMin} pending={saving}>
+                {words.save(count)}
+              </Button>
+              <Button variant="ghost" onClick={onBack} disabled={saving}>
+                {words.back}
+              </Button>
+            </div>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }
 

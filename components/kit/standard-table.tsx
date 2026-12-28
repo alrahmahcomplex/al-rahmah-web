@@ -77,8 +77,8 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
   cell?: (row: Row, value: CellValue) => ReactNode
   /** What a cell with no value says, such as "Not yet". */
   noneLabel?: string
-  /** Date: whether this row's day has passed with something still to do. Its date is red, and a screen reader says "overdue" after it. */
-  overdue?: (row: Row) => boolean
+  /** Date: whether the day the cell shows, a change waiting in it included, has passed with something still to do. The date is red, and a screen reader says "overdue" after it. Not asked of an empty cell. */
+  overdue?: (row: Row, day: string) => boolean
   /** Number: whole shillings, so the filter's boxes read "TZS 3,900,000". `placeholders` stay plain digits. */
   money?: boolean
   /** `end` right-aligns: scores and money. */
@@ -331,7 +331,7 @@ function StandardRowInner<Row>({
         // A wrong value shows over a refusal; a refusal shows only while the cell still holds the refused change.
         const wrong = editing ? ((changed && check ? check(row, column.key, get) : null) ?? (draft ? refused?.[column.key] : null) ?? null) : null
         const canEdit = editing && !!column.editable
-        const overdue = column.type === "date" && !!column.overdue?.(row)
+        const overdue = column.type === "date" && typeof value === "string" && value !== "" && !!column.overdue?.(row, value)
         const Cell = column.frozen ? "th" : "td"
         return (
           <Cell

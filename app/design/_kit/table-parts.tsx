@@ -1125,7 +1125,7 @@ const DUE_COLUMNS: StandardColumn<Due>[] = [
     label: "Due",
     width: 140,
     value: (row) => row.due,
-    overdue: (row) => row.due < TODAY,
+    overdue: (_row, day) => day < TODAY,
     words: (row) => shortDay(row.due),
     cell: (row) => shortDay(row.due),
   },

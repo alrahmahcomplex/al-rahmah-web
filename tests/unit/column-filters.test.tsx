@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ChoicesPanel } from "@/components/kit/list-tools"
 import { StandardTable, type StandardColumn } from "@/components/kit/standard-table"
+import { createDraftStore } from "@/components/kit/table-drafts"
 import { ChangeView, DateRangePanel, NumberRangePanel } from "@/components/kit/table-filters"
 import { ColumnValuePanel } from "@/components/kit/value-list"
 import { parseColumnFilter, writeTableAddress, type Range } from "@/lib/table-board"
@@ -181,10 +182,11 @@ describe("a money column's boxes", () => {
 })
 
 describe("an overdue date", () => {
-  it("is read out as overdue, on its own row only", () => {
-    const columns: StandardColumn<{ id: string; due: string }>[] = [
-      { key: "due", type: "date", label: "Due", width: 120, value: (row) => row.due, overdue: (row) => row.due < "2027-05-20" },
+  it("goes by the date the cell shows, and never on an empty one", () => {
+    const columns: StandardColumn<{ id: string; due: string | null }>[] = [
+      { key: "due", type: "date", label: "Due", width: 120, value: (row) => row.due, overdue: (_row, day) => day < "2027-05-20", noneLabel: "None", editable: true },
     ]
+    const store = createDraftStore({ storage: null })
     render(
       <StandardTable
         label="Dates due"
@@ -192,7 +194,10 @@ describe("an overdue date", () => {
         rows={[
           { id: "a", due: "2027-05-03" },
           { id: "b", due: "2027-09-06" },
+          { id: "c", due: null },
         ]}
+        edit={{ store }}
+        editing
         rowKey={(row) => row.id}
         filters={{}}
         onFilter={noop}
@@ -203,7 +208,9 @@ describe("an overdue date", () => {
         rowLabel={(row) => row.id}
       />,
     )
-    expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2027-05-03, overdue", "2027-09-06"])
+    expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2027-05-03, overdue", "2027-09-06", "None"])
+    act(() => store.set([{ id: "a", key: "due", from: "2027-05-03", to: "2027-06-01" }]))
+    expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2027-06-01, changed", "2027-09-06", "None"])
   })
 })
 

@@ -125,11 +125,22 @@ describe("an export's or import's entry", () => {
   it.each([
     ["an export with its count", "export_log", { kind: "students", output: "csv", row_count: 1 }, "Exported 1 student"],
     ["an export without it, for someone who sees one school", "export_log", { kind: "interviews", output: "print" }, "Printed interviews"],
+    ["an export of Promo codes", "export_log", { kind: "promo_codes", output: "pdf", row_count: 2 }, "Exported 2 Promo codes"],
+    ["one of Promo codes without its count, for someone who sees one school", "export_log", { kind: "promo_codes", output: "xlsx" }, "Exported Promo codes"],
     ["an import with its count", "import_batches", { kind: "agents", file_name: "agents.csv", row_count: 2 }, "Imported 2 agents from agents.csv"],
     ["an import without it", "import_batches", { kind: "current_students", file_name: "students.csv" }, "Imported students from students.csv"],
   ])("%s", (_, table, newValues, event) => {
     const entry = { id: 1, at: "2026-12-28T08:00:00+00:00", area: "staff_admin" as const, table, recordId: null, leadId: null, admissionNumber: null, action: "insert", oldValues: null, newValues, actor: "TEST MANAGER" }
     expect(describeAuditEntries([entry])[0].event).toBe(event)
+  })
+
+  it("names the Promo codes columns as the page does, and links to the page", () => {
+    const newValues = { kind: "promo_codes", output: "print", columns: ["code", "discount", "fee", "last_day"] }
+    const entry = { id: 1, at: "2026-12-28T08:00:00+00:00", area: "staff_admin" as const, table: "export_log", recordId: null, leadId: null, admissionNumber: null, action: "insert", oldValues: null, newValues, actor: "TEST MANAGER" }
+    const [told] = describeAuditEntries([entry])
+    expect(told.record).toMatchObject({ title: "Print", subtitle: "Promo codes" })
+    expect(told.link).toEqual({ label: "Open Promo codes", href: "/staff/promo-codes" })
+    expect(told.changes.map((line) => line.to)).toContain("Code, Interview discount, Fee after discount, Last day")
   })
 })
 

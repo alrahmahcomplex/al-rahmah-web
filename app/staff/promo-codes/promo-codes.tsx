@@ -1,62 +1,150 @@
 "use client"
 
-import { useSearchParams } from "next/navigation"
-import { useOptimistic, useState, useTransition } from "react"
+import { useMemo, useOptimistic, useState, useTransition } from "react"
 
-import { Button, Card, CodeText, EmptyState, NameCell, PageHeader, PageStack, Table, toast, useFreshOpen } from "@/components/kit"
+import {
+  Button,
+  ChangeView,
+  CodeText,
+  EmptyState,
+  FilterGroupsMenu,
+  FilterLine,
+  Highlight,
+  NameCell,
+  PageHeader,
+  SearchField,
+  StandardTable,
+  TableStage,
+  toast,
+  ToolsRow,
+  useFreshOpen,
+  type RowsPerPage,
+  type StandardColumn,
+} from "@/components/kit"
+import { counted, formatCount, tzs } from "@/lib/format"
+import { nameMarks } from "@/lib/list-board"
 import { orLost, SAVE_LOST } from "@/lib/save"
-import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
+import { formatDate } from "@/lib/school-calendar"
+import type { PromoState } from "@/lib/services/promo-codes"
+import type { CellValue } from "@/lib/table-board"
+import type { SeenRows } from "@/lib/table-page"
 
+import { TableMore, type MoreItem } from "../_table/table-more"
+import { useTableList, useTableState } from "../_table/use-table-page"
 import { DiscountChip } from "../agents/discount-fields"
 import { changePromoState } from "./actions"
-import { effectiveState, promoAmountLine, promoStateChip, type PromoOutcome } from "./messages"
+import { codeMatches, PROMO_COLUMNS, PROMO_TABLE, promoCodesHref, type PromoColumnKey, type PromoRow } from "./board"
+import { printPromoCodes } from "./file-actions"
+import { effectiveState, promoStateChip, type PromoOutcome } from "./messages"
 import { PromoSheet } from "./promo-sheet"
-import "../agents/agents.css"
 
-// The Promo codes page below its heading line: New Promo code, the list,
-// and the sheet a row opens. Pause, Resume and End show on the row and in
-// the sheet at once, and go back if the database refuses them, with the
-// reason in the sheet.
+const MORE: readonly MoreItem[] = ["export", "print"]
+
+const AZ = { lowest: "A to Z", highest: "Z to A", usual: "back to the usual order" }
+const rowKey = (row: PromoRow) => row.id
+const rowLabel = (row: PromoRow) => `Open ${row.code}`
+const shillings = (_: PromoRow, value: CellValue) => tzs(Number(value))
+const money = (row: PromoRow, value: CellValue) => <span className="kit-nowrap">{shillings(row, value)}</span>
+
+/** Pause, Resume or End on its way to the database: the code and its new state. */
+type Changing = { id: string; state: PromoState }
+type Look = Omit<StandardColumn<PromoRow>, keyof (typeof PROMO_COLUMNS)[number]>
+
+/** The Promo codes columns as the table draws them, beside their rules in board.ts. The widths are the first paint's. */
+function tableColumns({ terms, changing, today }: { terms: readonly string[]; changing: Changing | null; today: string }): (StandardColumn<PromoRow> & { key: PromoColumnKey })[] {
+  const looks: Record<PromoColumnKey, Look> = {
+    code: {
+      width: 140,
+      frozen: true,
+      sortWords: AZ,
+      cell: (row) => (
+        <CodeText className="kit-nowrap">
+          <Highlight text={row.code} marks={codeMatches(row.code, terms) ? [[0, row.code.length]] : []} />
+        </CodeText>
+      ),
+    },
+    name: {
+      width: 220,
+      sortWords: AZ,
+      cell: (row) => <NameCell name={<Highlight text={row.name} marks={nameMarks(row.name, terms)} />} />,
+    },
+    note: { width: 240, sortWords: AZ },
+    discount: { width: 156, align: "end", money: true, placeholders: ["0", "50000"], words: shillings, cell: money },
+    fee: { width: 156, align: "end", money: true, placeholders: ["0", "50000"], words: shillings, cell: money },
+    last_day: {
+      width: 124,
+      words: (_, value) => (value ? formatDate(String(value)) : "No end date"),
+      cell: (_, value) => (value ? <span className="kit-nowrap">{formatDate(String(value))}</span> : <span className="kit-st-none">No end date</span>),
+    },
+    status: {
+      width: 112,
+      cell: (row) => {
+        const chip = promoStateChip(changing?.id === row.id ? effectiveState(changing.state, row.endsOn, today) : row.effectiveState)
+        return <DiscountChip tone={chip.tone}>{chip.label}</DiscountChip>
+      },
+    },
+    students: { width: 96, align: "end", words: (_, value) => formatCount(Number(value)), cell: (row) => formatCount(row.studentCount) },
+  }
+  return PROMO_COLUMNS.map((column) => ({ ...column, ...looks[column.key] }))
+}
+
+/**
+ * The Promo codes list on the standard table (#817, laid out like Interviews):
+ * searched, filtered, sorted and paged here as staff type, its state in the
+ * address. A row opens the code's sheet, where Pause, Resume and End stay:
+ * they show in the row's Status and in the sheet at once, and go back if the
+ * database refuses them, with the reason in the sheet. The search, the
+ * filters and the files go by what is saved.
+ */
 export function PromoCodes({
-  codes,
+  rows,
   highestAgentAmount,
   canManage,
   today,
   origin,
+  savedRows,
+  savedView,
   canDelete = false,
 }: {
-  codes: PromoCode[]
+  rows: SeenRows<PromoRow>
   // The most an agent's code gives now, or null when it couldn't be read.
   highestAgentAmount: number | null
   canManage: boolean
   today: string
   // The request's origin, for the link parents open; null when it can't be read.
   origin: string | null
+  // Rows per page this computer last picked (its cookie), for an address that doesn't say.
+  savedRows: RowsPerPage
+  // The view cookie's value the server read, so the first paint shows the same columns.
+  savedView: string | undefined
   // Delete records with discount_codes.manage (#648).
   canDelete?: boolean
 }) {
-  const [shown, setState] = useOptimistic(codes, (list, change: { id: string; state: PromoState }) =>
-    list.map((promo) =>
-      promo.id === change.id ? { ...promo, state: change.state, effectiveState: effectiveState(change.state, promo.endsOn, today) } : promo,
-    ),
-  )
+  // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
+  const at = useTableState(PROMO_TABLE, { savedRows, href: (next) => promoCodesHref(next, null) })
+  const { state, terms, set } = at
+  const [changing, setChanging] = useOptimistic<Changing | null>(null)
+  const columns = useMemo(() => tableColumns({ terms, changing, today }), [terms, changing, today])
+  const list = useTableList({ at, columns, rows, savedView })
+
   // Which sheet is open: a code's id, or "new". Each opening starts afresh:
   // `fresh.opening` is the sheet's key.
   const [sheet, setSheet] = useState<{ id: string | "new"; open: boolean }>({ id: "new", open: false })
   const fresh = useFreshOpen(today)
   const [stateRefusal, setStateRefusal] = useState<string | null>(null)
   const [statePending, startStateChange] = useTransition()
-  const promo = sheet.id === "new" ? null : (shown.find((code) => code.id === sheet.id) ?? null)
+  const saved = sheet.id === "new" ? null : (rows.find((code) => code.id === sheet.id) ?? null)
+  const promo = saved && changing?.id === saved.id ? { ...saved, state: changing.state, effectiveState: effectiveState(changing.state, saved.endsOn, today) } : saved
 
   // ?open=<id> opens that code's sheet, as the top bar search does, and
   // opening a code puts it there, as the other lists do, so a reload or a
   // shared address opens the same sheet. Closing the sheet takes it out of
   // the address, so the same code can open again.
-  const asked = useSearchParams().get("open")
+  const asked = state.open
   const [openedFor, setOpenedFor] = useState<string | null>(null)
   if (asked !== openedFor) {
     setOpenedFor(asked)
-    if (asked && shown.some((code) => code.id === asked)) {
+    if (asked && rows.some((code) => code.id === asked)) {
       setStateRefusal(null)
       fresh.start()
       setSheet({ id: asked, open: true })
@@ -70,7 +158,7 @@ export function PromoCodes({
     setStateRefusal(null)
     // A code opens through its address, as the other lists do: the check
     // above opens the sheet once the address arrives.
-    if (id !== "new" && id !== asked) return window.history.replaceState(null, "", `/staff/promo-codes?open=${encodeURIComponent(id)}`)
+    if (id !== "new" && id !== asked) return set({ open: id })
     fresh.start()
     setSheet({ id, open: true })
   }
@@ -78,7 +166,7 @@ export function PromoCodes({
   function closeSheet() {
     setSheet((current) => ({ ...current, open: false }))
     // The address is read afresh: `asked` can lag a change of address still on its way.
-    if (new URLSearchParams(window.location.search).has("open")) window.history.replaceState(null, "", "/staff/promo-codes")
+    if (new URLSearchParams(window.location.search).has("open")) set({ open: null })
   }
 
   function changeOpen(open: boolean) {
@@ -90,7 +178,7 @@ export function PromoCodes({
   function changeState(id: string, code: string, to: PromoState, reason: string) {
     setStateRefusal(null)
     startStateChange(async () => {
-      setState({ id, state: to })
+      setChanging({ id, state: to })
       const outcome: PromoOutcome = await orLost(() => changePromoState(id, to, reason, code), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setStateRefusal(outcome.message)
       closeSheet()
@@ -99,60 +187,61 @@ export function PromoCodes({
   }
 
   const newButton = canManage && <Button onClick={() => openSheet("new")}>New Promo code</Button>
+  const search = state.q.trim()
 
   return (
-    <PageStack>
+    <>
       <PageHeader
         title="Promo codes"
-        subtitle="Codes for campaigns and groups. No agent, no commission, no login."
-        // With no codes yet, the empty list holds the one action.
-        actions={shown.length > 0 && newButton}
-      />
-
-      {shown.length === 0 ? (
-        <Card role="status">
-          <EmptyState title="No Promo codes yet" action={newButton || undefined} />
-        </Card>
-      ) : (
-        <Card>
-          <Table
-            label="Promo codes"
-            rows={shown}
-            rowKey={(code) => code.id}
-            // The whole row opens the code's sheet (#343: named "Open …", so a screen reader says what it does).
-            onOpen={(code) => openSheet(code.id)}
-            rowLabel={(code) => `Open ${code.code}`}
-            columns={[
-              { header: "Code", rowHeader: true, cell: (code) => <CodeText className="kit-nowrap">{code.code}</CodeText> },
-              {
-                header: "Name",
-                cell: (code) => (
-                  <NameCell name={code.name} caption={code.note} shortCaption />
-                ),
-              },
-              {
-                header: "Interview discount",
-                cell: (code) => {
-                  const amount = promoAmountLine(code.amount)
-                  return (
-                    <span className="kit-nowrap">
-                      <span className="kit-strong kit-num">{amount.off}</span> <span className="kit-meta">{amount.fee}</span>
-                    </span>
-                  )
-                },
-              },
-              {
-                header: "Status",
-                cell: (code) => {
-                  const chip = promoStateChip(code.effectiveState)
-                  return <DiscountChip tone={chip.tone}>{chip.label}</DiscountChip>
-                },
-              },
-              { header: "Students", align: "end", cell: (code) => code.studentCount },
-            ]}
+        count={rows.length}
+        countLabel={counted(rows.length, ...PROMO_TABLE.nouns)}
+        more={
+          <TableMore
+            table={PROMO_TABLE}
+            rows={rows}
+            state={state}
+            shown={list.drawn.map((column) => column.key)}
+            items={MORE}
+            exportPath="/staff/promo-codes/export"
+            printAction={printPromoCodes}
           />
-        </Card>
-      )}
+        }
+        // With no codes yet, the empty list holds the one action.
+        actions={rows.length > 0 && newButton}
+      />
+      <TableStage>
+        <ToolsRow table>
+          <SearchField value={state.q} onChange={(q) => set({ q })} label="Search the Promo codes by code or name" placeholder="Search a code or name" />
+          <ChangeView {...list.changeView} />
+          <FilterGroupsMenu title="Filter promo codes by" {...list.filterMenu} />
+        </ToolsRow>
+
+        {list.on.length > 0 && <FilterLine filters={list.on} onClear={list.clearFilters} />}
+        <p className="sr-only" aria-live="polite">
+          {list.matchWords}
+        </p>
+
+        <StandardTable
+          {...list.tableProps}
+          label="Promo codes"
+          rowKey={rowKey}
+          today={today}
+          // The whole row opens the code's sheet (#343: named "Open …", so a screen reader says what it does).
+          onOpen={(row) => openSheet(row.id)}
+          rowLabel={rowLabel}
+          openKey={asked}
+          empty={
+            rows.length === 0 ? (
+              <EmptyState title="No Promo codes yet" action={newButton || undefined} />
+            ) : (
+              <EmptyState
+                title={search ? `No Promo code matches “${search}”${list.on.length ? " with these filters" : ""}.` : "No Promo codes match these filters."}
+                clear={list.clearLinks}
+              />
+            )
+          }
+        />
+      </TableStage>
 
       <PromoSheet
         key={fresh.opening}
@@ -168,6 +257,6 @@ export function PromoCodes({
         onSaved={closeSheet}
         canDelete={canDelete}
       />
-    </PageStack>
+    </>
   )
 }

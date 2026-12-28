@@ -81,3 +81,16 @@ After it nobody can sign in. The owner bootstraps the first staff member as the 
 ## Amendment, 2026-12-03: records deleted through the delete functions
 
 Owner decisions of 3 December 2026 (#644) let the Super Admin, and roles they give Delete records to, delete a student, a Marketing Agent, a Promo code, a fee schedule or a WhatsApp group link. "Nothing is deleted" now has a second exception, described in ADR 12. `refuse_delete()` and `refuse_audit_log_change()` let a row-level `DELETE` through only while a delete function has set `records.deleting`, and only on the tables the registry lists for that kind of record. `TRUNCATE` and `UPDATE` stay refused. The record's own audit lines go with it, and one `record_deleted` line, with the record's name and the reason, takes their place. That line and the `hosted_reset` line are never deleted.
+
+## Amendment, 2026-12-28: managers read their own staff's actions
+
+Someone whose role manages another role reads part of the log, through `audit_entries()` and the two readers beside it, `audit_staff()` and `audit_related()` (`20270318100100_audit_for_managers.sql`). The table's own policy doesn't change, so nothing else reads `audit_log` without `audit.view`.
+
+- **Whose actions.** The reader's own, and those of the staff in a role their role manages or managed, for the time it managed them. No new table keeps that history: `audit_managed_roles()` and `audit_managed_people()` rebuild the periods from the audit rows of `role_managed_roles` and `staff_members`, which hold every switch and every move. The reader's role now decides, not the one they held when it happened. Direct management only.
+- **About what.** A row with a student needs `leads.view`, the student's school (ADR 11) and, in the `payment` scope, `payments.view`. A row about a staff member or a role shows only when the reader is, or then managed, that person or role. Rows by the system, the Admission form or the workbook import are never shown.
+- **A new audited table is hidden until it has a rule.** `audit_rule_of()` names each table and action with what it needs. One it doesn't name shows managers nothing, and `tests/integration/audit-for-managers.test.ts` fails until it is listed.
+- **One school.** Some rows about one thing list other students, such as who a discount's change touched. Someone who sees one school reads those rows without the list (`audit_values_shown()`).
+
+`audit_entries()` also reads on from an entry already read (`before_at`, `before_id`) and reads one entry (`entry_id`).
+
+Rejected: copying the managing role onto each audit row when it is written. It would leave every row before this date without one, and the log already holds the answer.

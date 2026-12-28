@@ -72,7 +72,7 @@ const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "Ju
 const DEMO_MONTHS = MONTH_NAMES.map((label, i) => ({ value: String(i + 1).padStart(2, "0"), label }))
 const DEMO_YEARS = ["2025", "2026", "2027"].map((value) => ({ value, label: value }))
 
-// The Audit filter's "Who" (app/staff/audit/page.tsx): "" is a real choice, "Anyone".
+// A filter where "" is a real choice, "Anyone".
 const WHO = [
   { value: "", label: "Anyone" },
   { value: "system", label: "System" },

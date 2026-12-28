@@ -1,76 +1,57 @@
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 
-import { Card, EmptyState, ListFoot, Note, PageHeader, PageStack, pageTitle } from "@/components/kit"
-import { auditFilters, auditHref, getAuditActors, getAuditPage } from "@/lib/services/system-audit"
-import { getAuditLookups } from "@/lib/services/system-audit-lookups"
+import { Note, PageHeader, pageTitle } from "@/components/kit"
+import { parseRows } from "@/components/kit/rows"
+import { LIST_ROWS_COOKIE, listViewCookie } from "@/components/kit/shell/cookies"
+import { tanzaniaToday } from "@/lib/school-calendar"
+import { managesStaff } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
-import { describeAuditEntries } from "../_audit-words"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
-import { AuditFiltersForm } from "./audit-filters"
-import { AuditTable } from "./audit-table"
+import { AuditBoard } from "./audit-board"
+import { AUDIT_ROWS, auditWindow, parseAuditBoard, windowKey } from "./board"
+import { auditChunk } from "./rows"
 
 export const metadata: Metadata = {
   title: pageTitle("Audit"),
 }
 
-// Every recorded change and action across leads, payments and staff
-// administration, newest first. The Super Admin's alone (#237, #504).
+// The first paint's entries; the browser reads the rest (chunk/route.ts).
+const FIRST = 500
+
+// Every recorded change and action, newest first: all of them for the Super
+// Admin (#237, #504); for someone whose role manages another role, their own
+// and those of the staff they manage or managed, which audit_entries decides.
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("audit.view")) return <StaffForbidden title="Audit" thing="the audit log" />
+  if (!managesStaff(staff)) return <StaffForbidden title="Audit" thing="the audit log" />
 
-  const filters = auditFilters(await searchParams)
-  const supabase = await createClient()
-  const [page, actors] = await Promise.all([getAuditPage(supabase, filters), getAuditActors(supabase)])
-  if (!page.ok && page.error === "forbidden") return <StaffForbidden title="Audit" thing="the audit log" />
-
-  const actorList = actors.ok ? actors.data : []
-  const entries =
-    page.ok && page.data.entries.length > 0
-      ? describeAuditEntries(page.data.entries, await getAuditLookups(supabase, page.data.entries, actorList))
-      : []
+  const params = new URLSearchParams()
+  for (const [name, value] of Object.entries(await searchParams)) for (const each of [value ?? []].flat()) params.append(name, each)
+  const today = tanzaniaToday()
+  const window = auditWindow(parseAuditBoard(params), today)
+  const [chunk, jar] = await Promise.all([auditChunk(await createClient(), { ...window, limit: FIRST }), cookies()])
+  if (!chunk.ok) {
+    if (chunk.error === "forbidden") return <StaffForbidden title="Audit" thing="the audit log" />
+    return (
+      <>
+        <PageHeader title="Audit" />
+        <Note tone="bad" role="alert">
+          The audit could not be loaded. Try again in a moment.
+        </Note>
+      </>
+    )
+  }
 
   return (
-    <PageStack>
-      <PageHeader title="Audit" flush />
-
-      <AuditFiltersForm filters={filters} actors={actorList} />
-
-      {!actors.ok && (
-        <Note tone="info">The staff list could not be loaded, so Who offers only the system actors. Reload to try again.</Note>
-      )}
-
-      {!page.ok ? (
-        <Note tone="bad" role="alert">
-          {page.error === "invalid"
-            ? "Enter a record as an Admission Number, such as ADMSN-90001, or a record id."
-            : "The audit could not be loaded. Try again in a moment."}
-        </Note>
-      ) : (
-        <Card>
-          {page.data.total === 0 ? (
-            <EmptyState title="Nothing matches." />
-          ) : (
-            <>
-              <AuditTable entries={entries} />
-              <ListFoot
-                summary={`${page.data.total} ${page.data.total === 1 ? "entry" : "entries"}`}
-                pagination={{
-                  label: "Audit pages",
-                  page: page.data.page,
-                  pageCount: page.data.pageCount,
-                  href: (p) => auditHref(filters, p),
-                  previousLabel: "Newer",
-                  nextLabel: "Older",
-                  pageLabel: (p) => `Page ${p}`,
-                }}
-              />
-            </>
-          )}
-        </Card>
-      )}
-    </PageStack>
+    <AuditBoard
+      first={{ window: windowKey(window), chunk: chunk.data }}
+      today={today}
+      seesPayments={staff.permissions.includes("payments.view")}
+      savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? AUDIT_ROWS}
+      savedView={jar.get(listViewCookie("audit"))?.value}
+    />
   )
 }

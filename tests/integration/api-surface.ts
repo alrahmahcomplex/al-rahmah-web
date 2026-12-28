@@ -85,6 +85,17 @@ const CURRENT_STUDENT_IMPORT_SETUP =
   "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select '1ead0000-0000-4000-8000-000000000582', free.number, 'SAMPLE IMPORTED PUPIL', 'STD 3', 2040, 'Day', 'Interviewed', true, 'STD 2', 'sample imported pupil', '1b000000-0000-4000-8000-000000000581' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
   "select set_config('app.current_student_path', '', true)"
 
+// Every role manages another and every staff member changed the canary, for
+// the Audit page's reads, which a role that manages no one can't open. The
+// canary is also a record deleted since.
+const CANARY_AUDIT_SETUP = [
+  // A role has one managing role, so each gets a new one of its own to manage.
+  "insert into public.roles (name, permissions) select 'Managed ' || r.id, '{}' from public.roles r where r.id <> '5a000000-0000-4000-8000-000000000001'",
+  "insert into public.role_managed_roles (role_id, managed_role_id) select r.id, m.id from public.roles r join public.roles m on m.name = 'Managed ' || r.id",
+  "insert into public.audit_log (scope, table_name, row_id, lead_id, action, old_values, new_values, actor_kind, actor_staff_id) select 'lead', 'leads', l.id, l.id, 'update', '{}', jsonb_build_object('student_name', l.student_name), 'staff', s.id from public.leads l cross join public.staff_members s where l.id = 'ca9a0000-0000-4000-8000-000000000001'",
+  "insert into public.audit_log (scope, row_id, action, new_values, actor_kind, actor_staff_id) select 'lead', l.id, 'record_deleted', jsonb_build_object('kind', 'student', 'name', l.student_name, 'number', l.admission_number, 'class', l.class_name), 'staff', s.id from public.leads l cross join public.staff_members s where l.id = 'ca9a0000-0000-4000-8000-000000000001'",
+].join("; ")
+
 // A form matched by name to that current student (#590), for Apply of the
 // parent and Not this child.
 const NAME_MATCH_SETUP =
@@ -306,8 +317,8 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     agent: { refused: "not_permitted" },
     canary: { request_id: "'ca9a0000-0000-4000-8000-000000000901'" },
   },
-  // The system audit screen (#237): audit.view alone.
-  "public.audit_entries(from_day date, to_day date, actor text, area text, record text, page_limit integer, page_offset integer)": {
+  // The Audit page: audit.view, or a role that manages another.
+  "public.audit_entries(from_day date, to_day date, actor text, area text, record text, page_limit integer, page_offset integer, before_at timestamp with time zone, before_id bigint, entry_id bigint)": {
     roles: ["authenticated"],
     args: {
       from_day: "null",
@@ -317,7 +328,26 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       record: "'ADMSN-90001'",
       page_limit: "50",
       page_offset: "0",
+      before_at: "null",
+      before_id: "null",
+      entry_id: "null",
     },
+    agent: { refused: "forbidden" },
+    canary: { record: "'ca9a0000-0000-4000-8000-000000000001'" },
+    canarySetup: CANARY_AUDIT_SETUP,
+    canaryLookup: true,
+  },
+  "public.audit_related(contact_ids uuid[], batch_ids uuid[], record_ids uuid[])": {
+    roles: ["authenticated"],
+    args: { contact_ids: "'{}'", batch_ids: "'{}'", record_ids: "'{}'" },
+    agent: { refused: "forbidden" },
+    canary: { record_ids: "array['ca9a0000-0000-4000-8000-000000000001']::uuid[]" },
+    canarySetup: CANARY_AUDIT_SETUP,
+    canaryLookup: true,
+  },
+  "public.audit_staff()": {
+    roles: ["authenticated"],
+    args: {},
     agent: { refused: "forbidden" },
   },
   "public.assign_staff_role(staff_id uuid, role_id uuid)": {
@@ -2901,9 +2931,9 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "no_student_data",
     reason: "a staff member's name",
   },
-  "public.audit_entries(from_day date, to_day date, actor text, area text, record text, page_limit integer, page_offset integer)": {
-    category: "super_admin_only",
-    reason: "the system audit needs audit.view, which only the Super Admin holds",
+  "public.audit_staff()": {
+    category: "no_student_data",
+    reason: "the staff an audit entry can name",
   },
   "public.change_marketing_agent_status(agent_id uuid, kind text, reason text)": {
     category: "count",

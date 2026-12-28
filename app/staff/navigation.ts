@@ -8,9 +8,9 @@ export const NAV_GROUPS = ["", "Admissions", "Referrals", "Money", "Admin"] as c
 export type StaffNavGroup = (typeof NAV_GROUPS)[number]
 
 // An entry needs one permission, or any one of several, and also
-// `alsoNeeds` when its page shows nothing without it. Staff and roles needs
-// no permission: it shows to the Super Admin and to holders of a role that
-// manages other roles' staff (#241), marked `managesStaff`.
+// `alsoNeeds` when its page shows nothing without it. Staff and roles, and
+// Audit, need no permission: they show to the Super Admin and to holders of a
+// role that manages other roles' staff (#241), marked `managesStaff`.
 export type StaffNavEntry = {
   href: string
   label: string
@@ -63,8 +63,9 @@ export const STAFF_NAV: readonly StaffNavEntry[] = [
   },
   { href: "/staff/reports", label: "Reports", group: "Admin", iconName: "reports", permission: "reports.view" },
   { href: "/staff/roles", label: "Staff and roles", group: "Admin", iconName: "roles", managesStaff: true },
-  // The Super Admin's alone: no role can hold audit.view (#237).
-  { href: "/staff/audit", label: "Audit", group: "Admin", iconName: "audit", permission: "audit.view" },
+  // Everything for the Super Admin, who alone holds audit.view (#237); for a
+  // role that manages others, their own entries and their staff's.
+  { href: "/staff/audit", label: "Audit", group: "Admin", iconName: "audit", managesStaff: true },
 ]
 
 export function navFor(

@@ -5,9 +5,10 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import type { Result } from "./result"
 import { noAccess, type NoAccess } from "./no-access"
 
-// The audit history is the Super Admin's alone (#237). This module reads the
-// system-wide audit screen and the one fact every other lead reader keeps:
-// when a lead's status last changed.
+// The Audit page, and the facts other screens keep from the audit history:
+// when a lead's status or details last changed. The Super Admin reads every
+// entry (#237); someone whose role manages another role reads their own and
+// those of the staff they manage or managed, which audit_entries decides.
 
 export type AuditArea = "lead" | "payment" | "staff_admin"
 
@@ -24,19 +25,24 @@ export const SYSTEM_ACTORS: readonly { value: string; label: string }[] = [
   { value: "workbook_import", label: "Workbook import" },
 ]
 
-export type AuditFilters = {
+// Where the next entries start: after this one, going back in time.
+export type AuditCursor = { at: string; id: number }
+
+export type AuditAsk = {
   // YYYY-MM-DD, East Africa Time, inclusive.
-  from?: string
-  to?: string
-  // A staff id, or one of SYSTEM_ACTORS.
-  actor?: string
-  area?: AuditArea
+  from?: string | null
+  to?: string | null
   // An Admission Number, or a record id.
   record?: string
-  page?: number
+  // One entry.
+  entry?: number
+  before?: AuditCursor
+  // At most AUDIT_MOST.
+  limit?: number
 }
 
-export const AUDIT_PAGE_SIZE = 50
+// The most entries one read returns.
+export const AUDIT_MOST = 1000
 
 export type AuditEntry = {
   id: number
@@ -52,7 +58,9 @@ export type AuditEntry = {
   actor: string
 }
 
-export type AuditPage = { entries: AuditEntry[]; total: number; page: number; pageCount: number }
+// The entries asked for, newest first; how many match from `before` on; and
+// where the next ones start, null when these are the last.
+export type AuditRead = { entries: AuditEntry[]; total: number; next: AuditCursor | null }
 
 export type AuditError = "forbidden" | "invalid" | "unavailable"
 
@@ -73,54 +81,20 @@ type AuditRow = {
   total: number
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
-const AREAS = new Set<string>(AUDIT_AREAS.map((area) => area.value))
-
-// The filters from the page's query string, dropping anything malformed so a
-// hand-edited URL shows everything rather than an error.
-export function auditFilters(params: Record<string, string | string[] | undefined>): AuditFilters {
-  const one = (key: string) => {
-    const value = params[key]
-    const text = (Array.isArray(value) ? value[0] : value)?.trim()
-    return text ? text : undefined
-  }
-  const from = one("from")
-  const to = one("to")
-  const area = one("area")
-  const page = Number(one("page") ?? "1")
-  return {
-    from: from && DAY.test(from) ? from : undefined,
-    to: to && DAY.test(to) ? to : undefined,
-    actor: one("actor"),
-    area: area && AREAS.has(area) ? (area as AuditArea) : undefined,
-    record: one("record"),
-    page: Number.isInteger(page) && page > 0 ? page : 1,
-  }
-}
-
 function actorLabel(row: Pick<AuditRow, "actor_kind" | "actor_name">): string {
   if (row.actor_kind === "staff") return row.actor_name ?? "A former staff member"
   return SYSTEM_ACTORS.find((actor) => actor.value === row.actor_kind)?.label ?? row.actor_kind
 }
 
-// The page asked for. The total comes with the rows, so a page past the last
-// one (an old link, or entries that no longer match) shows the first page
-// rather than "Nothing matches".
-export async function getAuditPage(supabase: SupabaseClient, filters: AuditFilters): Promise<Result<AuditPage, AuditError>> {
-  const read = await readAuditPage(supabase, filters, filters.page ?? 1)
-  if (read.ok && read.data.entries.length === 0 && read.data.page > 1) return readAuditPage(supabase, filters, 1)
-  return read
-}
-
-async function readAuditPage(supabase: SupabaseClient, filters: AuditFilters, page: number): Promise<Result<AuditPage, AuditError>> {
+export async function readAuditEntries(supabase: SupabaseClient, ask: AuditAsk): Promise<Result<AuditRead, AuditError>> {
   const { data, error } = await supabase.rpc("audit_entries", {
-    from_day: filters.from ?? null,
-    to_day: filters.to ?? null,
-    actor: filters.actor ?? null,
-    area: filters.area ?? null,
-    record: filters.record ?? null,
-    page_limit: AUDIT_PAGE_SIZE,
-    page_offset: (page - 1) * AUDIT_PAGE_SIZE,
+    from_day: ask.from ?? null,
+    to_day: ask.to ?? null,
+    record: ask.record ?? null,
+    page_limit: ask.limit ?? AUDIT_MOST,
+    before_at: ask.before?.at ?? null,
+    before_id: ask.before?.id ?? null,
+    entry_id: ask.entry ?? null,
   })
   if (error) {
     if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: "forbidden" }
@@ -131,12 +105,12 @@ async function readAuditPage(supabase: SupabaseClient, filters: AuditFilters, pa
 
   const rows = (data ?? []) as AuditRow[]
   const total = rows.length > 0 ? Number(rows[0].total) : 0
+  const last = rows.at(-1)
   return {
     ok: true,
     data: {
       total,
-      page,
-      pageCount: Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)),
+      next: last && total > rows.length ? { at: last.created_at, id: last.id } : null,
       entries: rows.map((row) => ({
         id: row.id,
         at: row.created_at,
@@ -185,20 +159,21 @@ export async function getLeadDetailsLastChanged(supabase: SupabaseClient, leadId
 
 export type AuditActor = { id: string; name: string; roleId?: string }
 
-// Every staff member the Super Admin may pick as an actor, deactivated ones
-// and the Super Admin included.
+// The staff an entry can name: everyone for the Super Admin; for a manager,
+// themselves and the staff they manage or managed. `roleId` is left out for
+// someone they no longer manage.
 export async function getAuditActors(supabase: SupabaseClient): Promise<Result<AuditActor[], "unavailable">> {
-  const { data, error } = await supabase.from("staff_members").select("id, full_name, role_id").order("full_name")
+  const { data, error } = await supabase.rpc("audit_staff")
   if (error) {
-    console.error("Could not read the staff for the audit filters", error)
+    console.error("Could not read the staff the audit names", error)
     return { ok: false, error: "unavailable" }
   }
   return {
     ok: true,
-    data: ((data ?? []) as { id: string; full_name: string; role_id: string }[]).map((s) => ({
+    data: ((data ?? []) as { id: string; full_name: string; role_id: string | null }[]).map((s) => ({
       id: s.id,
       name: s.full_name,
-      roleId: s.role_id,
+      roleId: s.role_id ?? undefined,
     })),
   }
 }
@@ -222,16 +197,4 @@ export function auditChanges(entry: Pick<AuditEntry, "action" | "oldValues" | "n
     from: entry.action === "update" ? auditValue(oldValues[field]) : null,
     to: auditValue(newValues[field]),
   }))
-}
-
-// The page's query string for these filters on `page`.
-export function auditHref(filters: AuditFilters, page: number): string {
-  const params = new URLSearchParams()
-  for (const key of ["from", "to", "actor", "area", "record"] as const) {
-    const value = filters[key]
-    if (value) params.set(key, value)
-  }
-  if (page > 1) params.set("page", String(page))
-  const query = params.toString()
-  return query ? `/staff/audit?${query}` : "/staff/audit"
 }

@@ -10,7 +10,7 @@ import { getStaffUser, type StaffMember } from "@/lib/services/staff-auth"
 import { recordTableExport, type TableExportRecord } from "@/lib/services/table-export"
 import { TABLE_OUTPUTS, TABLE_SCOPES, type PrintedTable, type TableOutput, type TableScope } from "@/lib/table-file"
 import { scopeRows, tablePaper, tableSheet, takenColumns, type TableOut } from "@/lib/table-out"
-import { parseTableState, seenTable, type SeenRows, type TablePage } from "@/lib/table-page"
+import { parseTableState, seenTable, type FilterNames, type SeenRows, type TablePage, type TableState } from "@/lib/table-page"
 import { tablePdf } from "@/lib/table-pdf"
 import { sheetCsv, sheetXlsx } from "@/lib/table-sheet"
 import { createClient } from "@/utils/supabase/server"
@@ -38,6 +38,8 @@ export type TableSource<Row> = {
   opens: (staff: StaffMember) => boolean
   /** Every row of the list, read on the person's own session. `readSeenRows` calls it, for Export and Print and for a page. */
   readRows: (supabase: SupabaseClient, ask: RowsAsk) => Promise<Result<Row[], "unavailable">>
+  /** What the printed page calls the page's own filters that are on (`own`), when that is read from the database. */
+  readNames?: (supabase: SupabaseClient, own: TableState["own"]) => Promise<FilterNames>
 }
 
 /** What the sheet sends: the list's own address for its search, filters and sort. `year` is "" on a page without one. */
@@ -78,16 +80,18 @@ export async function takeOut<Row>(
   staff: StaffMember,
   out: TableOut,
   output: TableOutput | "print",
-): Promise<Result<{ rows: SeenRows<Row>; count: number }, Refusal>> {
+): Promise<Result<{ rows: SeenRows<Row>; count: number; names?: FilterNames }, Refusal>> {
   if (!source.opens(staff)) return { ok: false, error: "forbidden" }
   const table = seenTable(source.table, staff.permissions)
   const supabase = await createClient()
-  const read = await readSeenRows(source, supabase, { year: out.year, staff, state: out.state })
+  // Only paper says what its rows are filtered by.
+  const said = out.scope === "current_view" && (output === "pdf" || output === "print")
+  const [read, names] = await Promise.all([readSeenRows(source, supabase, { year: out.year, staff, state: out.state }), said ? source.readNames?.(supabase, out.state.own) : undefined])
   if (!read.ok) return read
   const rows = read.data
   const count = scopeRows(table, out.scope, rows, out.state).length
   const recorded = await recordTableExport(supabase, { kind: source.kind, columns: out.columns, rowCount: count, output, enrollmentYear: out.year, scope: out.scope })
-  return recorded.ok ? { ok: true, data: { rows, count } } : { ok: false, error: recorded.error }
+  return recorded.ok ? { ok: true, data: { rows, count, names } } : { ok: false, error: recorded.error }
 }
 
 const TYPES: Record<TableOutput, string> = {
@@ -111,10 +115,10 @@ export async function exportTable<Row>(source: TableSource<Row>, request: Reques
 
   const taken = await takeOut(source, staff, out, output)
   if (!taken.ok) return refuse(taken.error)
-  const { rows, count } = taken.data
+  const { rows, count, names } = taken.data
   const file =
     output === "pdf"
-      ? await tablePdf(tablePaper(table, out, { rows, sees: schoolsSeen(staff), by: staff.name, verb: "Exported", today: tanzaniaToday() }))
+      ? await tablePdf(tablePaper(table, out, { rows, sees: schoolsSeen(staff), by: staff.name, verb: "Exported", today: tanzaniaToday(), names }))
       : output === "xlsx"
         ? await sheetXlsx(tableSheet(table, out, rows))
         : sheetCsv(tableSheet(table, out, rows))
@@ -142,6 +146,7 @@ export async function printTable<Row>(source: TableSource<Row>, ask: TakeOutAsk)
   if (!out) return { ok: false, message: refusalText(table, "invalid") }
   const taken = await takeOut(source, staff.data, out, "print")
   if (!taken.ok) return { ok: false, message: refusalText(table, taken.error) }
-  const paper = tablePaper(table, out, { rows: taken.data.rows, sees: schoolsSeen(staff.data), by: staff.data.name, verb: "Printed", today: tanzaniaToday() })
-  return { ok: true, table: paper, count: taken.data.count }
+  const { rows, count, names } = taken.data
+  const paper = tablePaper(table, out, { rows, sees: schoolsSeen(staff.data), by: staff.data.name, verb: "Printed", today: tanzaniaToday(), names })
+  return { ok: true, table: paper, count }
 }

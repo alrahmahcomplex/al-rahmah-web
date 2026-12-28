@@ -7,7 +7,7 @@ import type { School } from "@/lib/services/no-access"
 import { filterOn } from "@/lib/table-board"
 import type { FileCell, PrintedTable, TableScope, TableSheet } from "@/lib/table-file"
 
-import { filtersOnWords, passes, seenTable, sortRows, writtenValue, type ListState, type PageColumn, type TablePage } from "./table-page"
+import { filtersOnWords, passes, seenTable, sortRows, writtenValue, type FilterNames, type ListState, type PageColumn, type TablePage } from "./table-page"
 
 // What a standard table's Export and Print take (#811, prototype
 // AWArJ7kASGbcg3GeC7UyVM v35), for any page (#815), worked out from the saved
@@ -89,7 +89,7 @@ export function paperSchool<Row>(table: TablePage<Row>, scope: TableScope, state
 export function tablePaper<Row>(
   table: TablePage<Row>,
   { scope, year, state, columns: keys }: TableOut,
-  { rows, sees, by, verb, today }: { rows: readonly Row[]; sees: readonly School[]; by: string; verb: "Exported" | "Printed"; today: string },
+  { rows, sees, by, verb, today, names }: { rows: readonly Row[]; sees: readonly School[]; by: string; verb: "Exported" | "Printed"; today: string; names?: FilterNames },
 ): PrintedTable {
   const columns = columnsOf(table, keys)
   return {
@@ -97,7 +97,7 @@ export function tablePaper<Row>(
     title: year === null ? table.title : `${table.title} · ${year}`,
     stamp: `${verb} ${fullDate(today)}`,
     by: by.toUpperCase(),
-    filters: scope === "current_view" ? filtersOnWords(table, keys, rows, state, searchTerms(state.q)) : [],
+    filters: scope === "current_view" ? filtersOnWords(table, keys, rows, state, searchTerms(state.q), { names, start: true }) : [],
     columns: columns.map((column) => column.label),
     rows: scopeRows(table, scope, rows, state).map((row) => columns.map((column) => paperCell(column, row))),
     nouns: [...table.nouns],

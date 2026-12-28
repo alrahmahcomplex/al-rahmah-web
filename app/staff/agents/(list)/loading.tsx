@@ -1,8 +1,25 @@
-import { SkeletonList } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage, SkeletonTool } from "@/components/kit"
 
-// Marketing Agents while it opens, in the list's own boxes (#510, #669): the
-// title and its count with Import, Send invites and Add agent; the search,
-// the Status box and Filter; the table's card and the count under it.
+import "../agents.css"
+
+// Marketing Agents while it opens, in the page's own boxes (#510, #818): the
+// title, its count, More and Add agent, the row of tools
+// (search, Change view, Filter), then the table's card filling the stage, as
+// the standard table does.
 export default function Loading() {
-  return <SkeletonList label="Loading Marketing Agents…" title={260} count actions={[100, 140, 132]} status />
+  return (
+    <SkeletonPage label="Loading Marketing Agents…" fill>
+      <SkeletonHeader title={260} count more actions={[132]} />
+      <div className="kit-st-stage">
+        <div className="kit-tools-row" data-table="">
+          <SkeletonTool box="search" />
+          <SkeletonBlock width={150} height={44} shape="pill" />
+          <SkeletonTool box="filter" />
+        </div>
+        <div className="kit-st">
+          <SkeletonBlock shape="card" className="ag-skel-table" />
+        </div>
+      </div>
+    </SkeletonPage>
+  )
 }

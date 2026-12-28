@@ -3,9 +3,11 @@ import { parsePage, pickWords, UUID } from "@/lib/list-board"
 import type { Permission } from "@/lib/permissions"
 import { formatDate } from "@/lib/school-calendar"
 import {
+  atStart,
   filterOn,
   parseTableAddress,
   passesFilters,
+  resetFilters,
   sortTable,
   writeTableAddress,
   type BoardColumn,
@@ -75,9 +77,16 @@ export type PageFilter<Row> = {
   /** The value the address holds, tidied; null when it can't be read, and so narrows nothing. */
   read: (value: string) => string | null
   passes: (row: Row, value: string) => boolean
-  /** How "Filtered by" says it. */
+  /** How "Filtered by" says it, when no `FilterNames` does. */
   words: (value: string) => string
 }
+
+/**
+ * What "Filtered by" calls the page's own filters that are on, by their param,
+ * when the words come from the database, such as the file an import read. The
+ * page passes them to `useTableList`, its `TableSource` to the printed page.
+ */
+export type FilterNames = Readonly<Record<string, string>>
 
 export type TablePage<Row, Key extends string = string> = {
   /** Names the page's view cookie and its files, such as "interviews". Kept on people's computers, so it never changes. */
@@ -138,6 +147,11 @@ export type TableState = {
 }
 
 export const EMPTY_TABLE: TableState = { q: "", filters: {}, own: {}, sort: null, page: 1, rows: DEFAULT_ROWS, open: null }
+
+/** A list as its page opens it: `EMPTY_TABLE`, with any column's `start` ticked. */
+export function startTable<Row>(table: TablePage<Row>): TableState {
+  return { ...EMPTY_TABLE, filters: resetFilters(table.columns, {}, table.columns.map((column) => column.key)) }
+}
 
 /** What narrows and orders a list. */
 export type ListState = Pick<TableState, "q" | "filters" | "own" | "sort">
@@ -237,10 +251,31 @@ export function listedValues<Row>(table: TablePage<Row>, key: string, rows: read
   return [...new Set(rows.filter((row) => passes(table, row, state, terms, key)).map((row) => String(column.value(row) ?? "")))]
 }
 
-/** Every filter that is on: the page's own first, then the columns', in the order of the keys given. */
-export function filtersOnWords<Row>(table: TablePage<Row>, keys: readonly string[], rows: readonly Row[], state: Pick<ListState, "filters" | "own">, terms: readonly string[]): string[] {
+/**
+ * Every filter that is on: the page's own first, then the columns', in the
+ * order of the keys given. A column with a `start` says nothing while it has
+ * it, as the page opens that way, and "Every status" once it is taken off.
+ * `start` says it too, for a printed page, which is read without the screen,
+ * even when its column isn't on the page.
+ */
+export function filtersOnWords<Row>(
+  table: TablePage<Row>,
+  keys: readonly string[],
+  rows: readonly Row[],
+  state: Pick<ListState, "filters" | "own">,
+  terms: readonly string[],
+  { names = {}, start = false }: { names?: FilterNames; start?: boolean } = {},
+): string[] {
+  const columnWords = (column: PageColumn<Row>): string[] => {
+    const filter = state.filters[column.key]
+    if (!filterOn(filter)) return column.start ? [`Every ${column.label.toLowerCase()}`] : []
+    if (!start && atStart(column, filter)) return []
+    return [filterWords(column, filter, "options" in filter ? [] : listedValues(table, column.key, rows, state, terms))]
+  }
+  const left = start ? table.columns.filter((column) => !keys.includes(column.key) && !column.needsToTakeOut && atStart(column, state.filters[column.key])) : []
   return [
-    ...(table.pageFilters ?? []).filter(({ param }) => param in state.own).map(({ param, words }) => words(state.own[param])),
-    ...keys.filter((key) => filterOn(state.filters[key])).map((key) => filterWords(columnOf(table, key), state.filters[key], listedValues(table, key, rows, state, terms))),
+    ...(table.pageFilters ?? []).filter(({ param }) => param in state.own).map(({ param, words }) => names[param] ?? words(state.own[param])),
+    ...keys.map((key) => columnOf(table, key)).flatMap(columnWords),
+    ...left.flatMap(columnWords),
   ]
 }

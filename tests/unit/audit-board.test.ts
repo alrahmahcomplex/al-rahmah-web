@@ -127,6 +127,7 @@ describe("an export's or import's entry", () => {
     ["an export without it, for someone who sees one school", "export_log", { kind: "interviews", output: "print" }, "Printed interviews"],
     ["an export of Promo codes", "export_log", { kind: "promo_codes", output: "pdf", row_count: 2 }, "Exported 2 Promo codes"],
     ["one of Promo codes without its count, for someone who sees one school", "export_log", { kind: "promo_codes", output: "xlsx" }, "Exported Promo codes"],
+    ["an export of Marketing Agents", "export_log", { kind: "agents", output: "csv", row_count: 2 }, "Exported 2 agents"],
     ["an import with its count", "import_batches", { kind: "agents", file_name: "agents.csv", row_count: 2 }, "Imported 2 agents from agents.csv"],
     ["an import without it", "import_batches", { kind: "current_students", file_name: "students.csv" }, "Imported students from students.csv"],
   ])("%s", (_, table, newValues, event) => {

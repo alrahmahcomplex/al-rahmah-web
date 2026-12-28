@@ -6,6 +6,7 @@ import { AUDIT_AREAS, auditChanges, type AuditArea, type AuditEntry } from "@/li
 import type { AuditLookups } from "@/lib/services/system-audit-lookups"
 import { OUTPUT_LABELS, SCOPE_LABELS, type TableScope } from "@/lib/table-file"
 
+import { AGENT_COLUMN_LABELS } from "../agents/board"
 import { BATCH_STOP_SHORT_LABELS } from "../agents/invite-batch-outcome"
 import { agentRecordHref } from "../agents/outcome"
 import { becauseText } from "../applicants/[id]/history/because"
@@ -173,10 +174,11 @@ const EXPORT_KINDS: Readonly<Record<string, string>> = {
   students: "Students",
   interviews: "Interviews",
   promo_codes: "Promo codes",
+  agents: "Marketing Agents",
 }
 
 // What one row of an export is called; a student unless the table is said here.
-const EXPORT_UNITS: Readonly<Record<string, string>> = { interviews: "interview", promo_codes: "Promo code" }
+const EXPORT_UNITS: Readonly<Record<string, string>> = { interviews: "interview", promo_codes: "Promo code", agents: "agent" }
 
 // What an export was made as (#811); a printed page is recorded as one too.
 const EXPORT_OUTPUTS: Readonly<Record<string, string>> = { ...OUTPUT_LABELS, print: "Printed" }
@@ -186,7 +188,11 @@ const EXPORT_COLUMN_HEADERS: Readonly<Record<string, string>> = Object.fromEntri
 )
 
 // Each table's own column names; the students' export has its own.
-const EXPORT_TABLE_COLUMNS: Readonly<Record<string, Readonly<Record<string, string>>>> = { interviews: COLUMN_LABELS, promo_codes: PROMO_COLUMN_LABELS }
+const EXPORT_TABLE_COLUMNS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  interviews: COLUMN_LABELS,
+  promo_codes: PROMO_COLUMN_LABELS,
+  agents: AGENT_COLUMN_LABELS,
+}
 
 const exportColumnWords = (column: string, kind: unknown) => (EXPORT_TABLE_COLUMNS[String(kind)] ?? EXPORT_COLUMN_HEADERS)[column] ?? column
 
@@ -852,6 +858,12 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
       return {
         record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Interviews" },
         link: { label: "Open Interviews", href: "/staff/interviews" },
+      }
+    }
+    if (newValues.kind === "agents") {
+      return {
+        record: { kind: "Name", title: newValues.output === "print" ? "Print" : "Export", subtitle: "Agents" },
+        link: { label: "Open Agents", href: "/staff/agents" },
       }
     }
     if (newValues.kind === "promo_codes") {

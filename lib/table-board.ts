@@ -47,9 +47,18 @@ export type BoardColumn<Row> = {
   sortParam?: string
   /** Class and choice: each option's word in the address; "none" stands for no value. The option itself when left out. */
   codes?: Readonly<Record<string, string>>
+  /**
+   * Class and choice: the options ticked before anyone picks, such as every
+   * status but Retired (#818). The address leaves them out, clearing the
+   * list's filters goes back to them, and hiding the column keeps them. "All"
+   * in the column's own filter takes them off, which the address says as `every`.
+   */
+  start?: readonly string[]
 }
 
 const NONE_CODE = "none"
+/** In the address of a column with a `start`: no filter at all. */
+const EVERY_CODE = "every"
 const RANGE = ".."
 
 // ---------- filters ----------
@@ -120,6 +129,19 @@ export function withoutFilter(filters: TableFilters, key: string): TableFilters 
   const next = { ...filters }
   delete next[key]
   return next
+}
+
+/** Whether a column with a `start` still has it: the options it began with, in any order. */
+export function atStart(column: { start?: readonly string[] }, filter: TableFilter | undefined): boolean {
+  const { start } = column
+  return !!start && !!filter && "options" in filter && filter.options.length === start.length && start.every((option) => filter.options.includes(option))
+}
+
+/** The filters with these columns' back where they began: a column's `start`, or no filter. The same object when nothing changes. */
+export function resetFilters(columns: readonly { key: string; start?: readonly string[] }[], filters: TableFilters, keys: readonly string[]): TableFilters {
+  return columns
+    .filter((column) => keys.includes(column.key) && !atStart(column, filters[column.key]))
+    .reduce((now, { key, start }) => (start ? { ...now, [key]: { options: [...start] } } : withoutFilter(now, key)), filters)
 }
 
 /** The filters with one column's set, or taken away when `filter` narrows nothing. */
@@ -235,13 +257,18 @@ export function parseColumnFilter<Row>(params: Params, column: BoardColumn<Row>)
     .map(optionOf)
     .filter((option): option is string => option !== undefined)
   const wanted = [...new Set(options)]
-  return wanted.length ? { options: wanted } : undefined
+  if (wanted.length) return { options: wanted }
+  return column.start && params.get(name) !== EVERY_CODE ? { options: [...column.start] } : undefined
 }
 
 /** One column's filter into the address. */
 export function writeColumnFilter<Row>(params: URLSearchParams, column: BoardColumn<Row>, filter: TableFilter | undefined): void {
-  if (!filter) return
   const name = paramOf(column)
+  if (atStart(column, filter)) return
+  if (!filter) {
+    if (column.start) params.set(name, EVERY_CODE)
+    return
+  }
   if ("pick" in filter) return writePick(params, name, filter.pick)
   if ("range" in filter) {
     if (filterOn(filter)) params.set(name, writeRange(filter.range))
@@ -290,6 +317,8 @@ export type ViewColumn = {
   hidden?: boolean
   /** Always shown, such as the student's name: Change view can't hide it. */
   always?: boolean
+  /** The options its filter begins with (`BoardColumn`). */
+  start?: readonly string[]
 }
 
 /** How one person keeps a table on their computer. */
@@ -421,11 +450,13 @@ export function moveColumn(order: readonly string[], key: string, before: string
 /**
  * The keys of the columns on show: those the view doesn't hide, and for this
  * visit any hidden column the address filters or sorts on, so a shared link
- * still makes sense. The saved view doesn't change.
+ * still makes sense. A column at its `start` isn't filtered by the address;
+ * one with its `start` taken off is. The saved view doesn't change.
  */
 export function shownColumns(columns: readonly ViewColumn[], hidden: ReadonlySet<string>, { filters, sort }: TableAddress): string[] {
+  const asked = (column: ViewColumn) => (column.start ? !atStart(column, filters[column.key]) : filterKept(filters[column.key]))
   return columns
-    .filter((column) => column.always || !hidden.has(column.key) || filterKept(filters[column.key]) || sort?.key === column.key)
+    .filter((column) => column.always || !hidden.has(column.key) || asked(column) || sort?.key === column.key)
     .map((column) => column.key)
 }
 

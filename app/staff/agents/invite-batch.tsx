@@ -1,14 +1,14 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState, useTransition, type RefObject } from "react"
 
-import { Button, ConfirmSheet, Note, Sheet, toast } from "@/components/kit"
+import { ConfirmSheet, Note, Sheet, toast } from "@/components/kit"
 
 import { sendMarketingAgentInviteBatch } from "./invite-batch-actions"
 import type { BatchActionOutcome } from "./invite-batch-outcome"
 import "./agents.css"
 
-// Send invites on the title line (#192; #669, spec #666 decision 14): one
+// Send invites, from the page's More menu (#192, #818; #669, spec #666 decision 14): one
 // batch to the Approved agents with an email and no invite yet, oldest
 // approval first, at most `batchLimit`. Its only result is a toast with the
 // counts; a failed invite shows as Invite failed in the Account column.
@@ -18,6 +18,9 @@ export function SendInvites({
   batchLimit,
   budget,
   blocked,
+  open,
+  onOpenChange,
+  finalFocus,
 }: {
   // The import the list shows, so the batch sends only to its agents.
   importBatchId: string | null
@@ -28,8 +31,11 @@ export function SendInvites({
   budget: string | null
   // Why no batch can be sent now (access off, no budget set), or null.
   blocked: string | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  // The More button, which takes the keyboard back when the sheet closes.
+  finalFocus?: RefObject<HTMLElement | null>
 }) {
-  const [open, setOpen] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const count = Math.min(waiting, batchLimit)
@@ -37,7 +43,7 @@ export function SendInvites({
 
   function changeOpen(next: boolean) {
     if (pending) return
-    setOpen(next)
+    onOpenChange(next)
     setRefusal(null)
   }
 
@@ -52,39 +58,33 @@ export function SendInvites({
         return
       }
       if (outcome.status === "refused") return setRefusal(outcome.message)
-      setOpen(false)
+      onOpenChange(false)
       toast(outcome.message, outcome.status === "stopped" ? { tone: "bad" } : undefined)
     })
   }
 
-  return (
-    <>
-      <Button variant="ghost" icon="mail" onClick={() => changeOpen(true)}>
-        Send invites
-      </Button>
-      {why ? (
-        <Sheet open={open} onOpenChange={changeOpen} title="No invites to send" closeLabel="Close">
-          <p className="kit-text">{why}</p>
-        </Sheet>
-      ) : (
-        <ConfirmSheet
-          open={open}
-          onOpenChange={changeOpen}
-          title={`Send invites to ${count} ${count === 1 ? "agent" : "agents"}?`}
-          confirm={`Send ${count} ${count === 1 ? "invite" : "invites"}`}
-          confirming="Sending…"
-          pending={pending}
-          onConfirm={send}
-        >
-          <p className="kit-text">Approved agents with an email and no invite yet.</p>
-          {budget && <p className="kit-quiet">{budget}</p>}
-          {refusal && (
-            <Note tone="bad" role="alert">
-              {refusal}
-            </Note>
-          )}
-        </ConfirmSheet>
+  return why ? (
+    <Sheet open={open} onOpenChange={changeOpen} title="No invites to send" closeLabel="Close" finalFocus={finalFocus}>
+      <p className="kit-text">{why}</p>
+    </Sheet>
+  ) : (
+    <ConfirmSheet
+      open={open}
+      onOpenChange={changeOpen}
+      title={`Send invites to ${count} ${count === 1 ? "agent" : "agents"}?`}
+      confirm={`Send ${count} ${count === 1 ? "invite" : "invites"}`}
+      confirming="Sending…"
+      pending={pending}
+      onConfirm={send}
+      finalFocus={finalFocus}
+    >
+      <p className="kit-text">Approved agents with an email and no invite yet.</p>
+      {budget && <p className="kit-quiet">{budget}</p>}
+      {refusal && (
+        <Note tone="bad" role="alert">
+          {refusal}
+        </Note>
       )}
-    </>
+    </ConfirmSheet>
   )
 }

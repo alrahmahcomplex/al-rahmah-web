@@ -168,6 +168,7 @@ export function AgentsBoard({
   const at = useTableState(AGENTS_TABLE, { savedRows, href: (next) => agentsListHref(next, null) })
   const { state, terms, set } = at
   const more = useRef<HTMLButtonElement>(null)
+  const [sendingInvites, setSendingInvites] = useState(false)
   const [changingStandard, setChangingStandard] = useState(false)
 
   const columns = useMemo(() => tableColumns(terms, today), [terms, today])
@@ -175,7 +176,12 @@ export function AgentsBoard({
   const { on } = list
 
   const items: MoreItem[] = [
-    ...(canApprove ? [{ icon: "upload" as const, label: "Import", onClick: () => router.push("/staff/agents/import") }] : []),
+    ...(canApprove
+      ? [
+          { icon: "upload" as const, label: "Import", onClick: () => router.push("/staff/agents/import") },
+          { icon: "mail" as const, label: "Send invites", onClick: () => setSendingInvites(true) },
+        ]
+      : []),
     "export",
     "print",
     ...(standard && canManageDiscounts ? [{ icon: "discounts" as const, label: "Change the standard discount", onClick: () => setChangingStandard(true) }] : []),
@@ -203,19 +209,7 @@ export function AgentsBoard({
             buttonRef={more}
           />
         }
-        actions={
-          canApprove && (
-            <>
-              <SendInvites
-                importBatchId={importBatch}
-                // As the batch picks them, within the import the list shows now.
-                waiting={rows.filter((row) => row.batchable && (!importBatch || row.importBatchId === importBatch)).length}
-                {...invites}
-              />
-              <CreateAgent />
-            </>
-          )
-        }
+        actions={canApprove && <CreateAgent />}
       />
       <TableStage>
         {accessOff && (
@@ -276,6 +270,17 @@ export function AgentsBoard({
         emailUnknown={emailUnknown}
         claimsUnknown={claimsUnknown}
       />
+      {canApprove && (
+        <SendInvites
+          importBatchId={importBatch}
+          // As the batch picks them, within the import the list shows now.
+          waiting={rows.filter((row) => row.batchable && (!importBatch || row.importBatchId === importBatch)).length}
+          {...invites}
+          open={sendingInvites}
+          onOpenChange={setSendingInvites}
+          finalFocus={more}
+        />
+      )}
       {standard && canManageDiscounts && (
         <StandardDiscountChange
           amount={standard.amount}

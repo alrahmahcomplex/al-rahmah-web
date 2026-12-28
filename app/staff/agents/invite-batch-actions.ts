@@ -10,7 +10,7 @@ import { createClient } from "@/utils/supabase/server"
 import { agentSetPasswordUrl } from "./invite-link"
 import { batchToast, type BatchActionOutcome } from "./invite-batch-outcome"
 
-// Send invites on the Agents title line (#192, #669): one batch, within one
+// Send invites in the Agents More menu (#192, #669, #818): one batch, within one
 // import when the list shows one. The answer is the batch's counts, read
 // from its report, for the toast.
 export async function sendMarketingAgentInviteBatch(importBatchId: string | null): Promise<BatchActionOutcome> {

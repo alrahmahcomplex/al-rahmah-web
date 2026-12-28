@@ -47,8 +47,15 @@ export const PROMO_COLUMNS: readonly PageColumn<PromoRow, PromoColumnKey>[] = [
 /** The Promo codes columns' names, by key, for the Activity log. */
 export const PROMO_COLUMN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(PROMO_COLUMNS.map(({ key, label }) => [key, label]))
 
-/** Whether a typed word starts the code, with or without its hyphen, as in the top bar's search. */
-export const codeMatches = (code: string, terms: readonly string[]): boolean => terms.some((term) => codeStart(code, term))
+// The search splits what is typed at spaces and commas (searchTerms). A code
+// may hold a comma, and one typed with spaces is saved without them, so the
+// words are also read joined up as one code, commas left out on both sides.
+const startsCode = (code: string, typed: string) => codeStart(code.replaceAll(",", ""), typed)
+const isWholeCode = (code: string, terms: readonly string[]) => startsCode(code, terms.join(""))
+
+/** Whether what was typed, or a word of it, starts the code, with or without its hyphen, as in the top bar's search. */
+export const codeMatches = (code: string, terms: readonly string[]): boolean =>
+  isWholeCode(code, terms) || terms.some((term) => startsCode(code, term))
 
 /** The page as the standard table's shared parts take it (lib/table-page.ts, app/staff/_table). */
 export const PROMO_TABLE: TablePage<PromoRow, PromoColumnKey> = {
@@ -56,8 +63,9 @@ export const PROMO_TABLE: TablePage<PromoRow, PromoColumnKey> = {
   title: "Promo codes",
   nouns: ["Promo code", "Promo codes"],
   columns: PROMO_COLUMNS,
-  // Every word typed starts the code or a word of the name.
-  matches: (row, terms) => terms.every((term) => codeStart(row.code, term) || startsNameWord(row.name, term)),
+  // What was typed starts the code, or every word of it starts the code or a word of the name.
+  matches: (row, terms) =>
+    isWholeCode(row.code, terms) || terms.every((term) => startsCode(row.code, term) || startsNameWord(row.name, term)),
   order: (a, b) => a.place - b.place,
 }
 

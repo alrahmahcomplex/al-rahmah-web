@@ -10,9 +10,10 @@ vi.mock("@/lib/services/staff-auth", () => ({ getStaffUser: async () => ({ ok: t
 vi.mock("@/lib/services/table-export", () => ({ recordTableExport: recorded }))
 vi.mock("@/lib/services/promo-codes", () => ({ listPromoCodes: listed }))
 
-import { PROMO_COLUMNS, PROMO_TABLE, promoCodesHref, promoRows, type PromoColumnKey } from "@/app/staff/promo-codes/board"
+import { codeMatches, PROMO_COLUMNS, PROMO_TABLE, promoCodesHref, promoRows, type PromoColumnKey } from "@/app/staff/promo-codes/board"
 import { POST } from "@/app/staff/promo-codes/export/route"
 import { printPromoCodes } from "@/app/staff/promo-codes/file-actions"
+import { isPromoCode } from "@/lib/discount-code-rules"
 import { searchTerms } from "@/lib/list-board"
 import type { PromoCode } from "@/lib/services/promo-codes"
 import { scopeRows, tableSheet } from "@/lib/table-out"
@@ -62,6 +63,30 @@ describe("the Promo codes list", () => {
     ["the last day, those without one last", "sort=last_day&dir=asc", ["OPEN-3", "INSTA26", "ABC-101", "OLD-4"]],
   ])("finds and orders by %s", (_, query, codes) => {
     expect(found(query)).toEqual(codes)
+  })
+
+  const search = (code: string, typed: string) => {
+    const rows = promoRows([promo(code, { name: "Summer campaign" }), promo("OTHER-9", { name: "Winter campaign" })])
+    return scopeRows(PROMO_TABLE, "current_view", rows, state(new URLSearchParams({ q: typed }).toString())).map((row) => row.code)
+  }
+
+  it.each(["SAVE,20", "save,20", "SAVE,", "save20", "SAVE, 20", "summer"])("finds the code SAVE,20 by %s", (typed) => {
+    expect(search("SAVE,20", typed)).toEqual(["SAVE,20"])
+  })
+
+  it("finds a code typed with spaces, which it is saved without, and marks it", () => {
+    expect(search("PTA2027", "PTA 2027")).toEqual(["PTA2027"])
+    expect(codeMatches("PTA2027", searchTerms("PTA 2027"))).toBe(true)
+    expect(codeMatches("SAVE,20", searchTerms("SAVE,20"))).toBe(true)
+    expect(search("SAVE,20", "SAVE,21")).toEqual([])
+  })
+
+  it("finds a code by its exact text, whichever character it holds", () => {
+    // Every printable character a code may hold (isPromoCode).
+    const marks = Array.from({ length: 94 }, (_, at) => String.fromCharCode(33 + at)).filter((mark) => mark === mark.toUpperCase())
+    const codes = marks.map((mark) => `SA${mark}V${mark}20`)
+    expect(codes.filter((code) => !isPromoCode(code))).toEqual([])
+    expect(codes.filter((code) => search(code, code).join() !== code)).toEqual([])
   })
 
   it("says what is on in words", () => {

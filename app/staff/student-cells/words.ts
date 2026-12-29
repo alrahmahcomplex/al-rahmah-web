@@ -39,6 +39,12 @@ export function detailWarning(
   return `Leaves stream ${seatName(seat)} (${seat.takes} only). The seat moves to a stream that takes ${wanted.toLowerCase()}.`
 }
 
+/** Why the Enrollments table refuses a change that would end the student's enrolment (#827). */
+export const ENDS_ENROLMENT = {
+  class: "This class ends the enrolment. Change it on the record.",
+  boarding: "Boarding ends the enrolment. Change it on the record.",
+} as const
+
 /** When a cell was changed: "at 10:42" today, "on 21 Dec at 10:42" another day, in Tanzania. */
 export function changedWhen(at: string, today: string = tanzaniaToday()): string {
   const day = tanzaniaToday(new Date(at))
@@ -62,6 +68,8 @@ export function cellRefusalText(cell: RefusedCell, shown: (value: unknown) => st
       return "This change would make the student a duplicate of another application."
     case "invalid":
       return "This value can’t be saved. Check it and try again."
+    case "ends_enrolment":
+      return ENDS_ENROLMENT[cell.field === "class_name" ? "class" : "boarding"]
     case "partner_refused":
       return "Not saved. Try again in a moment."
     case "failed":

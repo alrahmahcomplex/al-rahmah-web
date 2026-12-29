@@ -3,7 +3,7 @@ import "server-only"
 import { revalidatePath } from "next/cache"
 
 import type { Permission } from "@/lib/permissions"
-import { getCellChange, saveLeadCells, type LeadCellChange, type LeadCellField } from "@/lib/services/lead-cells"
+import { getCellChange, saveEnrollmentCells, saveLeadCells, type LeadCellChange, type LeadCellField } from "@/lib/services/lead-cells"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -36,6 +36,8 @@ export type CellTable = {
   interviews: boolean
   /** Any one of them lets a person save here at all. */
   permissions: readonly Permission[]
+  /** The Enrollments table: a change that would end the student's enrolment is refused (#827). */
+  keepsEnrolment?: boolean
   /** The log line's name. */
   event: string
 }
@@ -98,7 +100,7 @@ export async function saveStudentCells(input: unknown, table: CellTable): Promis
 
   const saveOne = async (row: CellSaveRow): Promise<RowSaveOutcome> => {
     try {
-      const saved = await saveLeadCells(supabase, row.leadId, row.interviewId, row.changes)
+      const saved = await (table.keepsEnrolment ? saveEnrollmentCells(supabase, row.leadId, row.changes) : saveLeadCells(supabase, row.leadId, row.interviewId, row.changes))
       if (!saved.ok) {
         if (saved.error === "no_access" || saved.error === "not_found" || saved.error === "forbidden") return { rowId: row.rowId, status: "refused", reason: saved.error }
         return { rowId: row.rowId, status: "not_tried" }
@@ -156,6 +158,7 @@ export async function saveStudentCells(input: unknown, table: CellTable): Promis
   if (touched.length) {
     revalidateLeads(touched)
     revalidatePath("/staff/interviews")
+    revalidatePath("/staff/enrollments")
   }
   return { ok: true, rows: answer }
 }

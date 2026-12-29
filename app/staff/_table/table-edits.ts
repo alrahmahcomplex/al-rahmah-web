@@ -43,8 +43,8 @@ export type TableEditRules<Row> = {
   together?: readonly string[]
   /** The row in the Save check: its name, and a quiet note after it. */
   named: (row: Row) => Pick<SaveCheckRow, "name" | "note">
-  /** Read as Save is pressed, before the check opens: gives what each change's line adds. It must not throw. */
-  beforeCheck?: (rows: readonly EditedRow<Row>[]) => Promise<(edited: EditedRow<Row>, key: string) => ChangeNote>
+  /** Read as Save is pressed, before the check opens: gives what each change's line adds, or null when it found a cell that `check` now calls wrong, so the check stays shut. It must not throw. */
+  beforeCheck?: (rows: readonly EditedRow<Row>[]) => Promise<((edited: EditedRow<Row>, key: string) => ChangeNote) | null>
   /** The save. `reason` is what the Save check's box holds, or null when no change needed one. */
   save: (rows: readonly EditedRow<Row>[], reason: string | null) => Promise<SaveAnswer>
   /** The fewest and most characters a reason takes. */

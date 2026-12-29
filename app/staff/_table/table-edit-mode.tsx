@@ -107,8 +107,9 @@ export default function EditMode<Row extends { id: string }>({ store, rows, colu
     if (rules.beforeCheck) {
       setChecking(true)
       const read = await rules.beforeCheck(sendable)
-      setNotes(() => read)
       setChecking(false)
+      if (!read) return setAfter(null)
+      setNotes(() => read)
     }
     setDialog("check")
   }

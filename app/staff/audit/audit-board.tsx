@@ -182,7 +182,10 @@ export function AuditBoard({
       hint: "You can select more than one.",
       many: true,
       look: "grid",
-      half: filterChipsTwoAcross(column.type, options.length),
+      half: filterChipsTwoAcross(
+        column.type,
+        options.map((option) => option.label),
+      ),
       options,
       value: filter && "options" in filter ? filter.options : [],
       onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),

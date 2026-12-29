@@ -268,8 +268,9 @@ export function SelectChipsCard() {
       <FilterChoices label="Several results" many look="grid" wideFirst={2} options={RESULT_CHIPS} value={many} onChange={setMany} />
       <p className="kit-spec">
         The forms&apos; rounded rectangle (10px corners) at 36px, three across in a grid, or two across for longer words
-        (<code>wideFirst</code>). A pick is Rahmah Indigo with white words, with no tick. All comes first and clears the group. One
-        choice or several; no counts.
+        (<code>wideFirst</code>). A table&apos;s Filter menu puts a group two across (<code>half</code>) when it has three choices or fewer, or one of 14 to 16
+        letters; a longer one takes a whole row and leaves the others as they are. A pick is Rahmah Indigo with white words, with no tick. All comes
+        first and clears the group. One choice or several; no counts.
       </p>
     </Card>
   )

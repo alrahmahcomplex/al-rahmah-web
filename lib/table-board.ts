@@ -193,8 +193,14 @@ function parseRange(text: string, type: "number" | "date"): Range | null {
   return { from, to }
 }
 
-/** The longest choice that still fits three chips across. */
+/** The longest choice that still fits three chips across in a cell's editor. */
 const THREE_ACROSS_LETTERS = 10
+
+/** The longest choice that still fits three chips across in the Filter menu ("No result yet"). */
+const MENU_THREE_ACROSS_LETTERS = 13
+
+/** The longest choice that still fits two small select chips across; a longer one takes the whole row ("Declined and Inactive"). */
+export const TWO_ACROSS_LETTERS = 16
 
 /**
  * Whether a column's small select chips sit two across: four or fewer
@@ -206,14 +212,25 @@ export function chipsTwoAcross(type: BoardColumn<unknown>["type"], labels: reado
   return type !== "class" && (labels.length <= 4 || labels.some((label) => label.length > THREE_ACROSS_LETTERS))
 }
 
-/** Whether a filter's chips, All before them, sit two across: three choices or fewer. A class column stays three across. */
-export function filterChipsTwoAcross(type: BoardColumn<unknown>["type"], choices: number): boolean {
-  return type !== "class" && choices <= 3
+/**
+ * Whether a column's chips in the Filter menu, All before them, sit two
+ * across: three choices or fewer, or a choice too long for three across that
+ * fits two ("Email to confirm"). A longer one takes a whole row, so it leaves
+ * the others as they are. A class column stays three across. `labels` are the
+ * chips' words, the chip for no value included and All left out.
+ */
+export function filterChipsTwoAcross(type: BoardColumn<unknown>["type"], labels: readonly string[]): boolean {
+  const needsHalf = (label: string) => label.length > MENU_THREE_ACROSS_LETTERS && label.length <= TWO_ACROSS_LETTERS
+  return type !== "class" && (labels.length <= 3 || labels.some(needsHalf))
 }
 
-/** Whether a column's filter takes one value at a time: a choice between two, such as Day or Boarding. */
-export function takesOneValue(column: { type: ColumnType; options?: readonly string[] }): boolean {
-  return column.type === "choice" && column.options?.length === 2
+/**
+ * Whether a column's filter takes one value at a time: a choice between two,
+ * such as Day or Boarding. A choice for no value ("Waiting for a stream")
+ * makes a third, so two of them can be ticked together.
+ */
+export function takesOneValue(column: { type: ColumnType; options?: readonly string[]; noneOption?: string }): boolean {
+  return column.type === "choice" && column.options?.length === 2 && !column.noneOption
 }
 
 function writeRange(range: Range): string {

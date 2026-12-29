@@ -627,7 +627,10 @@ export function StandardTableCard() {
                 many: true as const,
                 one,
                 look: "grid" as const,
-                half: filterChipsTwoAcross(column.type, all.length),
+                half: filterChipsTwoAcross(
+                  column.type,
+                  all.map((option) => option.label),
+                ),
                 options: all,
                 value: filter && "options" in filter ? filter.options : [],
                 onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),
@@ -827,6 +830,24 @@ function NameFilter() {
   )
 }
 
+const NOTES = ["", "Asked for a Saturday", "Coming from another town", "Twin sister in STD 3"]
+
+function NoteFilter() {
+  const [notes, setNotes] = useState<string[] | null>(null)
+  return (
+    <ColumnValuePanel
+      label="Note"
+      values={NOTES}
+      value={notes}
+      onChange={setNotes}
+      onReset={() => setNotes(null)}
+      canReset={notes !== null}
+      clearLabel="Show every note"
+      onDone={noFilter}
+    />
+  )
+}
+
 function DayFilter() {
   const [days, setDays] = useState<Range | null>({ from: "2026-12-08", to: "2026-12-12" })
   return <DateRangePanel label="Interviewed" value={days} onChange={setDays} formatDay={shortDay} max={TODAY} onDone={noFilter} column={{ today: TODAY }} />
@@ -912,6 +933,9 @@ export function ColumnFiltersCard() {
           <NameFilter />
         </Pop>
         <Pop>
+          <NoteFilter />
+        </Pop>
+        <Pop>
           <DayFilter />
         </Pop>
         <Pop>
@@ -934,10 +958,11 @@ export function ColumnFiltersCard() {
         </Pop>
       </div>
       <p className="kit-spec">
-        The filter cards as they open from a column&apos;s name (<code>column</code>), so none has a heading. Text: a tick-box list with search and Select all.
-        Date: the calendar with Any date and Today at its foot, a range by two presses, later days greyed. Number: From and To boxes. Money (<code>money</code>): amounts
-        read TZS 3,900,000 as they are typed, up to nine digits, so the two boxes stand one under the other, 8px apart. Two values: rows, All first, one value at a time; a pick closes the card. Status and Result: the same rows with tick boxes. Class: chips with All first, under one italic
-        line. The cards elsewhere keep their heading, hint and Done.
+        The filter cards as they open from a column&apos;s name (<code>column</code>), so none has a heading. Text: a tick-box list with search
+        and Select all; rows with no value come first, under the words their cells show (<code>noneLabel</code>), or &ldquo;–&rdquo;. Date: the calendar with Any date and Today at its foot, a range by two presses, later days greyed. Number: From and To boxes. Money (<code>money</code>): amounts
+        read TZS 3,900,000 as they are typed, up to nine digits, so the two boxes stand one under the other, 8px apart. Two values and no
+        choice for an empty cell: rows, All first, one value at a time; a pick closes the card. Any other choice, Status or Result: the same rows
+        with tick boxes. Class: chips with All first, under one italic line. The cards elsewhere keep their heading, hint and Done.
       </p>
     </Card>
   )

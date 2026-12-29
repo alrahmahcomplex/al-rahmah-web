@@ -4,6 +4,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover"
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
+import { TWO_ACROSS_LETTERS } from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
@@ -318,12 +319,9 @@ type ChoicesBase = {
   wideFirst?: number
   /** No All chip or row: the reset clears instead (the standard table's chips, prototype v10). */
   noAll?: boolean
-  /** In a grid, every chip two across: four or fewer choices with longer words. */
+  /** In a grid, every chip two across: few choices, or one too long for three across. */
   half?: boolean
 }
-
-/** The longest choice that still fits two small select chips across; a longer one takes the whole row ("Declined and Inactive"). */
-const TWO_ACROSS_LETTERS = 16
 
 /**
  * A tick-box row in a popover's list: a column in Change view, a value in a

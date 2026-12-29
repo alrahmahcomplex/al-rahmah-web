@@ -48,7 +48,7 @@
 /* ---------- the rows' look: Mist under the pointer, the picked one Lavender Whisper with indigo words and tick, as the
    kit's Select. The pointer on the picked row brings a soft indigo ring; a tick-box row keeps its words. ---------- */
 [data-pop] .kit-filter-opt { width: 100%; min-height: 40px; transition: background 120ms var(--gf-ease-out), color 120ms var(--gf-ease-out); }
-[data-pop] .kit-filter-opt:hover:not(:disabled, [aria-disabled="true"]) { background: var(--gf-mist); }
+[data-pop] .kit-filter-opt:hover:not(:disabled, [aria-disabled="true"]) { background: var(--gf-mist); --kit-quiet: var(--gf-quiet-on-tint); }
 [data-pop] .kit-filter-opt:not([data-box])[aria-pressed="true"]:hover { background: var(--gf-whisper); box-shadow: 0 0 0 3px rgb(9 0 187 / 0.25); }
 [data-pop] .kit-filter-opt[data-box][aria-checked="true"] { background: transparent; color: var(--gf-ink); font-weight: 500; --kit-quiet: var(--gf-quiet); }
 [data-pop] .kit-filter-opt[data-box][aria-checked="true"]:hover:not([aria-disabled="true"]) { background: var(--gf-mist); --kit-quiet: var(--gf-quiet-on-tint); }

@@ -170,7 +170,10 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
       many: true,
       one,
       look: "grid",
-      half: filterChipsTwoAcross(column.type, all.length),
+      half: filterChipsTwoAcross(
+        column.type,
+        all.map((option) => option.label),
+      ),
       options: all,
       value: filter && "options" in filter ? filter.options : [],
       onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),

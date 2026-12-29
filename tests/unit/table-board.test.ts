@@ -5,6 +5,7 @@ import { pickFrom } from "@/lib/list-board"
 import {
   chipsTwoAcross,
   defaultView,
+  filterChipsTwoAcross,
   filterOn,
   hideColumn,
   inViewOrder,
@@ -15,6 +16,7 @@ import {
   passesFilters,
   shownColumns,
   sortTable,
+  takesOneValue,
   withFilter,
   writeTableAddress,
   writeView,
@@ -323,6 +325,30 @@ describe("the view cookie", () => {
     const after = hideColumn(address, "reg")
     expect(after.filters).toEqual({ cls: { options: ["KG 1"] } })
     expect(after.sort).toBeNull()
+  })
+})
+
+describe("filterChipsTwoAcross", () => {
+  it("puts three choices or fewer two across, and a class column never", () => {
+    expect(filterChipsTwoAcross("choice", ["Day", "Boarding"])).toBe(true)
+    expect(filterChipsTwoAcross("choice", ["No result yet", "Passed", "Conditional", "Failed"])).toBe(false)
+    expect(filterChipsTwoAcross("class", ["KG 1", "KG 2"])).toBe(false)
+  })
+
+  it("puts a group two across when a choice is too long for three across", () => {
+    expect(filterChipsTwoAcross("choice", ["None", "Not invited", "Email to confirm", "Joined"])).toBe(true)
+  })
+
+  it("leaves a group alone when the long choice takes a whole row", () => {
+    expect(filterChipsTwoAcross("choice", ["Open", "Declined", "Inactive", "Declined and Inactive"])).toBe(false)
+  })
+})
+
+describe("takesOneValue", () => {
+  it("is a choice between two with no third for an empty cell", () => {
+    expect(takesOneValue({ type: "choice", options: ["Day", "Boarding"] })).toBe(true)
+    expect(takesOneValue({ type: "choice", options: ["A", "B"], noneOption: "Waiting for a stream" })).toBe(false)
+    expect(takesOneValue({ type: "choice", options: ["Passed", "Conditional", "Failed"] })).toBe(false)
   })
 })
 

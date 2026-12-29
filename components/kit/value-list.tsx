@@ -209,10 +209,25 @@ export function ValuePanel({
   )
 }
 
+/** What a cell with no value shows when its column has no words for it. */
+const DASH = "–"
+
+/** The row for no value: the cell's own words in quiet grey; a screen reader hears "None" for the dash. */
+const NoValue = ({ words }: { words: string }) =>
+  words === DASH ? (
+    <span className="kit-st-none">
+      <span aria-hidden="true">{DASH}</span>
+      <span className="sr-only">None</span>
+    </span>
+  ) : (
+    <span className="kit-st-none">{words}</span>
+  )
+
 /**
  * The filter under a standard table's text column (#811): the same list with
  * no heading, its search box always there, and Select all while nothing is
- * searched for. The card keeps 16px round its parts, and only the rows scroll.
+ * searched for. Rows with no value ("") come first, under the words their
+ * cells show. The card keeps 16px round its parts, and only the rows scroll.
  */
 export function ColumnValuePanel({
   label,
@@ -226,6 +241,7 @@ export function ColumnValuePanel({
   canReset,
   selectAllLabel = "Select all",
   placeholder = "Search this list",
+  noneLabel = DASH,
   searchLabel = `Search the ${label} list`,
   noMatch = (query) => `Nothing in this list matches “${query}”.`,
 }: Pick<ValueListProps, "label" | "values" | "value" | "onChange" | "selectAllLabel" | "searchLabel"> & {
@@ -235,11 +251,15 @@ export function ColumnValuePanel({
   onReset: () => void
   canReset: boolean
   placeholder?: string
+  /** What a cell with no value says, such as "No mobile": the same words name its row, and the search finds them. */
+  noneLabel?: string
   noMatch?: (query: string) => string
 }) {
   const [query, setQuery] = useState("")
   const all = useMemo(() => distinctValues(values), [values])
-  const shown = matchValues(all, query)
+  // A typed hyphen finds the dash.
+  const noneText = noneLabel === DASH ? `${DASH} -` : noneLabel
+  const shown = matchValues(all, query, (v) => v || noneText)
   const ticked = all.filter((v) => valueShown(value, v)).length
   return (
     <div className="kit-colf kit-colf-list" data-pop="framed">
@@ -252,7 +272,7 @@ export function ColumnValuePanel({
         )}
         {shown.map((v) => (
           <TickRow key={v} checked={valueShown(value, v)} onClick={() => onChange(toggleValue(all, value, v))}>
-            {v}
+            {v || <NoValue words={noneLabel} />}
           </TickRow>
         ))}
         {shown.length === 0 && <p className="kit-colf-none">{query.trim() ? noMatch(query.trim()) : "Nothing matches."}</p>}

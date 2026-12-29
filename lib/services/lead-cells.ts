@@ -164,27 +164,28 @@ export async function previewLeadFee(
 }
 
 export type EnrolmentCell = "class_name" | "day_or_boarding"
-export type EnrolmentEndError = "forbidden" | "not_found" | "invalid" | "unavailable"
+export type EnrolmentChange = { leadId: string; className: LeadClass; dayOrBoarding: DayOrBoarding }
+export type EnrolmentEndError = "forbidden" | "invalid" | "unavailable"
 
-// Which of an unsaved Class and Day or boarding saveEnrollmentCells would
-// refuse for ending the student's enrolment, writing nothing. Needs
-// leads.edit, not payments.view: the answer never holds an amount.
-export async function previewEnrolmentEnd(
-  supabase: SupabaseClient,
-  leadId: string,
-  { className, dayOrBoarding }: { className: LeadClass; dayOrBoarding: DayOrBoarding },
-): Promise<Result<EnrolmentCell[], EnrolmentEndError> | NoAccess> {
-  const { data, error } = await supabase.rpc("enrollment_change_ends", { lead_id: leadId, class_name: className, day_or_boarding: dayOrBoarding })
-  const denied = noAccess(error)
-  if (denied) return denied
+// The most students to give one previewEnrolmentEnds call. The database takes
+// 100; half of that leaves it well inside the time a staff call may run (8s).
+export const MOST_ENROLMENT_ENDS = 50
+
+// Which of each student's unsaved Class and Day or boarding saveEnrollmentCells
+// would refuse for ending the enrolment, in the order asked, writing nothing.
+// Null for a student who can't be found or is in a school the caller can't
+// see. Needs leads.edit, not payments.view: the answer never holds an amount.
+export async function previewEnrolmentEnds(supabase: SupabaseClient, changes: readonly EnrolmentChange[]): Promise<Result<(EnrolmentCell[] | null)[], EnrolmentEndError>> {
+  const { data, error } = await supabase.rpc("enrollment_changes_end", {
+    changes: changes.map(({ leadId, className, dayOrBoarding }) => ({ lead_id: leadId, class_name: className, day_or_boarding: dayOrBoarding })),
+  })
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
-    if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not_found" }
-    if (error.message === "invalid") return { ok: false, error: "invalid" }
-    console.error("Could not check whether a change ends the enrolment", error)
+    if (error.message === "invalid" || error.code === "22P02") return { ok: false, error: "invalid" }
+    console.error("Could not check whether changes end the enrolment", error)
     return { ok: false, error: "unavailable" }
   }
-  return { ok: true, data: data as EnrolmentCell[] }
+  return { ok: true, data: data as (EnrolmentCell[] | null)[] }
 }
 
 export type CellChange = {

@@ -23,25 +23,7 @@ const SHEETS = { export: { icon: "download", label: "Export" }, print: { icon: "
 /** One line of the More menu: Export or Print, which this file does, or the page's own. */
 export type MoreItem = "export" | "print" | { icon: IconName; label: string; onClick: () => void }
 
-/**
- * A table page's More button (#811, prototype AWArJ7kASGbcg3GeC7UyVM v35;
- * shared since #815): the page's items in the page's order, and the Export
- * and Print sheets. Both take the saved values, read again on the server,
- * which records each. The last choices stay until the page is left.
- */
-export function TableMore<Row>({
-  table,
-  year = null,
-  rows,
-  wholeCount = rows.length,
-  state,
-  shown,
-  items,
-  exportPath,
-  printAction,
-  permissions = NO_PERMISSIONS,
-  buttonRef,
-}: {
+export type TableMoreProps<Row> = {
   table: TablePage<Row>
   /** The enrollment year on show; left out on a page without one. */
   year?: number | null
@@ -61,7 +43,27 @@ export function TableMore<Row>({
   permissions?: readonly Permission[]
   /** The More button, for a sheet of the page's own to give the keyboard back to. */
   buttonRef?: RefObject<HTMLButtonElement | null>
-}) {
+}
+
+/**
+ * A table page's More button (#811, prototype AWArJ7kASGbcg3GeC7UyVM v35;
+ * shared since #815): the page's items in the page's order, and the Export
+ * and Print sheets. Both take the saved values, read again on the server,
+ * which records each. The last choices stay until the page is left.
+ */
+export function TableMore<Row>({
+  table,
+  year = null,
+  rows,
+  wholeCount = rows.length,
+  state,
+  shown,
+  items,
+  exportPath,
+  printAction,
+  permissions = NO_PERMISSIONS,
+  buttonRef,
+}: TableMoreProps<Row>) {
   const ownRef = useRef<HTMLButtonElement>(null)
   const more = buttonRef ?? ownRef
   const [open, setOpen] = useState<"export" | "print" | null>(null)

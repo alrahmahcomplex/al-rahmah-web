@@ -10,6 +10,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }))
 vi.mock("@/utils/supabase/server", () => ({ createClient: async () => session.client }))
 
 import { readEnrolmentEnds, saveEnrollmentTable } from "@/app/staff/enrollments/edit-actions"
+import { readEnrollmentsFile } from "@/app/staff/enrollments/file-actions"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadCellChange } from "@/lib/services/lead-cells"
 import type { DayOrBoarding, LeadClass } from "@/lib/services/leads"
@@ -361,6 +362,39 @@ test("a student in a class out of sight, and staff without leads.edit, are refus
     expect(await record(sql, id)).toEqual(before)
   }))
 
+type Ask = { lead_id: string; class_name: string; day_or_boarding: string }
+const manyEnd = (sql: Client, who: { id: string }, asks: unknown) => asked<(string[] | null)[]>(sql, who, "select public.enrollment_changes_end($1) as a", [JSON.stringify(asks)])
+const ask = (lead_id: string, class_name: string, day_or_boarding = "Day"): Ask => ({ lead_id, class_name, day_or_boarding })
+
+describe("many students asked about in one call (#828)", () => {
+  test("each gets the answer it gets alone, in the order asked, and nothing is written", () =>
+    withYear(async (sql, year) => {
+      const paid = await student(sql, year, { class: "STD 2", paid: 2_000_000 })
+      const both = await student(sql, year, { class: "STD 2", paid: 3_000_000 })
+      const holds = await student(sql, year, { class: "STD 2", paid: 800_000 })
+      const before = [await record(sql, paid), await record(sql, both), await record(sql, holds)]
+      const asks = [ask(paid, "STD 5"), ask(both, "STD 5", "Boarding"), ask(holds, "STD 5"), ask(paid, "KG 2"), ask(both, "STD 5"), ask(paid, "KG 2", "Boarding")]
+      // Someone without payments.view gets the same, and the whole answer holds no amount.
+      for (const who of [EDITOR, NO_MONEY]) expect(await manyEnd(sql, who, asks)).toEqual([["class_name"], ["class_name", "day_or_boarding"], [], [], [], ["day_or_boarding"]])
+      for (const each of asks) expect(await manyEnd(sql, EDITOR, [each])).toEqual([await ends(sql, EDITOR, each.lead_id, each.class_name, each.day_or_boarding)])
+      expect([await record(sql, paid), await record(sql, both), await record(sql, holds)]).toEqual(before)
+    }))
+
+  test("a student in a school out of sight reads as one who doesn't exist, and the others are answered", () =>
+    withYear(async (sql, year) => {
+      const seen = await student(sql, year, { class: "STD 2", paid: 2_000_000 })
+      const hidden = await student(sql, year, { class: "FORM 1", paid: 2_800_000 })
+      expect(await manyEnd(sql, PRIMARY, [ask(hidden, "STD 2"), ask(randomUUID(), "STD 2"), ask(seen, "STD 5")])).toEqual([null, null, ["class_name"]])
+    }))
+
+  test("staff without leads.edit are refused, and so is a list that can't be read", () =>
+    withYear(async (sql, year) => {
+      const id = await student(sql, year, { class: "STD 2", paid: 2_000_000 })
+      expect(await refusalOf(sql, () => manyEnd(sql, VIEWER, [ask(id, "STD 5")]))).toBe("not_permitted")
+      for (const bad of [[], {}, Array.from({ length: 101 }, () => ask(id, "STD 5")), [ask(id, "STD 9")]]) expect(await refusalOf(sql, () => manyEnd(sql, EDITOR, bad))).toBe("invalid")
+    }))
+})
+
 describe("the page's actions, on real sessions", () => {
   let year: number
   let id: string
@@ -382,6 +416,42 @@ describe("the page's actions, on real sessions", () => {
     expect(await readEnrolmentEnds([{ leadId: id, className: "STD 5", dayOrBoarding: "Day" }, { leadId: id, className: "KG 2", dayOrBoarding: "Day" }])).toEqual([["class"], []])
     expect(await saveEnrollmentTable(row(klass(name, "STD 5")))).toEqual({ ok: true, rows: [{ rowId: id, status: "done", cells: [blocked("class_name")], assigneeCleared: null }] })
     expect(await now()).toEqual({ name, status })
+  })
+
+  test("hold no family's lock once it is judged, so a payment never waits for the rest of a file", () =>
+    inRolledBackTransaction(async (sql) => {
+      const held = async () => (await sql.query("select count(*)::integer as n from pg_locks where pid = pg_backend_pid() and locktype = 'advisory'")).rows[0].n as number
+      expect(await manyEnd(sql, EDITOR, [ask(id, "STD 5")])).toEqual([["class_name"]])
+      expect(await held()).toBe(0)
+      // One student asked about alone keeps it to the end of the transaction, so the count above would show it.
+      await ends(sql, EDITOR, id, "STD 5", null)
+      expect(await held()).toBeGreaterThan(0)
+    }))
+
+  test("answer a file's hundreds, each in its place", async () => {
+    await signInAs(EDITOR)
+    const asks = Array.from({ length: 230 }, (_, n) => ({ leadId: n === 150 ? id : randomUUID(), className: "STD 5" as const, dayOrBoarding: "Day" as const }))
+    const answers = await readEnrolmentEnds(asks)
+    expect(answers).toHaveLength(230)
+    expect(answers!.flatMap((cells, n) => (cells ? [[n, cells]] : []))).toEqual([[150, ["class"]]])
+  })
+
+  test("read an imported file only for staff who hold leads.edit", async () => {
+    const form = (file: File) => {
+      const data = new FormData()
+      data.set("file", file)
+      return data
+    }
+    const file = () => new File(["Admission Number,Class\r\nADMSN-00001,STD 5\r\n"], "changes.csv")
+    await signInAs(VIEWER)
+    const opened = vi.spyOn(File.prototype, "arrayBuffer")
+    expect(await readEnrollmentsFile(form(file()))).toEqual({ ok: false, message: "Your role can’t see students." })
+    expect(opened).not.toHaveBeenCalled()
+    await signInAs(EDITOR)
+    expect(await readEnrollmentsFile(form(file()))).toMatchObject({ ok: true, rows: [{ sheetRow: 2, cells: { admission: "ADMSN-00001", class: "STD 5", gender: "" } }] })
+    expect(opened).toHaveBeenCalledOnce()
+    opened.mockRestore()
+    expect(await readEnrollmentsFile(form(new File([new Uint8Array(750 * 1024 + 1)], "big.csv")))).toMatchObject({ ok: false, message: expect.stringContaining("larger than 750 KB") })
   })
 
   test("answer nothing to staff without leads.edit or of another school, nor to a cell of another table", async () => {

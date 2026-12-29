@@ -243,7 +243,7 @@ export function recreatedMessage(result: { agent: { fullName: string; code: stri
 
 export type EditRefusal = { message: string; field?: AgentEditField }
 
-const EDIT_FIELD_HINTS: Record<AgentEditField, string> = {
+export const EDIT_FIELD_HINTS: Record<AgentEditField, string> = {
   full_name: "Type the full name.",
   phone: "A mobile is 10 numbers, starting 07 or 06.",
   whatsapp: "A WhatsApp number is 10 numbers, starting 07 or 06.",
@@ -255,6 +255,12 @@ const EDIT_FIELD_HINTS: Record<AgentEditField, string> = {
 export function codeCarriedLine(students: number): string {
   return students === 1 ? "1 applicant carries this code, so it stays." : `${students} applicants carry this code, so it stays.`
 }
+
+// What a new mobile does to an agent who signs in with it: under the Mobile box, and in the table's Save check (#822).
+export const MOBILE_MOVES = "They sign in with this number. After saving, they use the new one."
+
+// Why the table's Code cell is locked (#822).
+export const CODE_ON_STUDENTS = "This code is on students already."
 
 // The code box's locked reason for a Recreated agent (#673 review).
 export const CODE_RECREATED = "This code is on an earlier record of this agent, so it stays."

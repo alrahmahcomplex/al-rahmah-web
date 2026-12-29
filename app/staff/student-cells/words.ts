@@ -1,14 +1,16 @@
 import { tzs } from "@/lib/format"
-import { tanzaniaClock, tanzaniaDayMonth, tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadClass, StudentGender } from "@/lib/services/leads"
 
+import { staleText } from "../_table/changed-cell"
 import type { RowAnswer } from "../_table/table-edits"
 import { noLongerAssigned } from "../no-access/class-move"
-import { shortStaffName, type CellFields, type CellResult, type CheckRead, type DetailKey, type RefusedCell, type RowSaveOutcome } from "./cells"
+import type { CellFields, CellResult, CheckRead, DetailKey, RefusedCell, RowSaveOutcome } from "./cells"
 
 // What a table says as it saves a student's cells (prototype v10; shared by
 // Interviews and Applicants since #820): what else a change does, and why a
 // save refused a cell. Pure, so it is tested alone.
+
+export { changedWhen } from "../_table/changed-cell"
 
 const seatName = (seat: NonNullable<CheckRead["seat"]>) => `${seat.className}${seat.label ? ` ${seat.label}` : ""}`
 
@@ -39,21 +41,11 @@ export function detailWarning(
   return `Leaves stream ${seatName(seat)} (${seat.takes} only). The seat moves to a stream that takes ${wanted.toLowerCase()}.`
 }
 
-/** When a cell was changed: "at 10:42" today, "on 21 Dec at 10:42" another day, in Tanzania. */
-export function changedWhen(at: string, today: string = tanzaniaToday()): string {
-  const day = tanzaniaToday(new Date(at))
-  return day === today ? `at ${tanzaniaClock(at)}` : `on ${tanzaniaDayMonth(at)} at ${tanzaniaClock(at)}`
-}
-
 /** Why a save refused a student's cell, in red under it. `shown` writes the value a colleague gave it. */
 export function cellRefusalText(cell: RefusedCell, shown: (value: unknown) => string, today?: string): string {
   switch (cell.code) {
-    case "stale": {
-      const now = "now" in cell && cell.now !== undefined ? ` It now says ${shown(cell.now)}.` : ""
-      if (!cell.changedBy) return `Someone else changed this.${now}`
-      const when = changedWhen(cell.changedBy.changedAt, today)
-      return cell.changedBy.staffName ? `${shortStaffName(cell.changedBy.staffName)} changed this ${when}.${now}` : `This changed ${when}.${now}`
-    }
+    case "stale":
+      return staleText({ changedBy: cell.changedBy, now: "now" in cell && cell.now !== undefined ? shown(cell.now) : null }, today)
     case "closed":
       return "This application is closed, so it can’t be changed."
     case "not_permitted":

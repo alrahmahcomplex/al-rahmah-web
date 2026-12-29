@@ -1,4 +1,5 @@
-import type { RowDrafts, SaveCheckChange, SaveCheckRow, TableEditing } from "@/components/kit"
+import type { CellGetter, DraftChange, RowDrafts, SaveCheckChange, SaveCheckRow, TableEditing } from "@/components/kit"
+import type { CellValue } from "@/lib/table-board"
 
 // Edit mode on a table page (#799, #820), the part every page shares: what a
 // page gives it, and what a save's answer does to the changes waiting. Pure,
@@ -37,8 +38,8 @@ export type ChangeNote = Pick<SaveCheckChange, "warn" | "needsReason">
 export type TableEditRules<Row> = {
   /** What is wrong with a cell of a changed row now, or null. */
   check?: TableEditing<Row>["check"]
-  /** The other changes one brings. */
-  afterEdit?: TableEditing<Row>["afterEdit"]
+  /** The other changes one brings. `before` is what the changed cell held, with its change if it had one. */
+  afterEdit?: (row: Row, key: string, to: CellValue, get: CellGetter, before: CellValue) => DraftChange[]
   /** The columns that save whole or not at all, such as a result with its date and score. */
   together?: readonly string[]
   /** The row in the Save check: its name, and a quiet note after it. */

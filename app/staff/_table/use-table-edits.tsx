@@ -152,7 +152,11 @@ export function useTableEdits<Row extends { id: string }>({
     store.set(changes)
   }
 
-  const edit: TableEditing<Row> = { store, check: rules.check, afterEdit: rules.afterEdit, refused: refusedWhy, onEdit, columns }
+  const afterEdit: TableEditing<Row>["afterEdit"] = (row, key, to, get) => {
+    const draft = store.row(row.id)?.[key]
+    return rules.afterEdit?.(row, key, to, get, draft ? draft.to : (columns.find((column) => column.key === key)?.value(row) ?? null)) ?? []
+  }
+  const edit: TableEditing<Row> = { store, check: rules.check, afterEdit, refused: refusedWhy, onEdit, columns }
   const draftsOf = useCallback((id: string) => store.row(id), [store])
   const keep = useCallback((row: Row) => drafted.has(row.id), [drafted])
 

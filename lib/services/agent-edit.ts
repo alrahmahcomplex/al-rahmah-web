@@ -60,7 +60,8 @@ function detail(error: DbError): Record<string, unknown> | null {
 
 const FIELDS: readonly AgentEditField[] = ["full_name", "phone", "whatsapp", "email", "code"]
 
-function refusal(error: DbError, draft: AgentEditDraft): AgentEditError | null {
+// Also reads the refusals save_agent_cells passes on (agent-cells.ts).
+export function agentEditRefusal(error: DbError, draft: Pick<AgentEditDraft, "phone" | "email" | "code">): AgentEditError | null {
   const found = detail(error)
   const text = (value: unknown) => (typeof value === "string" ? value : "")
   switch (error.message) {
@@ -121,7 +122,7 @@ export async function editAgent(supabase: SupabaseClient, agentId: string, draft
     code: draft.code,
   })
   if (error) {
-    const refused = refusal(error, draft)
+    const refused = agentEditRefusal(error, draft)
     if (refused) return { ok: false, error: refused }
     console.error("Could not edit a Marketing Agent", error)
     return { ok: false, error: { kind: "uncertain" } }

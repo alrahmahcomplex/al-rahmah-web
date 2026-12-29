@@ -33,6 +33,7 @@ export function TableMore<Row>({
   table,
   year = null,
   rows,
+  wholeCount = rows.length,
   state,
   shown,
   items,
@@ -46,6 +47,8 @@ export function TableMore<Row>({
   year?: number | null
   /** Every row of the list, from the server's `seenRows` or `readSeenRows`. */
   rows: SeenRows<Row>
+  /** How many rows the whole list has, when `rows` is only the list a link opened: what the two choices without filters take. */
+  wholeCount?: number
   state: TableState
   /** The keys of the columns on screen, in their order. */
   shown: readonly string[]
@@ -81,8 +84,8 @@ export function TableMore<Row>({
   const taken = shown.filter((key) => all.includes(key))
   const counts: ScopeCounts = {
     current_view: { columns: taken.length, rows: scopeRows(table, "current_view", rows, state).length },
-    unfiltered: { columns: taken.length, rows: rows.length },
-    full: { columns: fullTableColumns(table, permissions).length, rows: rows.length },
+    unfiltered: { columns: taken.length, rows: wholeCount },
+    full: { columns: fullTableColumns(table, permissions).length, rows: wholeCount },
   }
   const ask = (choice: TableScope): TakeOutAsk => ({
     year: year === null ? "" : String(year),

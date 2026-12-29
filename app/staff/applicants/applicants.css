@@ -1,7 +1,7 @@
-/* The Applicants list, its side sheet and its Import and Export sheets (#324),
-   on the kit's tokens. No hex values (scripts/design-lint.mjs). */
+/* The Applicants list (#324, #819), on the kit's standard table. No hex values (scripts/design-lint.mjs). */
 
-/* ---------- The list (prototype D7FoCbSoow7QWMMDAf1MVf v5): the standard list page's layout is
-   the kit's; these are Applicants' own cells. ---------- */
-.ap-next { display: block; }
-.ap-assignee { display: block; }
+/* Applicants while it opens ((list)/loading.tsx): the table's card takes the stage's height left, as the standard table's does. */
+.ap-skel-table {
+  flex: 1 1 auto;
+  min-height: 0;
+}

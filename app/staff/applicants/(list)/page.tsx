@@ -1,30 +1,28 @@
 import type { Metadata } from "next"
 import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
-import { LIST_ROWS_COOKIE } from "@/components/kit/shell/cookies"
-import { nextStep, nextStepText } from "@/lib/lead-next-step"
+import { LIST_ROWS_COOKIE, listViewCookie } from "@/components/kit/shell/cookies"
 import { matchesNameOrAdmission, parseYear, searchTerms } from "@/lib/list-board"
-import { currentAdmissionYear, enrollmentYears, formatDate, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
-import { listAssignableStaff, listAssigneesOf, listYearAssignees } from "@/lib/services/applicant-assignees"
-import { listApplicantKeys, listLinkedApplicants, listSiblingFollowUpIds, listYearApplicants, yearOfApplicants } from "@/lib/services/applicant-list"
-import { listNextStepFacts, NEXT_STEP_INPUTS_PER_REQUEST, type NextStepFacts } from "@/lib/services/lead-next-steps"
+import { currentAdmissionYear, enrollmentYears, tanzaniaToday } from "@/lib/school-calendar"
+import { listAssignableStaff, listAssigneeNames } from "@/lib/services/applicant-assignees"
+import { listApplicantKeys, listSiblingFollowUpIds, yearOfApplicants } from "@/lib/services/applicant-list"
 import { countLeadsByYear, type SiblingFollowUp } from "@/lib/services/leads"
-import { getStudentImport } from "@/lib/services/student-import"
+import { parseTableState } from "@/lib/table-page"
 import { createClient } from "@/utils/supabase/server"
 
+import { seenRows } from "../../_table/seen-rows"
 import { mayRegister } from "../../check-in/new/permissions"
 import { NoAccessPage } from "../../no-access/no-access-page"
 import { accessNeeds, opensStudentPage } from "../../no-access/needs"
 import { requireStaff } from "../../session"
+import { readApplicantRows } from "../applicant-rows"
 import { ApplicantsBoard } from "../applicants-board"
 import "../applicants.css"
-import { parseBoard, type ApplicantRow } from "../board"
-import { exportOptions } from "../export/options"
-
-// The Sibling follow-up lists behind a payments.view count.
-const FEE_FOLLOW_UPS: readonly SiblingFollowUp[] = ["kept_ten", "no_full", "fee_edit_needed"]
+import { applicantsTable, movedAddress, oldAssignees } from "../board"
+import { readImportName } from "../import-name"
 
 export const metadata: Metadata = {
   title: pageTitle("Applicants"),
@@ -35,8 +33,7 @@ const EARLIER_YEARS = 3
 
 /**
  * Every applicant of an enrollment year, newest first, searched, filtered
- * and sorted in the browser, as Interviews is (prototype
- * D7FoCbSoow7QWMMDAf1MVf v5, the standard list page). The server reads the
+ * and sorted in the browser on the standard table (#819). The server reads the
  * year, and the two lists only a link from elsewhere asks for: one import's
  * applicants and a Sibling follow-up count from Reports, each whole, whatever
  * years it spans. A link's year box shows the latest year among them; a search
@@ -61,30 +58,34 @@ export default async function ApplicantsPage({
     )
   }
 
-  const asked = await searchParams
-  const first = (key: string) => {
-    const value = asked[key]
-    return Array.isArray(value) ? value[0] : value
-  }
-  // The server reads only the links' filters (import, sibling, q); the column picks are the list's own.
-  const linked = parseBoard({ get: (key) => first(key) ?? null, getAll: () => [] })
-  // The fee counts' lists need payments.view, as their counts do.
-  const sibling = linked.sibling && FEE_FOLLOW_UPS.includes(linked.sibling) && !staff.permissions.includes("payments.view") ? null : linked.sibling
-
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(await searchParams)) for (const each of [value ?? []].flat()) params.append(key, each)
   const supabase = await createClient()
-  const siblingIds = sibling ? await listSiblingFollowUpIds(supabase, sibling) : null
-  if (siblingIds && !siblingIds.ok) return <Unavailable />
+  // An older address names its assignees by id; the column filters by name.
+  const names = await listAssigneeNames(supabase, oldAssignees(params)?.filter((id) => id !== "none") ?? [])
+  if (!names.ok) return <Unavailable />
+  const moved = movedAddress(params, staff.permissions, names.data)
+  if (moved) redirect(moved)
 
-  let year = parseYear(first("year"))
-  if (year === undefined && (linked.importBatch || siblingIds)) {
-    const found = await yearOfApplicants(supabase, linked.importBatch ? { importBatchId: linked.importBatch } : { leadIds: siblingIds?.ok ? siblingIds.data : [] })
+  const table = applicantsTable(staff.permissions)
+  // The server reads only the links' filters (import, sibling, q); the column filters are the list's own.
+  const { own, q } = parseTableState(table, params)
+  const kind = own.sibling as SiblingFollowUp | undefined
+  const siblingIds = kind ? await listSiblingFollowUpIds(supabase, kind) : null
+  if (siblingIds && !siblingIds.ok) return <Unavailable />
+  const sibling = kind && siblingIds ? { kind, ids: siblingIds.data } : undefined
+  const linked = !!own.import || !!sibling
+
+  let year = parseYear(params.get("year") ?? undefined)
+  if (year === undefined && linked) {
+    const found = await yearOfApplicants(supabase, own.import ? { importBatchId: own.import } : { leadIds: sibling?.ids ?? [] })
     if (!found.ok) return <Unavailable />
     year = found.data ?? undefined
-  } else if (year === undefined && linked.q.trim()) {
+  } else if (year === undefined && q.trim()) {
     // A search from elsewhere (the top bar's Open in Applicants, an older link): the year most of its
     // matches are in, matched by the list's own rules (lib/list-board.ts).
     const keys = await listApplicantKeys(supabase)
-    const terms = searchTerms(linked.q)
+    const terms = searchTerms(q)
     if (keys.ok) year = mostCommonYear(keys.data.filter((key) => matchesNameOrAdmission(key, terms)).map((key) => key.enrollmentYear))
   }
   const thisYear = year ?? currentAdmissionYear()
@@ -93,86 +94,37 @@ export default async function ApplicantsPage({
   const current = currentAdmissionYear(today)
   const offered = [...new Set([...Array.from({ length: EARLIER_YEARS }, (_, i) => current - EARLIER_YEARS + i), ...enrollmentYears(), thisYear])].sort((a, b) => a - b)
 
-  // A link's list is whole, whatever years it spans; otherwise the year's applicants. Everything
-  // that needs only the year is read beside the list.
-  const link = linked.importBatch ? { importBatchId: linked.importBatch } : siblingIds?.ok ? { leadIds: siblingIds.data } : null
-  const [list, assignable, batch, yearAssignees, counts] = await Promise.all([
-    link ? listLinkedApplicants(supabase, link) : listYearApplicants(supabase, thisYear),
+  const [read, assignable, filterNames, counts] = await Promise.all([
+    readApplicantRows(supabase, staff, { year: thisYear, importBatchId: own.import, sibling }),
     staff.permissions.includes("leads.assign") ? listAssignableStaff(supabase) : null,
-    linked.importBatch ? getStudentImport(supabase, linked.importBatch) : null,
-    link ? null : listYearAssignees(supabase, thisYear),
+    readImportName(supabase, own),
     countLeadsByYear(supabase, offered),
   ])
-  if (!list.ok || (yearAssignees && !yearAssignees.ok)) return <Unavailable />
+  if (!read.ok) return <Unavailable />
+  const { rows, stepsRead } = read.data
 
-  // The next step and the open follow-up of every open applicant, in calls of the most one takes,
-  // beside a link's assignees.
-  const open = list.data.filter((applicant) => !applicant.closed).map((applicant) => applicant.id)
-  const chunks: string[][] = []
-  for (let at = 0; at < open.length; at += NEXT_STEP_INPUTS_PER_REQUEST) chunks.push(open.slice(at, at + NEXT_STEP_INPUTS_PER_REQUEST))
-  const [assignees, read] = await Promise.all([
-    yearAssignees ?? listAssigneesOf(supabase, list.data.map((applicant) => applicant.id)),
-    Promise.all(chunks.map((ids) => listNextStepFacts(supabase, ids))),
-  ])
-  if (!assignees.ok) return <Unavailable />
-  const facts = new Map<string, NextStepFacts>()
-  const stepsRead = read.every((answer) => answer.ok)
-  for (const answer of read) if (answer.ok) for (const [id, each] of answer.data) facts.set(id, each)
-
-  const canMarkAgreement = staff.permissions.includes("agreements.mark")
-  const rows: ApplicantRow[] = list.data.map((applicant) => {
-    const fact = facts.get(applicant.id)
-    const step = fact ? nextStep({ ...fact, today }) : null
-    return {
-      id: applicant.id,
-      admissionNumber: applicant.admissionNumber,
-      studentName: applicant.studentName,
-      className: applicant.className,
-      dayOrBoarding: applicant.dayOrBoarding,
-      status: applicant.status,
-      // Declined shows in the Status column; an Inactive or Archived mark beside the name.
-      closed: applicant.closed ? { text: applicant.closure ?? "", declined: applicant.status === "Declined" } : null,
-      appliedOn: tanzaniaToday(new Date(applicant.createdAt)),
-      createdAt: applicant.createdAt,
-      referralCode: applicant.referralCode,
-      importBatchId: applicant.importBatchId,
-      nextStep: step && step.kind !== "closed" ? nextStepText(step, formatDate, { canMarkAgreement }).title : null,
-      followUpOn: fact?.followUps?.dueOn ?? null,
-      assignee: assignees.data.get(applicant.id) ?? null,
-      tags: [
-        applicant.initiallyDeclined && "Initially declined",
-        applicant.returningFamily && "Returning family",
-        applicant.importBatchId && "Imported",
-      ].filter((tag): tag is string => typeof tag === "string"),
-    }
-  })
-
-  const years = offered
-    .map((each) => ({ year: each, count: each === thisYear && !link ? rows.length : counts.ok ? (counts.data.byYear[each] ?? 0) : 0 }))
-    .filter((each) => each.count > 0 || each.year === thisYear || enrollmentYears().includes(each.year))
-
-  const importLabel = !linked.importBatch
-    ? null
-    : batch?.ok && batch.data
-      ? `Applicants created by the import of ${batch.data.fileName} on ${tanzaniaTime(batch.data.importedAt)}${batch.data.importedBy ? ` by ${batch.data.importedBy}` : ""}`
-      : "Applicants created by an import that can't be found"
+  const countOf = (each: number) => (each === thisYear && !linked ? rows.length : counts.ok ? (counts.data.byYear[each] ?? 0) : 0)
+  const years = offered.map((each) => ({ year: each, count: countOf(each) })).filter((each) => each.count > 0 || each.year === thisYear || enrollmentYears().includes(each.year))
+  const jar = await cookies()
 
   return (
     <ApplicantsBoard
       year={thisYear}
       years={years}
-      rows={rows}
+      rows={seenRows(table, staff, rows)}
+      yearCount={countOf(thisYear)}
       today={today}
-      savedRows={parseRows((await cookies()).get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
-      siblingIds={siblingIds?.ok ? siblingIds.data : null}
-      importLabel={importLabel}
+      savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
+      savedView={jar.get(listViewCookie(table.viewKey ?? table.key))?.value}
+      permissions={staff.permissions}
+      filterNames={filterNames}
       stepsMissing={!stepsRead}
       assignable={assignable?.ok ? assignable.data : null}
       canImport={staff.permissions.includes("leads.import")}
-      staffName={staff.name}
-      exportOptions={exportOptions(staff)}
-      exportYears={enrollmentYears()}
       canRegister={mayRegister(staff.permissions)}
+      canExportFull={staff.superAdmin}
+      exportYears={enrollmentYears()}
+      staffName={staff.name}
     />
   )
 }

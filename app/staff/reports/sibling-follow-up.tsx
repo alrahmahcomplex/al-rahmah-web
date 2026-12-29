@@ -20,7 +20,7 @@ import { applicantsHref } from "../applicants/board"
 
 type Row = { title: string; caption: string; count: number; href?: string }
 
-const followUpHref = (kind: SiblingFollowUp) => applicantsHref(null, { sibling: kind })
+const followUpHref = (kind: SiblingFollowUp) => applicantsHref(null, { own: { sibling: kind } })
 
 // "Example Staff One 2 · Example Staff Two 1".
 const byStaff = (rows: readonly { name: string; count: number }[]) => rows.map((r) => `${r.name} ${r.count}`).join(" · ")

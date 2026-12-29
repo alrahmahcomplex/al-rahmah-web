@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { EXPORT_COLUMNS, EXPORT_PRESETS, exportStudents, studentsCsv, type ExportColumn } from "@/lib/services/student-export"
+import { EXPORT_COLUMNS, exportStudents, studentsCsv, type ExportColumn } from "@/lib/services/student-export"
 
 import { inRolledBackTransaction, signedIn } from "../support/db"
 import { leadWithCode } from "../support/discount-codes"
@@ -67,7 +67,7 @@ describe("export tiers", () => {
 
   test("the Super Admin gets every column, and the export is in the audit history", async () => {
     const lead = await oneLead()
-    const all = EXPORT_PRESETS.find((preset) => preset.key === "full")!.columns
+    const all = EXPORT_COLUMNS.map((column) => column.key)
     const result = await exportStudents(await signedIn(SUPER_ADMIN), { query: lead.admissionNumber }, all)
     if (!result.ok) throw new Error(JSON.stringify(result.error))
     expect(result.data.columns).toEqual(EXPORT_COLUMNS.map((column) => column.key))

@@ -2,19 +2,19 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { EXPORT_COLUMNS, type ExportColumn, type ExportTier } from "@/lib/export-columns"
+import { EXPORT_COLUMNS, type ExportColumn } from "@/lib/export-columns"
 import { toCsv } from "@/lib/import"
 import { tanzaniaToday } from "@/lib/school-calendar"
 
 import type { ClosureFilter, LeadClass, LeadStatus } from "./leads"
 import type { Result } from "./result"
 
-export { EXPORT_COLUMNS, type ExportColumn, type ExportTier }
+export { EXPORT_COLUMNS, type ExportColumn }
 
 // Exporting students as a CSV. export_leads in the database decides who may
 // have which columns, applies the Leads screen's filters, caps the rows and
 // records the export in export_log (audited, so the Super Admin sees it in
-// Audit), all in one call. This module names the columns and presets, turns
+// Audit), all in one call. This module names the columns, turns
 // the rows into a CSV, and maps refusals.
 //
 // Tiers: `view` needs leads.view; `contact` needs leads.export; `full` is the
@@ -24,77 +24,6 @@ const COLUMN_BY_KEY = new Map<string, (typeof EXPORT_COLUMNS)[number]>(EXPORT_CO
 
 export function isExportColumn(key: string): key is ExportColumn {
   return COLUMN_BY_KEY.has(key)
-}
-
-export function tierOf(column: ExportColumn): ExportTier {
-  return COLUMN_BY_KEY.get(column)!.tier
-}
-
-// The checkboxes of "Choose columns", as the prototype groups them: each
-// choice adds one or more columns. A column with no checkbox, such as
-// Pre-Form One, comes with Full data.
-export const EXPORT_CHOICES = [
-  { key: "adm", label: "Admission Number", tier: "view", columns: ["admission_number"] },
-  { key: "name", label: "Student name", tier: "view", columns: ["student_name"] },
-  { key: "cls", label: "Class", tier: "view", columns: ["class_name"] },
-  { key: "year", label: "Enrollment year", tier: "view", columns: ["enrollment_year"] },
-  { key: "db", label: "Day or boarding", tier: "view", columns: ["day_or_boarding"] },
-  { key: "gender", label: "Boy or girl", tier: "view", columns: ["gender"] },
-  { key: "status", label: "Status", tier: "view", columns: ["status"] },
-  { key: "since", label: "Status since", tier: "view", columns: ["status_since"] },
-  { key: "visit", label: "Visit date", tier: "view", columns: ["visit_date"] },
-  { key: "code", label: "Discount code", tier: "view", columns: ["discount_code"] },
-  { key: "who", label: "Agent or Promo name", tier: "view", columns: ["discount_holder"] },
-  { key: "pname", label: "Parent name", tier: "contact", columns: ["guardian_name"] },
-  { key: "rel", label: "Relationship", tier: "contact", columns: ["relationship"] },
-  { key: "phone", label: "Parent phone", tier: "contact", columns: ["guardian_phone"] },
-  { key: "wa", label: "WhatsApp", tier: "contact", columns: ["guardian_whatsapp"] },
-  { key: "ifee", label: "Interview fee and payment", tier: "full", columns: ["interview_fee_status", "interview_fee_amount"] },
-  { key: "ires", label: "Interview result and score", tier: "full", columns: ["interview_result", "interview_score"] },
-  { key: "sfee", label: "School fees and payments", tier: "full", columns: ["school_fee", "school_fee_paid", "school_fee_discount"] },
-  { key: "fu", label: "Follow-up notes", tier: "full", columns: ["follow_up_notes"] },
-  { key: "hist", label: "History, every change", tier: "full", columns: ["history_count"] },
-  { key: "decl", label: "Declined reason", tier: "full", columns: ["declined_reason", "declined_explanation"] },
-] as const satisfies readonly { key: string; label: string; tier: ExportTier; columns: readonly ExportColumn[] }[]
-
-export type ExportChoice = (typeof EXPORT_CHOICES)[number]["key"]
-
-// The columns for the chosen checkboxes, in the order the columns are listed.
-export function columnsForChoices(choices: readonly string[]): ExportColumn[] {
-  const picked = new Set<ExportColumn>(EXPORT_CHOICES.filter((choice) => choices.includes(choice.key)).flatMap((choice) => choice.columns))
-  return EXPORT_COLUMNS.map((column) => column.key).filter((key) => picked.has(key))
-}
-
-export const EXPORT_PRESETS = [
-  { key: "class", label: "Class list", columns: ["admission_number", "student_name", "class_name", "enrollment_year", "day_or_boarding", "status"] },
-  {
-    key: "calls",
-    label: "Follow-up calls",
-    columns: ["admission_number", "student_name", "class_name", "status", "status_since", "guardian_name", "guardian_phone", "guardian_whatsapp"],
-  },
-  { key: "codes", label: "Discount codes", columns: ["admission_number", "student_name", "class_name", "discount_code", "discount_holder", "status"] },
-  { key: "full", label: "Full data", columns: EXPORT_COLUMNS.map((column) => column.key) },
-  { key: "custom", label: "Choose columns", columns: [] },
-] as const satisfies readonly { key: string; label: string; columns: readonly ExportColumn[] }[]
-
-export type ExportPreset = (typeof EXPORT_PRESETS)[number]["key"]
-
-export function isExportPreset(key: string): key is ExportPreset {
-  return EXPORT_PRESETS.some((preset) => preset.key === key)
-}
-
-// The highest tier among the columns: what the export needs.
-export function tierNeeded(columns: readonly ExportColumn[]): ExportTier {
-  const tiers = new Set(columns.map(tierOf))
-  return tiers.has("full") ? "full" : tiers.has("contact") ? "contact" : "view"
-}
-
-// Whether a staff member holding `permissions` (and the Super Admin flag)
-// may have the tier. The database decides; this only hides what it refuses.
-export function holdsTier(tier: ExportTier, access: { permissions: readonly string[]; superAdmin: boolean }): boolean {
-  if (tier === "full") return access.superAdmin
-  if (tier === "contact") return access.permissions.includes("leads.export")
-  return access.permissions.includes("leads.view")
 }
 
 // The database's cap on one export.
@@ -199,8 +128,7 @@ export function studentsCsv(result: Pick<StudentExport, "columns" | "rows">): st
   return toCsv([result.columns.map((column) => COLUMN_BY_KEY.get(column)!.header), ...result.rows])
 }
 
-// students-<preset>-<yyyy-mm-dd>.csv, dated at the school.
-export function exportFileName(preset: ExportPreset, now: Date = new Date()): string {
-  const day = tanzaniaToday(now)
-  return `students-${preset}-${day}.csv`
+// students-full-<yyyy-mm-dd>.csv, dated at the school.
+export function exportFileName(now: Date = new Date()): string {
+  return `students-full-${tanzaniaToday(now)}.csv`
 }

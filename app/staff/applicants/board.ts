@@ -128,7 +128,7 @@ export const APPLICANT_COLUMNS: readonly PageColumn<ApplicantRow, ColumnKey>[] =
     sortParam: "boarding",
   },
   { key: "gender", label: "Gender", type: "choice", value: (row) => row.gender, options: STUDENT_GENDERS, noneLabel: "Not given", noneOption: "Not given", hidden: true },
-  { key: "parent", label: "Parent", noun: "parents", type: "text", value: (row) => row.parent, noneLabel: "None", hidden: true, needsToSee: contact },
+  { key: "parent", label: "Parent", noun: "parents", type: "text", value: (row) => row.parent, noneLabel: "None", noneOption: "None", hidden: true, needsToSee: contact },
   {
     key: "parent_mobile",
     label: "Parent mobile",
@@ -136,6 +136,7 @@ export const APPLICANT_COLUMNS: readonly PageColumn<ApplicantRow, ColumnKey>[] =
     type: "text",
     value: (row) => (row.parentMobile ? spacedPhone(row.parentMobile) : null),
     noneLabel: "None",
+    noneOption: "None",
     param: "parent-mobile",
     hidden: true,
     needsToSee: contact,

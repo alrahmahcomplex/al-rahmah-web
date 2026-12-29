@@ -1,3 +1,5 @@
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -27,6 +29,7 @@ vi.mock("@/lib/services/student-export", async (original) => ({ ...(await origin
 import { exportTable, printTable } from "@/app/staff/_table/take-out"
 import { seenRows } from "@/app/staff/_table/seen-rows"
 import { readApplicantRows } from "@/app/staff/applicants/applicant-rows"
+import { tableColumns } from "@/app/staff/applicants/applicants-board"
 import { APPLICANT_COLUMNS, APPLICANTS_TABLE, applicantsHref, applicantsTable, dueOf, isLinkList, movedAddress, oldAssignees, type ApplicantRow } from "@/app/staff/applicants/board"
 import { POST as exportFull } from "@/app/staff/applicants/export/full/route"
 import { applicantsBackHref, recordFromApplicants } from "@/app/staff/applicants/record-link"
@@ -245,6 +248,22 @@ describe("Filtered by", () => {
     expect(await words("due-is=overdue,none")).toEqual([expect.stringMatching(/^Due: .*Overdue/)])
     expect(await words("assignee=")).toEqual(["Assignee: Not assigned"])
     expect(await words("next=")).toEqual(["Next step: No next step"])
+  })
+  it("an empty cell's words name its row in the column's filter, and the list and the line it gives", async () => {
+    mocks.year.mockResolvedValue({ ok: true, data: [...APPLICANTS, applicant(8, { status: "Declined", closed: true, parent: null })] })
+    const { rows } = await readRows(["leads.view", "leads.export"])
+    const empty = rows.find((row) => row.id === idOf(8))!
+    const columns = tableColumns([], "2026-12-29").filter((column) => column.type === "text" && column.value(empty) === null)
+    expect(columns.map(({ label }) => label)).toEqual(["Parent", "Parent mobile", "WhatsApp", "Referral", "Next step", "Assignee"])
+    for (const column of columns) {
+      const drawn = column.cell ? renderToStaticMarkup(createElement("p", null, column.cell(empty, ""))).replace(/<[^>]+>/g, "") : column.noneLabel
+      // The tick-box list calls the row noneOption, or noneLabel without one.
+      expect(column.noneOption ?? column.noneLabel).toBe(drawn)
+      const address = `${column.param ?? column.key}=`
+      expect(tableQuery(APPLICANTS_TABLE, stateOf(address)).toString()).toBe(address)
+      expect(listed(address, rows)).toEqual(rows.filter((row) => column.value(row) === null).map((row) => Number(row.id.slice(-1))).sort((a, b) => b - a))
+      expect(await words(address)).toEqual([`${column.label}: ${drawn}`])
+    }
   })
   it("never carries a parent to someone who can't see one", async () => {
     expect(await words("parent=PARENT+2")).toEqual(["Parent: PARENT 2"])

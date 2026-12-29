@@ -61,7 +61,7 @@ const rowLabel = (row: ApplicantRow) => `${row.studentName}, ${row.admissionNumb
 type Look = Omit<StandardColumn<ApplicantRow>, keyof (typeof APPLICANT_COLUMNS)[number]>
 
 /** The Applicants columns as the table draws them. */
-function tableColumns(terms: readonly string[], today: string): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
+export function tableColumns(terms: readonly string[], today: string): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
   const looks: Record<ColumnKey, Look> = {
     applied: {
       width: 124,

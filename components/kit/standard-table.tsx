@@ -75,7 +75,7 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
   words?: (row: Row, value: CellValue) => string
   /** What a cell shows; the value as text, or `noneLabel` in Slate Quiet, when left out. */
   cell?: (row: Row, value: CellValue) => ReactNode
-  /** What a cell with no value says, such as "Not yet". */
+  /** What a cell with no value says, such as "Not yet"; a text column's filter lists it under the same words. "–" when left out. */
   noneLabel?: string
   /** Date: whether the day the cell shows, a change waiting in it included, has passed with something still to do. The date is red, and a screen reader says "overdue" after it. Not asked of an empty cell. */
   overdue?: (row: Row, day: string) => boolean
@@ -950,6 +950,7 @@ function ColumnFilter<Row>({
         }}
         onReset={() => onFilter(null)}
         canReset={pick !== null}
+        noneLabel={column.noneOption ?? column.noneLabel}
         clearLabel={clearLabel}
         onDone={close}
       />

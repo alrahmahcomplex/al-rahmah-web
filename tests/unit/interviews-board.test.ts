@@ -169,8 +169,8 @@ describe("Interviews view", () => {
     expect(writeView({ ...view, hidden: new Set(["student", ...view.hidden]) }, INTERVIEW_COLUMNS)).toBeNull()
   })
 
-  it("takes one value for Gender, Day or boarding, Interview fee and Result sent", () => {
-    expect(INTERVIEW_COLUMNS.filter(takesOneValue).map((column) => column.key)).toEqual(["gender", "boarding", "fee", "sent"])
+  it("takes one value for Day or boarding, Interview fee and Result sent", () => {
+    expect(INTERVIEW_COLUMNS.filter(takesOneValue).map((column) => column.key)).toEqual(["boarding", "fee", "sent"])
   })
 
   it("shows a hidden column for the visit when the address filters or sorts on it", () => {

@@ -95,6 +95,63 @@ describe("a text column's list", () => {
   })
 })
 
+describe("a text column's rows with no value", () => {
+  type Row = { id: string; mobile: string | null }
+  const rows: Row[] = [
+    { id: "a", mobile: "0712 000 401" },
+    { id: "b", mobile: null },
+  ]
+  /** The table with its Mobile filter open. */
+  function open(column: Partial<StandardColumn<Row>> = {}) {
+    const onFilter = vi.fn()
+    render(
+      <StandardTable
+        label="Agents"
+        columns={[{ key: "mobile", type: "text", label: "Mobile", width: 120, value: (row) => row.mobile, ...column }]}
+        rows={rows}
+        rowKey={(row) => row.id}
+        filters={{}}
+        onFilter={onFilter}
+        sort={null}
+        onSort={noop}
+        listValues={() => rows.map((row) => row.mobile ?? "")}
+        columnValues={() => rows.map((row) => row.mobile ?? "")}
+        rowLabel={(row) => row.id}
+      />,
+    )
+    press("Filter by Mobile")
+    return onFilter
+  }
+  const listed = () => screen.getAllByRole("checkbox").map((row) => row.textContent)
+  const search = (value: string) => fireEvent.change(screen.getByRole("searchbox"), { target: { value } })
+
+  it("come first under the cell's own words, which the search finds", () => {
+    const onFilter = open({ noneLabel: "No mobile" })
+    expect(listed()).toEqual(["Select all", "No mobile", "0712 000 401"])
+    search("no mob")
+    expect(listed()).toEqual(["No mobile"])
+    press("No mobile", "checkbox")
+    expect(onFilter).toHaveBeenCalledOnce()
+  })
+
+  it("go by the filter's own words when the column has them", () => {
+    open({ noneLabel: "–", noneOption: "Not given" })
+    expect(screen.getByRole("checkbox", { name: "Not given" })).toBeTruthy()
+  })
+
+  it("are a dash a screen reader hears as None, found by a hyphen or a dash", () => {
+    open()
+    expect(screen.getByRole("checkbox", { name: "None" }).textContent).toContain("–")
+    for (const typed of ["-", "–"]) {
+      search(typed)
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1)
+      expect(screen.getByRole("checkbox", { name: "None" })).toBeTruthy()
+    }
+    search("07")
+    expect(listed()).toEqual(["0712 000 401"])
+  })
+})
+
 describe("a date column's Today", () => {
   it("picks today and leaves the filter open", () => {
     const onDone = vi.fn()

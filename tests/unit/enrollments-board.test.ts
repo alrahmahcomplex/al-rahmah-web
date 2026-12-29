@@ -8,7 +8,7 @@ import { enrollmentsBackHref, recordFromEnrollments } from "@/app/staff/enrollme
 import { interviewsBackHref } from "@/app/staff/interviews/record-link"
 import { searchTerms } from "@/lib/list-board"
 import type { EnrollmentListItem, EnrollmentMoney } from "@/lib/services/enrollment-list"
-import { defaultView, parseView, writeView } from "@/lib/table-board"
+import { defaultView, parseView, takesOneValue, writeView } from "@/lib/table-board"
 import { EMPTY_TABLE, filtersOnWords, parseTableState, passes, seenTable, sortRows, tableQuery } from "@/lib/table-page"
 
 // The Enrollments list's rules (#825): the two sets of columns, the order,
@@ -117,6 +117,15 @@ describe("the filters", () => {
     expect(names(ROWS.filter((row) => passes(withMoney, row, back, [])))).toEqual(["ZUHURA", "ALLY"])
     // Read again without the year's streams, as the record's Back does.
     expect(parseEnrollments(new URLSearchParams(query), true).state.filters.stream).toEqual({ options: ["Meru, Upper", "none"] })
+  })
+
+  it("take two streams and no stream together, and keep them through a reload", () => {
+    const table = enrollmentsTable({ money: true, streams: ["A", "B"] })
+    const one = (key: string) => takesOneValue(table.columns.find((column) => column.key === key)!)
+    expect([one("stream"), one("boarding")]).toEqual([false, true])
+    const filters = { stream: { options: ["", "A", "B"] } }
+    const query = tableQuery(table, { ...EMPTY_TABLE, filters }).toString()
+    expect(parseTableState(table, new URLSearchParams(query)).filters).toEqual(filters)
   })
 
   it("on money in a shared address do nothing for someone without payments.view", () => {

@@ -1643,15 +1643,46 @@ const PAPER: PrintedTable = {
   ]),
 }
 
+const WIDE_PAPER: PrintedTable = {
+  ...PAPER,
+  title: "Enrollments · 2027",
+  filters: [],
+  columns: ["Status", "Since", "Student", "Admission Number", "Class", "Day or boarding", "Stream", "Gender", "School fee", "Discount", "Paid", "Balance", "Next instalment", "Due", "Custodian", "Custodian phone"],
+  repeat: 2,
+  nouns: ["student", "students"],
+  rows: PAPER.rows.map(([, student, className, boarding], at) => [
+    "Enrolled",
+    "15 Dec 2026",
+    student,
+    `ADMSN-${String(142 - at).padStart(5, "0")}`,
+    className,
+    boarding,
+    at % 2 ? "A" : "B",
+    at % 2 ? "Boy" : "Girl",
+    "TZS 2,050,000",
+    at % 4 ? "None" : "Sibling 10%",
+    "TZS 820,000",
+    "TZS 1,230,000",
+    "2nd",
+    "3 May 2027",
+    ["SALIM OMARI MRISHO", "GRACE PAULO NYONI", "HASSAN ALLY BAKARI", "MARIAM JUMA SAID"][at % 4],
+    `+255 700 000 ${String(100 + at)}`,
+  ]),
+}
+
 export function PaperPageCard() {
   return (
     <Card stack id="paper-page" title="PDF and print page">
       <div className="kit-paper-view">
         <PaperPages table={PAPER} pages={1} />
       </div>
+      <div className="kit-paper-view">
+        <PaperPages table={WIDE_PAPER} pages={2} />
+      </div>
       <p className="kit-spec">
         <code>PaperPages</code>, and <code>lib/table-pdf.ts</code> for the PDF: A4 sideways at 12px with tight rows, 25 rows a page. A wide table gets smaller text,
-        9px at the least, but keeps the same row height. The school name follows what is in the file: Al-Rahmah Schools, Al-Rahmah Pre &amp; Primary School or
+        9px at the least, but keeps the same row height. One still too wide goes over two pages, or more if it needs them: the columns keep their order, the pages
+        come out about as full as each other, and the column that names the row, such as Student, is on each. Both pages of 25 rows come out before the next 25. The school name follows what is in the file: Al-Rahmah Schools, Al-Rahmah Pre &amp; Primary School or
         Al-Rahmah Secondary School. On the right, the day exported or printed, and under it the full name of who did it. The filters under the header. At the foot,
         the rows on the page out of all the rows in the file, and the page number.
       </p>

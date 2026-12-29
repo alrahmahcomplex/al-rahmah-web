@@ -101,6 +101,8 @@ export function tablePaper<Row>(
   { rows, sees, by, verb, today, names }: { rows: readonly Row[]; sees: readonly School[]; by: string; verb: "Exported" | "Printed"; today: string; names?: FilterNames },
 ): PrintedTable {
   const columns = columnsOf(table, keys)
+  // The column a list can't hide is the one that says whose row it is.
+  const repeat = columns.findIndex((column) => column.always)
   return {
     school: paperSchool(table, scope, state, sees),
     title: year === null ? table.title : `${table.title} · ${year}`,
@@ -108,6 +110,7 @@ export function tablePaper<Row>(
     by: by.toUpperCase(),
     filters: scope === "current_view" ? filtersOnWords(table, keys, rows, state, searchTerms(state.q), { names, start: true }) : [],
     columns: columns.map((column) => column.label),
+    repeat: repeat < 0 ? undefined : repeat,
     rows: scopeRows(table, scope, rows, state).map((row) => columns.map((column) => paperCell(column, row))),
     nouns: [...table.nouns],
   }

@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 
-import { fitText, pageFoot, pagesOf, PAGE_TEXT, type PrintedTable } from "@/lib/table-file"
+import { fitPaper, PAGE_TEXT, sheetsOf, type PaperPart, type PrintedTable } from "@/lib/table-file"
 
 import { useInBrowser } from "./use-in-browser"
 import "./paper-table.css"
@@ -12,17 +12,29 @@ import "./paper-table.css"
 // sideways, the school's header on every page, 25 rows a page. The PDF draws
 // the same page on the server (lib/table-pdf.ts); a change to one goes to both.
 
-/** The pages of a table, one after another, at their true size. A page the table is too wide for takes smaller text, the same on every page. */
+/** What was measured, for the table it was measured from. */
+type Fit = { table: PrintedTable; size: number; parts: PaperPart[] }
+
+/**
+ * The pages of a table, one after another, at their true size. A table too wide for a page takes smaller text, the same
+ * on every page, and one still too wide at the smallest goes over two pages or more (`fitPaper`).
+ */
 export function PaperPages({ table, pages: only }: { table: PrintedTable; pages?: number }) {
   const root = useRef<HTMLDivElement>(null)
-  useFit(root, table)
-  const pages = pagesOf(table.rows).slice(0, only)
+  const [found, setFound] = useState<Fit | null>(null)
+  const fit = found?.table === table ? found : null
+  // The table is drawn whole first, to be measured.
+  useLayoutEffect(() => {
+    if (!fit && root.current) setFound(fitTable(root.current, table))
+  }, [fit, table])
+  const parts = fit?.parts ?? [{ columns: table.columns.map((_, at) => at), shares: [] }]
+  const size = { "--paper-text": `${fit?.size ?? PAGE_TEXT.most}px` } as CSSProperties
   return (
-    <div ref={root} className="kit-paper">
-      {pages.map((rows, page) => {
-        const [count, of] = pageFoot(table, page)
-        return (
-          <section key={page} className="kit-paper-page">
+    <div ref={root} className="kit-paper" data-measuring={fit ? undefined : ""} style={size}>
+      {sheetsOf(table, parts)
+        .slice(0, only)
+        .map(({ rows, part, foot: [count, of] }, sheet) => (
+          <section key={sheet} className="kit-paper-page">
             <header className="kit-paper-head">
               {/* eslint-disable-next-line @next/next/no-img-element -- printed at once, so it is loaded whole, not resized or lazily */}
               <img src="/brand/logo-round.png" alt="" />
@@ -39,15 +51,15 @@ export function PaperPages({ table, pages: only }: { table: PrintedTable; pages?
             {table.filters.length > 0 && <p className="kit-paper-filt">Filtered by {table.filters.join(" · ")}</p>}
             <table>
               <colgroup>
-                {table.columns.map((label) => (
-                  <col key={label} />
+                {part.columns.map((column, at) => (
+                  <col key={column} style={fit ? { width: `${part.shares[at] * 100}%` } : undefined} />
                 ))}
               </colgroup>
               <thead>
                 <tr>
-                  {table.columns.map((label) => (
-                    <th key={label} scope="col">
-                      {label}
+                  {part.columns.map((column) => (
+                    <th key={column} scope="col">
+                      {table.columns[column]}
                     </th>
                   ))}
                 </tr>
@@ -55,8 +67,8 @@ export function PaperPages({ table, pages: only }: { table: PrintedTable; pages?
               <tbody>
                 {rows.map((cells, at) => (
                   <tr key={at}>
-                    {cells.map((text, column) => (
-                      <td key={column}>{text}</td>
+                    {part.columns.map((column) => (
+                      <td key={column}>{cells[column]}</td>
                     ))}
                   </tr>
                 ))}
@@ -67,37 +79,21 @@ export function PaperPages({ table, pages: only }: { table: PrintedTable; pages?
               <span>{of}</span>
             </p>
           </section>
-        )
-      })}
+        ))}
     </div>
   )
 }
 
-/** Sets the text size and the columns' widths, once for every page, from the widest value of each column. */
-function useFit(root: RefObject<HTMLDivElement | null>, table: PrintedTable) {
-  useEffect(() => {
-    if (root.current) fitPages(root.current)
-  }, [root, table])
-}
-
-function fitPages(root: HTMLElement) {
+/** The text size and each page's columns, from the widest value of each column as the browser draws it. */
+function fitTable(root: HTMLElement, table: PrintedTable): Fit | null {
   const tables = [...root.querySelectorAll("table")]
   const room = tables[0]?.parentElement ? innerWidth(tables[0].parentElement) : 0
-  if (!room) return
-  root.dataset.measuring = ""
-  root.style.setProperty("--paper-text", `${PAGE_TEXT.most}px`)
+  if (!room) return null
   const heads = tables.map((each) => [...each.querySelectorAll("th")])
   const style = getComputedStyle(heads[0][0])
   const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-  // Each column's widest text at the largest size; a smaller size takes it down in step.
-  const widest = heads[0].map((_, at) => Math.max(...heads.map((row) => row[at].offsetWidth)) - pad)
-  const widths = (size: number) => widest.map((each) => (each * size) / PAGE_TEXT.most + pad)
-  const sum = (each: number[]) => each.reduce((a, b) => a + b, 0)
-  const size = fitText((at) => sum(widths(at)), room)
-  const fitted = widths(size)
-  root.style.setProperty("--paper-text", `${size}px`)
-  for (const each of tables) each.querySelectorAll("col").forEach((col, at) => (col.style.width = `${(fitted[at] / sum(fitted)) * 100}%`))
-  delete root.dataset.measuring
+  const widths = heads[0].map((_, at) => (Math.max(...heads.map((row) => row[at].offsetWidth)) - pad) / PAGE_TEXT.most)
+  return { table, ...fitPaper(widths, { pad, room, repeat: table.repeat }) }
 }
 
 function innerWidth(page: HTMLElement) {
@@ -132,11 +128,12 @@ function Printing({ table, onDone }: { table: PrintedTable; onDone: () => void }
       wait = window.setTimeout(() => done.current(), AFTER)
     }
     window.addEventListener("afterprint", printed, { once: true })
-    // The logo and the letters are in before the pages are drawn.
-    const ready = [...(root.current?.querySelectorAll("img") ?? [])].map((img) => img.decode().catch(() => {}))
-    void Promise.all([document.fonts.ready, ...ready]).then(() => {
-      if (live) window.print()
-    })
+    // The letters and every page's logo are in before the pages are drawn. The pages are settled by the time the letters are.
+    void document.fonts.ready
+      .then(() => Promise.all([...(root.current?.querySelectorAll("img") ?? [])].map((img) => img.decode().catch(() => {}))))
+      .then(() => {
+        if (live) window.print()
+      })
     return () => {
       live = false
       window.clearTimeout(wait)

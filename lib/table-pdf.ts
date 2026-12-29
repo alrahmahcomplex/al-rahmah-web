@@ -5,7 +5,7 @@ import { join } from "node:path"
 
 import PDFDocument from "pdfkit"
 
-import { fitText, pageFoot, pagesOf, type PrintedTable } from "./table-file"
+import { fitPaper, sheetsOf, type PrintedTable } from "./table-file"
 
 // A standard table as a PDF (#811, prototype AWArJ7kASGbcg3GeC7UyVM v35):
 // the same A4 sideways page the printer gets (components/kit/paper-table.tsx),
@@ -74,20 +74,16 @@ export async function tablePdf(table: PrintedTable): Promise<Uint8Array<ArrayBuf
     doc.fillColor(colour).text(words, at, top + (box - doc.currentLineHeight()) / 2, { lineBreak: false })
   }
 
-  // The widest cell of each column, at 1px, then the text size that fits them all.
+  // The widest cell of each column, at 1px, then the text size and the pages that fit them all.
   const cells = table.columns.map((label, at) => {
     const head = width(label, "bold", 100) / 100
     return table.rows.reduce((most, row) => Math.max(most, width(row[at], "text", 100) / 100), head)
   })
-  const natural = (px: number) => cells.map((each) => each * px + CELL.x * 2)
-  const sum = (each: number[]) => each.reduce((a, b) => a + b, 0)
-  const px = fitText((size) => sum(natural(size)), ROOM)
-  // A page's room is shared out by width, as a browser lays a table out.
-  const wide = natural(px).map((each, _, all) => (each * ROOM) / sum(all))
-  const starts = wide.map((_, at) => PAD.side + sum(wide.slice(0, at)))
+  const { size: px, parts } = fitPaper(cells, { pad: CELL.x * 2, room: ROOM, repeat: table.repeat })
 
-  const pages = pagesOf(table.rows)
-  pages.forEach((rows, page) => {
+  for (const { rows, part, foot: feet } of sheetsOf(table, parts)) {
+    const wide = part.shares.map((share) => share * ROOM)
+    const starts = wide.map((_, at) => PAD.side + wide.slice(0, at).reduce((a, b) => a + b, 0))
     doc.addPage()
     let y = PAD.top
     // Cut to its circle: the see-through corners would leave a faint ring.
@@ -111,22 +107,22 @@ export async function tablePdf(table: PrintedTable): Promise<Uint8Array<ArrayBuf
     }
 
     const head = px * LINE * PX + CELL.y * 2
-    table.columns.forEach((label, at) => line(label, "bold", px, COLOURS.indigo, starts[at] + CELL.x, y, head, "left", wide[at] - CELL.x * 2))
+    part.columns.forEach((column, at) => line(table.columns[column], "bold", px, COLOURS.indigo, starts[at] + CELL.x, y, head, "left", wide[at] - CELL.x * 2))
     y += head
     doc.rect(PAD.side, y, ROOM, PX).fill(COLOURS.head)
     y += PX
     for (const row of rows) {
-      row.forEach((text, at) => line(text, "text", px, COLOURS.ink, starts[at] + CELL.x, y, ROW, "left", wide[at] - CELL.x * 2 + 0.5))
+      part.columns.forEach((column, at) => line(row[column], "text", px, COLOURS.ink, starts[at] + CELL.x, y, ROW, "left", wide[at] - CELL.x * 2 + 0.5))
       y += ROW
       doc.rect(PAD.side, y - 0.5 * PX, ROOM, 0.5 * PX).fill(COLOURS.row)
     }
 
     const foot = 11 * LINE * PX
-    const [count, of] = pageFoot(table, page)
+    const [count, of] = feet
     const at = Math.max(PAGE.height - PAD.bottom - foot, y + GAP)
     line(count, "text", 11, COLOURS.foot, PAD.side, at, foot)
     line(of, "text", 11, COLOURS.foot, right, at, foot, "right")
-  })
+  }
   doc.end()
   await done
   return new Uint8Array(Buffer.concat(chunks))

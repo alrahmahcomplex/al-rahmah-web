@@ -108,6 +108,8 @@ describe("Full table", () => {
       table: {
         title: "Enrollments · 2027",
         nouns: ["student", "students"],
+        // The Student column, on every page when the table is too wide for one.
+        repeat: 2,
         rows: [
           // An instalment long overdue is a plain date.
           ["Deposit", "5 Oct 2026", "ASHA JUMA", "ADMSN-00001", "STD 1", "Day", "Waiting for a stream", "Not given", "Not yet", "TZS 2,000,000", "None", "TZS 300,000", "TZS 1,700,000", "1st", "31 Jan 2026", "MWANAIDI JUMA", "+255 700 000 001"],

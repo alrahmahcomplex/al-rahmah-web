@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import {
+  askBeforeLeaving,
   ChangeView,
   CodeText,
+  EditTableButton,
   EmptyState,
   FilterGroupsMenu,
   FilterLine,
@@ -27,15 +29,24 @@ import {
 } from "@/components/kit"
 import { admissionMarks, nameMarks } from "@/lib/list-board"
 import type { Permission } from "@/lib/permissions"
+import { schoolOfClass } from "@/lib/school-of-class"
 import { formatDate } from "@/lib/school-calendar"
 import type { AssignableStaff } from "@/lib/services/applicant-assignees"
-import type { LeadClass, LeadStatus } from "@/lib/services/leads"
+import { LEAD_CLASSES, type LeadClass, type LeadStatus } from "@/lib/services/leads"
+import type { School } from "@/lib/services/no-access"
 import type { FilterNames, SeenRows, TableState } from "@/lib/table-page"
 
+import type { TableEditRules } from "../_table/table-edits"
 import { TableMore, type MoreItem } from "../_table/table-more"
+import { useTableEdits } from "../_table/use-table-edits"
 import { useTableList, useTableState } from "../_table/use-table-page"
+import { changesOf, DETAIL_FIELDS, isDetail } from "../student-cells/cells"
+import { readDetails } from "../student-cells/read-details"
+import { useNameSheet } from "../student-cells/use-name-sheet"
+import { cellRefusalText, detailWarning, outOfSightText, tableAnswers } from "../student-cells/words"
 import { ApplicantSheet, type SheetApplicant } from "./applicant-sheet"
 import { APPLICANT_COLUMNS, applicantsHref, applicantsTable, isLinkList, type ApplicantRow, type ColumnKey } from "./board"
+import { saveApplicantCells } from "./edit-actions"
 import { printApplicants } from "./file-actions"
 import { FullDataSheet } from "./full-data-sheet"
 import { ImportSheet } from "./import-sheet"
@@ -57,11 +68,46 @@ const day = (date: string) => <span className="kit-nowrap">{formatDate(date)}</s
 const rowKey = (row: ApplicantRow) => row.id
 const rowLabel = (row: ApplicantRow) => `${row.studentName}, ${row.admissionNumber}: open the applicant`
 
+// The words Interviews' locks use for the same columns; the others say the kit's own "You can’t edit this column".
+const LOCK_WHY: Partial<Record<ColumnKey, string>> = {
+  admission: "Given by the system",
+  status: "Closed and reopened on the record",
+}
+
+// What the shared edit mode (_table/use-table-edits.tsx) asks of this page.
+const EDIT_RULES: TableEditRules<ApplicantRow> = {
+  named: (row) => ({ name: row.studentName, note: row.admissionNumber }),
+  beforeCheck: async (rows) => {
+    const reads = await readDetails(rows, (row) => row.id)
+    return ({ row, changes }, key) => ({
+      warn: (isDetail(key) && detailWarning(row, key, changes[key].to, { read: reads.get(row.id), drafted: new Set(Object.keys(changes)) })) || undefined,
+    })
+  },
+  save: async (rows) => {
+    const saved = await saveApplicantCells(rows.map(({ row, changes }) => ({ rowId: row.id, leadId: row.id, interviewId: null, changes: changesOf(DETAIL_FIELDS, changes) })))
+    if (!saved.ok) return saved
+    const nameOf = (id: string) => rows.find(({ row }) => row.id === id)?.row.studentName ?? ""
+    return {
+      ok: true,
+      rows: tableAnswers(saved.rows, {
+        fields: DETAIL_FIELDS,
+        why: (cell) => cellRefusalText(cell, (value) => String(value ?? "Not given")),
+        gone: (id, reason) => (reason === "no_access" ? outOfSightText(nameOf(id)) : "This application could not be found. Reload the page."),
+      }),
+    }
+  },
+}
+
+/** What edit mode needs to know of the person: whether they hold leads.edit, the schools they see, and what a pressed name opens. */
+type Editing = { canEdit: boolean; sees: readonly School[]; openName: (row: ApplicantRow) => void }
+
 // Each column's look, beside its rules in board.ts. The widths are the first paint's, before the values are measured.
 type Look = Omit<StandardColumn<ApplicantRow>, keyof (typeof APPLICANT_COLUMNS)[number]>
 
 /** The Applicants columns as the table draws them. */
-export function tableColumns(terms: readonly string[], today: string): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
+export function tableColumns(terms: readonly string[], today: string, { canEdit, sees, openName }: Editing): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
+  // A class change goes only to the classes of the schools the person sees, as on the record (ADR 0011).
+  const seenClasses = LEAD_CLASSES.filter((className) => sees.includes(schoolOfClass(className)))
   const looks: Record<ColumnKey, Look> = {
     applied: {
       width: 124,
@@ -75,6 +121,8 @@ export function tableColumns(terms: readonly string[], today: string): (Standard
       frozen: true,
       sortWords: NAME_SORT_WORDS,
       cell: (row) => <NameCell name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />} closed={!!row.closed} />,
+      // The name saves from its own sheet, at once, never as a draft.
+      editor: openName,
     },
     admission: {
       width: 156,
@@ -85,7 +133,7 @@ export function tableColumns(terms: readonly string[], today: string): (Standard
         </span>
       ),
     },
-    class: { width: 100, cell: (row) => <span className="kit-nowrap">{row.className}</span> },
+    class: { width: 100, cell: (_, value) => <span className="kit-nowrap">{value}</span>, editOptions: () => seenClasses },
     boarding: { width: 136 },
     gender: { width: 104, noneLast: true },
     parent: { width: 200, sortWords: NAME_SORT_WORDS },
@@ -115,7 +163,12 @@ export function tableColumns(terms: readonly string[], today: string): (Standard
     },
     assignee: { width: 160, sortWords: NAME_SORT_WORDS },
   }
-  return APPLICANT_COLUMNS.map((column) => ({ ...column, ...looks[column.key] }))
+  return APPLICANT_COLUMNS.map((column) => ({
+    ...column,
+    ...looks[column.key],
+    editable: canEdit && (column.key === "student" || isDetail(column.key)),
+    lockWhy: LOCK_WHY[column.key],
+  }))
 }
 
 /**
@@ -124,12 +177,19 @@ export function tableColumns(terms: readonly string[], today: string): (Standard
  * staff type. The state is the address, written with replaceState, so nothing
  * goes back to the server until the year changes, a link's list is left or a
  * save refreshes the rows. A row opens the applicant's side sheet.
+ *
+ * The pencil after Filter turns on edit mode (#820), the same as Interviews'
+ * (../_table/use-table-edits.tsx): Student, Class, Day or boarding and Gender
+ * change in place for staff who hold leads.edit. A link's list keeps its own
+ * changes, apart from the year's.
  */
 export function ApplicantsBoard({
   year,
   years,
   rows,
   yearCount,
+  draftsKey,
+  sees,
   today,
   savedRows,
   savedView,
@@ -149,6 +209,10 @@ export function ApplicantsBoard({
   rows: SeenRows<ApplicantRow>
   // How many applicants the year has, when the rows are only a link's list.
   yearCount: number
+  // Where this tab keeps the changes made to these rows (board.ts).
+  draftsKey: string
+  // The schools the viewer sees.
+  sees: readonly School[]
   // Today in Tanzania, "YYYY-MM-DD".
   today: string
   // Rows per page this computer last picked (its cookie), for an address that doesn't say.
@@ -177,15 +241,33 @@ export function ApplicantsBoard({
   const { state, terms } = address
   // A link's list (one import, a Reports count) holds only its own rows: leaving it asks the server for the year's.
   const linkList = isLinkList(state.own)
+  // With changes waiting, another list asks Save, Discard or Keep editing first.
+  const goTo = (to: string) => {
+    if (!askBeforeLeaving(to)) router.push(to)
+  }
   const set = (changes: Partial<TableState>) => {
-    if (linkList && changes.own && !isLinkList(changes.own)) router.push(applicantsHref(year, { ...state, ...changes, page: 1, open: null }, null))
+    if (linkList && changes.own && !isLinkList(changes.own)) goTo(applicantsHref(year, { ...state, ...changes, page: 1, open: null }, null))
     else address.set(changes)
   }
 
   const more = useRef<HTMLButtonElement>(null)
   const [sheet, setSheet] = useState<"import" | "full" | null>(null)
-  const columns = useMemo(() => tableColumns(terms, today), [terms, today])
-  const list = useTableList({ at: { ...address, set }, columns, rows, savedView, filterNames })
+  const { open: openNameSheet, sheet: nameSheet } = useNameSheet()
+  const canEdit = permissions.includes("leads.edit")
+  const columns = useMemo(
+    () => tableColumns(terms, today, { canEdit, sees, openName: (row) => openNameSheet({ rowId: row.id, leadId: row.id, studentName: row.studentName }) }),
+    [terms, today, canEdit, sees, openNameSheet],
+  )
+  const edits = useTableEdits({
+    storageKey: draftsKey,
+    rows,
+    columns,
+    rules: EDIT_RULES,
+    onStart: () => {
+      if (state.open) set({ open: null })
+    },
+  })
+  const list = useTableList({ at: { ...address, set }, columns, rows, savedView, keep: edits.keep, filterNames })
   const { on } = list
 
   // ---------- the side sheet ----------
@@ -307,11 +389,15 @@ export function ApplicantsBoard({
             fit
             value={String(year)}
             options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "applicant" : "applicants"}` }))}
-            onValueChange={(value) => router.push(applicantsHref(Number(value)))}
+            onValueChange={(value) => goTo(applicantsHref(Number(value)))}
           />
           <ChangeView {...list.changeView} />
           <FilterGroupsMenu title="Filter applicants by" {...list.filterMenu} />
+          {edits.canEdit && <EditTableButton {...edits.pencil} />}
         </ToolsRow>
+
+        {edits.panel}
+        {nameSheet}
 
         {on.length > 0 && <FilterLine filters={on} onClear={list.clearFilters} />}
         <p className="sr-only" aria-live="polite">
@@ -323,6 +409,7 @@ export function ApplicantsBoard({
           label={`Applicants for ${year}`}
           rowKey={rowKey}
           today={today}
+          {...edits.tableProps}
           onOpen={(row) => show(applicantOf(row))}
           rowLabel={rowLabel}
           openKey={state.open}

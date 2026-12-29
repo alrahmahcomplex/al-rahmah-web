@@ -30,7 +30,7 @@ import { exportTable, printTable } from "@/app/staff/_table/take-out"
 import { seenRows } from "@/app/staff/_table/seen-rows"
 import { readApplicantRows } from "@/app/staff/applicants/applicant-rows"
 import { tableColumns } from "@/app/staff/applicants/applicants-board"
-import { APPLICANT_COLUMNS, APPLICANTS_TABLE, applicantsHref, applicantsTable, dueOf, isLinkList, movedAddress, oldAssignees, type ApplicantRow } from "@/app/staff/applicants/board"
+import { APPLICANT_COLUMNS, APPLICANTS_TABLE, applicantsHref, applicantsTable, draftsKey, dueOf, isLinkList, movedAddress, oldAssignees, type ApplicantRow } from "@/app/staff/applicants/board"
 import { POST as exportFull } from "@/app/staff/applicants/export/full/route"
 import { applicantsBackHref, recordFromApplicants } from "@/app/staff/applicants/record-link"
 import { APPLICANTS_SOURCE } from "@/app/staff/applicants/table-source"
@@ -253,7 +253,7 @@ describe("Filtered by", () => {
     mocks.year.mockResolvedValue({ ok: true, data: [...APPLICANTS, applicant(8, { status: "Declined", closed: true, parent: null })] })
     const { rows } = await readRows(["leads.view", "leads.export"])
     const empty = rows.find((row) => row.id === idOf(8))!
-    const columns = tableColumns([], "2026-12-29").filter((column) => column.type === "text" && column.value(empty) === null)
+    const columns = tableColumns([], "2026-12-29", { canEdit: false, sees: [], openName: () => {} }).filter((column) => column.type === "text" && column.value(empty) === null)
     expect(columns.map(({ label }) => label)).toEqual(["Parent", "Parent mobile", "WhatsApp", "Referral", "Next step", "Assignee"])
     for (const column of columns) {
       const drawn = column.cell ? renderToStaticMarkup(createElement("p", null, column.cell(empty, ""))).replace(/<[^>]+>/g, "") : column.noneLabel
@@ -323,6 +323,14 @@ describe("Export and Print", () => {
     for (const scope of ["unfiltered", "full"]) expect(await print(scope, `import=${BATCH}`)).toMatchObject({ count: 6 })
     expect(await print("current_view", "sibling=missing")).toMatchObject({ count: 2, table: { filters: ["Previous school missing"] } })
     expect(isLinkList({ status: "visited" })).toBe(false)
+  })
+
+  it("keeps the changes made in edit mode apart from the year's, and from another link's list", () => {
+    const keys = [draftsKey(2027, {}), draftsKey(2028, {}), draftsKey(2027, { import: BATCH }), draftsKey(2027, { sibling: "missing" }), draftsKey(2027, { sibling: "not_known" })]
+    expect(new Set(keys).size).toBe(keys.length)
+    // The status an older link names only narrows the year's rows, and a link's list is the same whatever year box it shows.
+    expect(draftsKey(2027, { status: "visited" })).toBe(draftsKey(2027, {}))
+    expect(draftsKey(2028, { import: BATCH })).toBe(draftsKey(2027, { import: BATCH }))
   })
 
   it("a fee count's list never leaves for someone without payments.view", async () => {

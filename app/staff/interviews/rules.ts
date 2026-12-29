@@ -2,7 +2,10 @@ import type { CellGetter, DraftChange, RowDrafts } from "@/components/kit"
 import type { LeadCellChange, LeadCellField } from "@/lib/services/lead-cells"
 import type { CellValue } from "@/lib/table-board"
 
+import { changesOf, DETAIL_FIELDS } from "../student-cells/cells"
 import type { BoardRow, ColumnKey } from "./board"
+
+export { movesSeats, shortStaffName } from "../student-cells/cells"
 
 // The Interviews table's edit rules (spec #794, prototype v10), the page's
 // own: the kit only calls them. Pure, so the table, the Save check and their
@@ -10,9 +13,7 @@ import type { BoardRow, ColumnKey } from "./board"
 
 /** The database's field for each column that can be changed in the table. The Student name saves from its own sheet. */
 export const CELL_FIELDS: Partial<Record<ColumnKey, LeadCellField>> = {
-  class: "class_name",
-  boarding: "day_or_boarding",
-  gender: "gender",
+  ...DETAIL_FIELDS,
   interviewed: "interviewed_on",
   result: "result",
   score: "score",
@@ -95,29 +96,11 @@ export function askFirst(key: string, row: Pick<BoardRow, "result">, to: CellVal
 }
 
 /** A row's changes as the database takes them, leaving out the cells in `skip` (refused ones, which wait until they are changed again). */
-export function cellChanges(drafts: RowDrafts, skip: ReadonlySet<string> = new Set()): LeadCellChange[] {
-  const out: LeadCellChange[] = []
-  for (const [key, draft] of Object.entries(drafts)) {
-    const field = CELL_FIELDS[key as ColumnKey]
-    if (!field || skip.has(key)) continue
-    out.push({ field, from: draft.from, to: draft.to } as LeadCellChange)
-  }
-  return out
+export function cellChanges(drafts: RowDrafts, skip?: ReadonlySet<string>): LeadCellChange[] {
+  return changesOf(CELL_FIELDS, drafts, skip)
 }
 
 /** The column of a database field. */
 export function columnOfField(field: LeadCellField): ColumnKey {
   return (Object.keys(CELL_FIELDS) as ColumnKey[]).find((key) => CELL_FIELDS[key] === field)!
-}
-
-/** Whether a student's changes move stream seats (Class, Day or boarding, Gender), so they save one student at a time. */
-export function movesSeats(changes: readonly LeadCellChange[]): boolean {
-  return changes.some((change) => change.field === "class_name" || change.field === "day_or_boarding" || change.field === "gender")
-}
-
-/** "ASHA M.": a staff member's first name and the first letter of their last, in capitals (prototype v10). */
-export function shortStaffName(fullName: string): string {
-  const words = fullName.trim().toUpperCase().split(/\s+/).filter(Boolean)
-  if (words.length <= 1) return words[0] ?? ""
-  return `${words[0]} ${words[words.length - 1][0]}.`
 }

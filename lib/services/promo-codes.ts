@@ -60,7 +60,8 @@ export type PromoWriteError =
 
 type DbError = { message: string; code?: string; details?: string | null }
 
-function promoRefusal(error: DbError): PromoWriteError | null {
+// Also reads the refusals save_promo_cells passes on (promo-cells.ts).
+export function promoRefusal(error: DbError): PromoWriteError | null {
   if (error.message === "code_taken") return "code-taken"
   if (error.message === "ended") return "ended"
   if (error.message === "invalid") {

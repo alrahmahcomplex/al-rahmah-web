@@ -144,7 +144,8 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
     rememberRows(next, () => set({ rows: next, page: pageKeeping(from, next) }))
   }
   const setFilter = (key: string, filter: TableFilter | null) => set({ filters: withFilter(state.filters, key, filter) })
-  const columnOf = (key: string) => columns.find((column) => column.key === key)!
+  // The list's own columns, as its filters read them: the drawn one may hold another value to save by, such as a staff id under a name.
+  const textIn = (key: string, row: Row) => textOf(table.columns.find((column) => column.key === key)!.value(row))
 
   // Hiding a column takes its filter and sort with it, back to how the page opens; a column the address alone shows hides the same way.
   const hideAll = (keys: readonly string[]) => {
@@ -256,9 +257,9 @@ export function useTableList<Row, Column extends StandardColumn<Row>>({
       onSort: (key) => set({ sort: nextSort(state.sort, key) }),
       // A text column's list: the values of the rows the other filters leave; and every value in the list, for the pick.
       listValues: (key) => listedValues(table, key, rows, state, terms),
-      columnValues: (key) => [...new Set(rows.map((row) => textOf(columnOf(key).value(row))))],
+      columnValues: (key) => [...new Set(rows.map((row) => textIn(key, row)))],
       // How many rows a choice would leave, the other filters and the search kept.
-      optionCount: (key, option) => rows.filter((row) => passes(table, row, state, terms, key) && textOf(columnOf(key).value(row)) === option).length,
+      optionCount: (key, option) => rows.filter((row) => passes(table, row, state, terms, key) && textIn(key, row) === option).length,
       arrange: {
         widths: view.widths,
         rowHeight: view.rowHeight,

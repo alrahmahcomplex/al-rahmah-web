@@ -40,10 +40,10 @@ import type { TableEditRules } from "../_table/table-edits"
 import { TableMore, type MoreItem } from "../_table/table-more"
 import { useTableEdits } from "../_table/use-table-edits"
 import { useTableList, useTableState } from "../_table/use-table-page"
-import { changesOf, DETAIL_FIELDS, isDetail } from "../student-cells/cells"
+import { isDetail } from "../student-cells/cells"
 import { readDetails } from "../student-cells/read-details"
 import { useNameSheet } from "../student-cells/use-name-sheet"
-import { cellRefusalText, detailWarning, outOfSightText, tableAnswers } from "../student-cells/words"
+import { detailWarning, outOfSightText, tableAnswers } from "../student-cells/words"
 import { ApplicantSheet, type SheetApplicant } from "./applicant-sheet"
 import { APPLICANT_COLUMNS, applicantsHref, applicantsTable, isLinkList, type ApplicantRow, type ColumnKey } from "./board"
 import { saveApplicantCells } from "./edit-actions"
@@ -51,6 +51,7 @@ import { printApplicants } from "./file-actions"
 import { FullDataSheet } from "./full-data-sheet"
 import { ImportSheet } from "./import-sheet"
 import { recordFromApplicants } from "./record-link"
+import { assigneeEditor, blockedWhy, CELL_FIELDS, cellChanges, checkCell, followUpBounds, mayEdit, needsReason, picksAssignee, refusalText, staffSeeing, type ApplicantEditRights } from "./rules"
 import { assignApplicantAction, loadApplicantSheet } from "./sheet-actions"
 import type { ApplicantSheetAnswer } from "./sheet-view"
 
@@ -60,6 +61,7 @@ const NUMBER_SORT_WORDS = { lowest: "lowest first", highest: "highest first", us
 const APPLIED_SORT_WORDS = { lowest: "oldest first", highest: "newest first", usual: "back to the newest first" }
 const FOLLOW_UP_SORT_WORDS = { lowest: "soonest first", highest: "latest first", usual: "back to the newest first" }
 
+const NO_STAFF: readonly AssignableStaff[] = []
 const LOST: ApplicantSheetAnswer = { status: "failed" }
 const REGISTER_HREF = "/staff/check-in/new"
 
@@ -75,39 +77,48 @@ const LOCK_WHY: Partial<Record<ColumnKey, string>> = {
 }
 
 // What the shared edit mode (_table/use-table-edits.tsx) asks of this page.
-const EDIT_RULES: TableEditRules<ApplicantRow> = {
+const editRules = (today: string, staff: readonly AssignableStaff[]): TableEditRules<ApplicantRow> => ({
+  check: (row, key, get) => checkCell(row, key, get, { today, staff }),
+  // A follow-up's reason, as its own sheet asks for it.
+  reason: { min: 3 },
   named: (row) => ({ name: row.studentName, note: row.admissionNumber }),
   beforeCheck: async (rows) => {
     const reads = await readDetails(rows, (row) => row.id)
-    return ({ row, changes }, key) => ({
-      warn: (isDetail(key) && detailWarning(row, key, changes[key].to, { read: reads.get(row.id), drafted: new Set(Object.keys(changes)) })) || undefined,
-    })
+    return ({ row, changes }, key) => {
+      const found = reads.get(row.id)
+      const read = found && picksAssignee(changes) ? { ...found, assigneeCleared: null } : found
+      return {
+        warn: (isDetail(key) && detailWarning(row, key, changes[key].to, { read, drafted: new Set(Object.keys(changes)) })) || undefined,
+        needsReason: needsReason(key, changes),
+      }
+    }
   },
-  save: async (rows) => {
-    const saved = await saveApplicantCells(rows.map(({ row, changes }) => ({ rowId: row.id, leadId: row.id, interviewId: null, changes: changesOf(DETAIL_FIELDS, changes) })))
+  save: async (rows, reason) => {
+    const saved = await saveApplicantCells(rows.map(({ row, changes }) => ({ rowId: row.id, leadId: row.id, interviewId: null, changes: cellChanges(changes, reason) })))
     if (!saved.ok) return saved
     const nameOf = (id: string) => rows.find(({ row }) => row.id === id)?.row.studentName ?? ""
     return {
       ok: true,
       rows: tableAnswers(saved.rows, {
-        fields: DETAIL_FIELDS,
-        why: (cell) => cellRefusalText(cell, (value) => String(value ?? "Not given")),
+        fields: CELL_FIELDS,
+        why: (cell) => refusalText(cell),
         gone: (id, reason) => (reason === "no_access" ? outOfSightText(nameOf(id)) : "This application could not be found. Reload the page."),
       }),
     }
   },
-}
+})
 
-/** What edit mode needs to know of the person: whether they hold leads.edit, the schools they see, and what a pressed name opens. */
-type Editing = { canEdit: boolean; sees: readonly School[]; openName: (row: ApplicantRow) => void }
+/** What edit mode needs to know of the person: what they may change, the schools they see, the staff they may assign, and what a pressed name opens. */
+type Editing = { rights: ApplicantEditRights; sees: readonly School[]; staff: readonly AssignableStaff[]; openName: (row: ApplicantRow) => void }
 
 // Each column's look, beside its rules in board.ts. The widths are the first paint's, before the values are measured.
-type Look = Omit<StandardColumn<ApplicantRow>, keyof (typeof APPLICANT_COLUMNS)[number]>
+type Look = Omit<StandardColumn<ApplicantRow>, keyof (typeof APPLICANT_COLUMNS)[number]> & Partial<Pick<StandardColumn<ApplicantRow>, "value">>
 
 /** The Applicants columns as the table draws them. */
-export function tableColumns(terms: readonly string[], today: string, { canEdit, sees, openName }: Editing): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
+export function tableColumns(terms: readonly string[], today: string, { rights, sees, staff, openName }: Editing): (StandardColumn<ApplicantRow> & { key: ColumnKey })[] {
   // A class change goes only to the classes of the schools the person sees, as on the record (ADR 0011).
   const seenClasses = LEAD_CLASSES.filter((className) => sees.includes(schoolOfClass(className)))
+  const assignee = assigneeEditor(staff)
   const looks: Record<ColumnKey, Look> = {
     applied: {
       width: 124,
@@ -153,21 +164,28 @@ export function tableColumns(terms: readonly string[], today: string, { canEdit,
     followup: {
       width: 124,
       sortWords: FOLLOW_UP_SORT_WORDS,
-      words: (row) => (row.followUpOn ? formatDate(row.followUpOn) : row.stepUnread ? "" : "None"),
-      cell: (row) => (row.followUpOn ? day(row.followUpOn) : row.stepUnread ? null : quiet("None")),
+      words: (row, value) => (value ? formatDate(String(value)) : row.stepUnread ? "" : "None"),
+      cell: (row, value) => (value ? day(String(value)) : row.stepUnread ? null : quiet("None")),
+      editBounds: () => followUpBounds(today),
     },
     due: {
       width: 108,
       noneLast: true,
       cell: (row) => (row.due === "Overdue" ? <Tag tone="bad">Overdue</Tag> : (row.due ?? (row.stepUnread ? null : quiet("None")))),
     },
-    assignee: { width: 160, sortWords: NAME_SORT_WORDS },
+    assignee: {
+      ...assignee,
+      width: 160,
+      sortWords: NAME_SORT_WORDS,
+      cell: (row, value) => (value ? assignee.words!(row, value) : quiet("Not assigned")),
+    },
   }
   return APPLICANT_COLUMNS.map((column) => ({
     ...column,
     ...looks[column.key],
-    editable: canEdit && (column.key === "student" || isDetail(column.key)),
+    editable: mayEdit(column.key, rights),
     lockWhy: LOCK_WHY[column.key],
+    blockedWhy: (row: ApplicantRow) => blockedWhy(column.key, row),
   }))
 }
 
@@ -180,8 +198,9 @@ export function tableColumns(terms: readonly string[], today: string, { canEdit,
  *
  * The pencil after Filter turns on edit mode (#820), the same as Interviews'
  * (../_table/use-table-edits.tsx): Student, Class, Day or boarding and Gender
- * change in place for staff who hold leads.edit. A link's list keeps its own
- * changes, apart from the year's.
+ * change in place for staff who hold leads.edit, Assignee with leads.assign
+ * and Follow-up with follow_ups.record (#821, rules.ts). A link's list keeps
+ * its own changes, apart from the year's.
  */
 export function ApplicantsBoard({
   year,
@@ -253,22 +272,36 @@ export function ApplicantsBoard({
   const more = useRef<HTMLButtonElement>(null)
   const [sheet, setSheet] = useState<"import" | "full" | null>(null)
   const { open: openNameSheet, sheet: nameSheet } = useNameSheet()
-  const canEdit = permissions.includes("leads.edit")
+  const staff = assignable ?? NO_STAFF
   const columns = useMemo(
-    () => tableColumns(terms, today, { canEdit, sees, openName: (row) => openNameSheet({ rowId: row.id, leadId: row.id, studentName: row.studentName }) }),
-    [terms, today, canEdit, sees, openNameSheet],
+    () =>
+      tableColumns(terms, today, {
+        // Without the list of staff, which couldn't be read, no one can be picked.
+        rights: { details: permissions.includes("leads.edit"), assignee: assignable !== null, followUp: permissions.includes("follow_ups.record") },
+        sees,
+        staff,
+        openName: (row) => openNameSheet({ rowId: row.id, leadId: row.id, studentName: row.studentName }),
+      }),
+    [terms, today, permissions, assignable, staff, sees, openNameSheet],
   )
+  const rules = useMemo(() => editRules(today, staff), [today, staff])
   const edits = useTableEdits({
     storageKey: draftsKey,
     rows,
     columns,
-    rules: EDIT_RULES,
+    rules,
     onStart: () => {
       if (state.open) set({ open: null })
     },
   })
   const list = useTableList({ at: { ...address, set }, columns, rows, savedView, keep: edits.keep, filterNames })
-  const { on } = list
+  const { on, drawn } = list
+  // The staff offered are those who see the class the row has now, a change of it not saved yet included.
+  const { draftsOf } = edits
+  const shownColumns = useMemo(() => {
+    const editOptions = (row: ApplicantRow) => staffSeeing(staff, (draftsOf(row.id)?.class?.to ?? row.className) as LeadClass).map((each) => each.id)
+    return drawn.map((column) => (column.key === "assignee" ? { ...column, editOptions } : column))
+  }, [drawn, staff, draftsOf])
 
   // ---------- the side sheet ----------
 
@@ -276,7 +309,7 @@ export function ApplicantsBoard({
   const openId = state.open
   const openRow = openId ? (rows.find((row) => row.id === openId) ?? null) : null
   // The staff who may be assigned an applicant in this class.
-  const seeing = (className: LeadClass) => assignable?.filter((each) => each.classes.includes(className)) ?? null
+  const seeing = (className: LeadClass) => assignable && staffSeeing(assignable, className)
   // A sibling opened from the sheet may be in another year, so not in the rows.
   const [member, setMember] = useState<SheetApplicant | null>(null)
   const [answer, setAnswer] = useState<{ id: string; answer: ApplicantSheetAnswer } | null>(null)
@@ -364,7 +397,7 @@ export function ApplicantsBoard({
             rows={rows}
             wholeCount={linkList ? yearCount : rows.length}
             state={state}
-            shown={list.drawn.map((column) => column.key)}
+            shown={drawn.map((column) => column.key)}
             items={items}
             exportPath="/staff/applicants/export"
             printAction={printApplicants}
@@ -406,6 +439,7 @@ export function ApplicantsBoard({
 
         <StandardTable
           {...list.tableProps}
+          columns={shownColumns}
           label={`Applicants for ${year}`}
           rowKey={rowKey}
           today={today}

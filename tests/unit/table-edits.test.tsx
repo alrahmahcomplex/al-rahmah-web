@@ -146,6 +146,17 @@ describe("edit mode on a page", () => {
     expect(edits.draftsOf("b")).toBeUndefined()
   })
 
+  it("closes the check once the last change left to save leaves the list with its row", async () => {
+    const { rerender } = render(<Page note={{ needsReason: true }} />)
+    put(change("a", "room", "R7"), change("b", "room", "R8"))
+    save.mockResolvedValueOnce(answers({ id: "a", status: "done", cells: { room: "saved" } }, { id: "b", status: "not_tried" }))
+    await saveAll("The family asked.")
+    await waitFor(() => expect(button("Save 1 change").disabled).toBe(false))
+    rerender(<Page note={{ needsReason: true }} rows={[ROWS[0]]} />)
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(edits.draftsOf("b")).toBeUndefined()
+  })
+
   it("locks the columns a person may not change, with why, and offers nothing to someone who may change none", () => {
     const { rerender } = render(<Page columns={ONE} />)
     act(() => edits.pencil.onChange(true))

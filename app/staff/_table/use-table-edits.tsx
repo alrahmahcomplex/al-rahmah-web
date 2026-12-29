@@ -41,7 +41,7 @@ export type TableEdits<Row> = {
   panel: ReactNode
   /** Turns edit mode on and puts a file's changes in the table, for Save to check. */
   put: (changes: readonly DraftChange[]) => void
-  /** A row's changes not saved yet. */
+  /** A row's changes not saved yet. The same function until the list changes. */
   draftsOf: (id: string) => RowDrafts | undefined
 }
 
@@ -153,6 +153,7 @@ export function useTableEdits<Row extends { id: string }>({
   }
 
   const edit: TableEditing<Row> = { store, check: rules.check, afterEdit: rules.afterEdit, refused: refusedWhy, onEdit, columns }
+  const draftsOf = useCallback((id: string) => store.row(id), [store])
   const keep = useCallback((row: Row) => drafted.has(row.id), [drafted])
 
   return {
@@ -165,6 +166,6 @@ export function useTableEdits<Row extends { id: string }>({
       <EditMode store={store} rows={rows} columns={columns} edit={edit} rules={rules} editing={editing} refused={refused} setRefused={setRefused} waiting={waiting} onWaitingDone={() => setWaiting(null)} />
     ),
     put,
-    draftsOf: (id) => store.row(id),
+    draftsOf,
   }
 }

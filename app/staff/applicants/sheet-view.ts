@@ -8,6 +8,9 @@ import type { SiblingGroupView } from "./[id]/sibling-read"
 // What the Applicants side sheet is given for one applicant (sheet-actions).
 // Plain data, so it crosses from the server action to the sheet.
 
+/** Why someone can't be assigned an applicant: their role isn't one the person manages, or doesn't see the applicant's class. */
+export const NOT_ASSIGNABLE = "You can assign only the staff your role manages."
+
 export type ApplicantSheetFee =
   | { state: "failed" }
   | { state: "no-schedule"; year: number }

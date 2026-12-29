@@ -355,7 +355,9 @@ grant execute on function public.save_lead_cells(uuid, uuid, jsonb) to authentic
 -- may see who changed this one cell (owner, 2026-12-22). Fields as
 -- save_lead_cells takes them; `interview_id` names the interview for its
 -- cells and must be the student's. An assignee's value is their name. A
--- follow-up also changes when a contact is recorded or its date is replaced.
+-- follow-up also changes when its date is replaced, and when a contact is
+-- recorded: the value is then the next follow-up's date, or null when the
+-- contact left none.
 create or replace function public.lead_cell_change(lead_id uuid, interview_id uuid, field text)
 returns jsonb
 language plpgsql
@@ -401,7 +403,15 @@ begin
 
     if has_own_rows then
         select a.created_at, a.actor_kind, s.full_name,
-               a.new_values -> case when lead_cell_change.field = 'assignee' then 'assignee' else 'due_on' end as value
+               case
+                   when lead_cell_change.field = 'assignee' then a.new_values -> 'assignee'
+                   when a.table_name = 'follow_up_records' then (
+                       select to_jsonb(f.due_on)
+                       from public.follow_ups f
+                       where f.id = (a.new_values ->> 'next_follow_up_id')::uuid
+                   )
+                   else a.new_values -> 'due_on'
+               end as value
         into entry
         from public.audit_log a
         left join public.staff_members s on s.id = a.actor_staff_id

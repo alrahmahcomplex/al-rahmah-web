@@ -12,8 +12,8 @@ import { readNameDetails, readSaveCheck } from "@/app/staff/student-cells/read-a
 import type { Permission } from "@/lib/permissions"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { assignApplicant } from "@/lib/services/applicant-assignees"
-import { changeFollowUpDate, scheduleFollowUp } from "@/lib/services/follow-ups"
-import type { LeadCellChange } from "@/lib/services/lead-cells"
+import { changeFollowUpDate, recordFollowUp, scheduleFollowUp, type RecordOutcome } from "@/lib/services/follow-ups"
+import { getCellChange, type LeadCellChange } from "@/lib/services/lead-cells"
 
 import { asSystem, createThrowawayStaff, signedIn } from "../support/db"
 import { leadWithCode } from "../support/discount-codes"
@@ -179,7 +179,7 @@ describe("changing Assignee and Follow-up", () => {
 
   test("refuses a cell someone changed since, and says who, when and what it says now", async () => {
     const id = await studentIn("STD 2")
-    const colleague = await createThrowawayStaff(["leads.view", "leads.assign", "follow_ups.record"])
+    const colleague = await createThrowawayStaff(["leads.view", "leads.assign", "leads.decline", "follow_ups.record"])
     const clerk = await createThrowawayStaff(["leads.view"])
     await manages(colleague, clerk)
     const theirs = await signedIn(colleague)
@@ -197,6 +197,16 @@ describe("changing Assignee and Follow-up", () => {
     expect(await cellsOf(saving(id, { field: "follow_up_on", from: inDays(5), to: inDays(6), reason: "Moved." }))).toEqual({ follow_up_on: { ...refused("stale"), now: inDays(7), changedBy } })
     expect(await assigneeOf(id)).toBe(clerk.id)
     expect((await plansOf(id)).map((plan) => plan.due_on)).toEqual([inDays(5), inDays(7)])
+
+    // A contact changes the cell too: to the next date it plans, or to none.
+    const contact = async (outcome: RecordOutcome) => {
+      const open = (await plansOf(id)).at(-1)!
+      const recorded = await recordFollowUp(theirs, id, { followUpId: open.id, comment: "Called the family.", method: "Phone call", contactedBy: colleague.id, contactedAt: new Date().toISOString(), outcome })
+      expect(recorded).toMatchObject({ ok: true })
+      return getCellChange(theirs, id, null, "follow_up_on")
+    }
+    expect(await contact({ kind: "next_date", dueOn: inDays(4) })).toMatchObject({ ok: true, data: { staffName: colleague.name, value: inDays(4) } })
+    expect(await contact({ kind: "lead_declined", reason: "Fees or cost" })).toMatchObject({ ok: true, data: { staffName: colleague.name, value: null } })
   })
 
   test("refuses a new date without a reason of 3 characters, a day the sheet refuses, and an emptied one", async () => {

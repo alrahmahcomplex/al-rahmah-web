@@ -10,7 +10,7 @@ import { isId, MOST_ROWS, saveStudentCells } from "../student-cells/save"
 import type { EnrolmentAsk } from "./enrolment-end"
 
 // Calls of up to MOST_ENROLMENT_ENDS students at once.
-const AT_ONCE = 2
+const AT_ONCE = 4
 
 /** Saves the Enrollments table's changed cells (#827). A change that would end a student's enrolment is refused by the database. */
 export async function saveEnrollmentTable(rows: CellSaveRow[]): Promise<SaveCellsOutcome> {

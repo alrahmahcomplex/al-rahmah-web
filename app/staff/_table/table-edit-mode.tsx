@@ -76,6 +76,12 @@ export default function EditMode<Row extends { id: string }>({ store, rows, colu
     return row && Object.keys(changes).length > 0 ? [{ row, changes }] : []
   })
 
+  // The check closes once nothing in it is left to save, such as when the last row it waited on left the list.
+  if (dialog === "check" && !saving && landed === null && sendable.length === 0) {
+    setDialog(null)
+    setAfter(null)
+  }
+
   const asking = waiting !== null || leaving !== null
   const close = () => {
     keepEditing()
@@ -146,6 +152,8 @@ export default function EditMode<Row extends { id: string }>({ store, rows, colu
     if (!landed || refreshing) return
     for (const { id, key } of landed.drop) store.drop(id, key)
     for (const id of landed.gone) store.drop(id)
+    // So do the changes of a row that left the list as it was read again.
+    for (const id of Object.keys(store.get())) if (!rows.some((row) => row.id === id)) store.drop(id)
     /* eslint-disable react-hooks/set-state-in-effect -- the save's answer, once the rows it changed are read again */
     setLanded(null)
     if (!landed.stay) {
@@ -161,7 +169,7 @@ export default function EditMode<Row extends { id: string }>({ store, rows, colu
     toast(landed.toast, { tone: landed.tone })
     // What waited goes on only when nothing is left, so the leave guard lets it go.
     if (landed.after && store.count() === 0) landed.after()
-  }, [landed, refreshing, store, setRefused])
+  }, [landed, refreshing, store, setRefused, rows])
 
   return (
     <>

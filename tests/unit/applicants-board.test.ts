@@ -253,7 +253,7 @@ describe("Filtered by", () => {
     mocks.year.mockResolvedValue({ ok: true, data: [...APPLICANTS, applicant(8, { status: "Declined", closed: true, parent: null })] })
     const { rows } = await readRows(["leads.view", "leads.export"])
     const empty = rows.find((row) => row.id === idOf(8))!
-    const columns = tableColumns([], "2026-12-29", { canEdit: false, sees: [], openName: () => {} }).filter((column) => column.type === "text" && column.value(empty) === null)
+    const columns = tableColumns([], "2026-12-29", { rights: { details: false, assignee: false, followUp: false }, sees: [], staff: [], openName: () => {} }).filter((column) => column.type === "text" && column.value(empty) === null)
     expect(columns.map(({ label }) => label)).toEqual(["Parent", "Parent mobile", "WhatsApp", "Referral", "Next step", "Assignee"])
     for (const column of columns) {
       const drawn = column.cell ? renderToStaticMarkup(createElement("p", null, column.cell(empty, ""))).replace(/<[^>]+>/g, "") : column.noneLabel

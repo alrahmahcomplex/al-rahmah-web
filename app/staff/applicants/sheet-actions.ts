@@ -20,7 +20,7 @@ import { checkInRouteFor } from "../check-in/route-to"
 import { custodianFamilyHref } from "../family/model"
 import { custodianHasOthers } from "../family/reads"
 import { requireStaff } from "../session"
-import type { ApplicantSheetAnswer } from "./sheet-view"
+import { NOT_ASSIGNABLE, type ApplicantSheetAnswer } from "./sheet-view"
 
 /**
  * What the Applicants side sheet shows for one applicant, read when a row
@@ -112,7 +112,7 @@ const ASSIGN_WORDS: Record<AssignError, string> = {
   forbidden: "You can't assign applicants. Ask the Super Admin if you need to.",
   "not-found": "This application can't be found. It may have been removed.",
   closed: "This application is closed, so it can't be assigned.",
-  "not-assignable": "You can assign only the staff your role manages.",
+  "not-assignable": NOT_ASSIGNABLE,
   unavailable: "The assignee could not be saved. Try again in a moment.",
 }
 

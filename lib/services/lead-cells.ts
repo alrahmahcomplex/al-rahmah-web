@@ -19,13 +19,20 @@ export type LeadCellValues = {
   result: InterviewResult | null
   score: number | null
   interview_fee: InterviewFeeStatus
+  // A staff member's id, or null when not assigned.
+  assignee: string | null
+  // The open follow-up's date, or null when none is planned.
+  follow_up_on: string | null
 }
 
 export type LeadCellField = keyof LeadCellValues
 
 // One changed cell: what the screen showed (`from`) and the new value.
 export type LeadCellChange = {
-  [F in LeadCellField]: { field: F; from: LeadCellValues[F]; to: LeadCellValues[F] }
+  [F in LeadCellField]: { field: F; from: LeadCellValues[F]; to: LeadCellValues[F] } & (F extends "follow_up_on"
+    ? // Why an open follow-up moves to another date, 3 to 500 characters. A first follow-up takes none.
+      { reason?: string | null }
+    : unknown)
 }[LeadCellField]
 
 export type CellRefusal =
@@ -48,9 +55,10 @@ export type CellOutcome =
       outcome: "refused"
       code: CellRefusal
       // For invalid: the save's own refusal, such as score_out_of_range,
-      // date_before_registration or incomplete.
+      // date_before_registration, incomplete or not_assignable; for a
+      // follow-up, what was refused of it: due_on or reason.
       reason?: string
-      // For stale: the value now, for a caller with leads.view.
+      // For stale: the value now, for a caller with leads.view; an assignee by name.
       now?: unknown
     }
 
@@ -66,10 +74,10 @@ export type SaveCellsError = "forbidden" | "not_found" | "invalid" | "unavailabl
 // Saves one student's changed cells. `interviewId` is the interview row the
 // cells sit on, and may be null when no interview cell changed. Each group of
 // cells (Day or boarding; Gender; Interviewed, Result and Score; Interview
-// fee; Class) saves whole or not at all, so the answer can mix saved and
-// refused cells. Each group needs today's permission: leads.edit,
-// interviews.record (and visits.record for an Applied student) or
-// interview_payments.record.
+// fee; Class; Assignee; Follow-up) saves whole or not at all, so the answer
+// can mix saved and refused cells. Each group needs today's permission:
+// leads.edit, interviews.record (and visits.record for an Applied student),
+// interview_payments.record, leads.assign or follow_ups.record.
 export async function saveLeadCells(
   supabase: SupabaseClient,
   leadId: string,
@@ -146,7 +154,7 @@ export type CellChange = {
   actorKind: string
   // The staff member's name, or null when no staff member made it.
   staffName: string | null
-  // The value it was given, as the database stores it.
+  // The value it was given, as the database stores it; an assignee by name.
   value: unknown
 }
 

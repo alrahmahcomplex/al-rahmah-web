@@ -44,8 +44,12 @@ function validValue(field: LeadCellField, value: unknown): boolean {
   if (value === null) return true
   if (field === "score") return typeof value === "number" && Number.isFinite(value)
   if (typeof value !== "string" || value.length === 0 || value.length > 40) return false
-  return field !== "interviewed_on" || DAY.test(value)
+  if (field === "assignee") return isId(value)
+  return (field !== "interviewed_on" && field !== "follow_up_on") || DAY.test(value)
 }
+
+/** A follow-up's reason: words, or none; only a follow-up has one. The database says how long it must be. */
+const validReason = (field: LeadCellField, reason: unknown) => reason === undefined || reason === null || (field === "follow_up_on" && typeof reason === "string" && reason.length <= 1000)
 
 function rowsOf(input: unknown, { fields: allowed, interviews }: CellTable): CellSaveRow[] | null {
   if (!Array.isArray(input) || input.length === 0 || input.length > MOST_ROWS) return null
@@ -60,16 +64,16 @@ function rowsOf(input: unknown, { fields: allowed, interviews }: CellTable): Cel
     const fields = new Set<string>()
     for (const change of changes as unknown[]) {
       if (!change || typeof change !== "object") return null
-      const { field, from, to } = change as Record<string, unknown>
+      const { field, from, to, reason } = change as Record<string, unknown>
       if (!allowed.includes(field as LeadCellField) || fields.has(field as string)) return null
-      if (!validValue(field as LeadCellField, from) || !validValue(field as LeadCellField, to)) return null
+      if (!validValue(field as LeadCellField, from) || !validValue(field as LeadCellField, to) || !validReason(field as LeadCellField, reason)) return null
       fields.add(field as string)
     }
     rows.push({
       rowId,
       leadId,
       interviewId: interviewId as string | null,
-      changes: (changes as LeadCellChange[]).map(({ field, from, to }) => ({ field, from, to }) as LeadCellChange),
+      changes: (changes as (LeadCellChange & { reason?: string | null })[]).map(({ field, from, to, reason }) => ({ field, from, to, ...(reason ? { reason } : {}) }) as LeadCellChange),
     })
   }
   return rows

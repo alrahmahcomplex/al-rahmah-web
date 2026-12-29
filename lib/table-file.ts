@@ -93,15 +93,18 @@ export type PaperPart = { columns: number[]; shares: number[] }
  * side of a cell's text together, and `room` the width of a page.
  */
 export function fitPaper(widths: readonly number[], { pad, room, repeat }: { pad: number; room: number; repeat?: number }): { size: number; parts: PaperPart[] } {
-  // A column too wide for a page of its own is cut off there: more pages would not help it.
-  const least = (width: number) => width * PAGE_TEXT.least + pad
-  const cap = (width: number, most: number) => Math.min(width, (most - pad) / PAGE_TEXT.least)
-  const named = repeat === undefined ? 0 : least(cap(widths[repeat], room / 2))
-  const capped = widths.map((width, at) => cap(width, at === repeat ? room / 2 : room - named))
-  const wide = (columns: readonly number[], size: number) => columns.reduce((sum, at) => sum + capped[at] * size + pad, 0)
-
   const whole = widths.map((_, at) => at)
-  const tooWide = (columns: readonly number[]) => wide(columns, PAGE_TEXT.least) > room
+  let drawn = widths
+  const wide = (columns: readonly number[], size: number) => columns.reduce((sum, at) => sum + drawn[at] * size + pad, 0)
+  // A page filled exactly by a column cut to it may come out a hair over the sum.
+  const tooWide = (columns: readonly number[]) => wide(columns, PAGE_TEXT.least) > room + 0.01
+  if (tooWide(whole)) {
+    // On more than one page, a column too wide for the room beside the name is cut off there: still more pages would not help it.
+    const cap = (width: number, most: number) => Math.min(width, (most - pad) / PAGE_TEXT.least)
+    const named = repeat === undefined ? 0 : cap(widths[repeat], room / 2) * PAGE_TEXT.least + pad
+    drawn = widths.map((width, at) => cap(width, at === repeat ? room / 2 : room - named))
+  }
+
   let pages = [whole]
   for (let count = 2; count <= whole.length && pages.some(tooWide); count += 1) pages = splitColumns(whole, count, repeat, (columns) => wide(columns, PAGE_TEXT.least))
 

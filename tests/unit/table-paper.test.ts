@@ -16,6 +16,8 @@ describe("the columns of a page", () => {
     expect(fitPaper([20, 20, 20], { ...PAGE, repeat: 0 })).toMatchObject({ size: 12, parts: [{ columns: [0, 1, 2] }] })
     // 3 × (32 × 10 + 10) = 990.
     expect(fitPaper([32, 32, 32], { ...PAGE, repeat: 0 })).toMatchObject({ size: 10, parts: [{ columns: [0, 1, 2] }] })
+    // A long name keeps its whole width: 90 × 10.75 + 2 × 10 = 987.5.
+    expect(fitPaper([80, 10], { ...PAGE, repeat: 0 })).toMatchObject({ size: 10.75, parts: [{ columns: [0, 1], shares: [870 / 987.5, 117.5 / 987.5] }] })
     // Exactly full at the smallest text.
     expect(columnsOf(fitPaper([50, 50, 50], { ...PAGE, room: 1380, repeat: 0 }))).toEqual([[0, 1, 2]])
   })

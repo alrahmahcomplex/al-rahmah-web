@@ -836,6 +836,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { enrollment_year: "2027", page_limit: "1000", page_offset: "0" },
     agent: { refused: "forbidden" },
   },
+  // Which of an unsaved Class and Day or boarding would end the enrolment (#827): leads.edit.
+  "public.enrollment_change_ends(lead_id uuid, class_name text, day_or_boarding text)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", class_name: "'STD 3'", day_or_boarding: "null" },
+    agent: { refused: "not_permitted" },
+  },
   // The Enrollments page (#825): leads.view; the money only with payments.view.
   "public.enrollment_year_counts()": {
     roles: ["authenticated"],
@@ -1452,6 +1458,15 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: {
       lead_id: "'1ead0000-0000-4000-8000-000000000501'",
       interview_id: "'1e7e0000-0000-4000-8000-000000000501'",
+      changes: '\'[{"field": "day_or_boarding", "from": "Day", "to": "Boarding"}]\'::jsonb',
+    },
+    agent: { refused: "not_permitted" },
+  },
+  // The Enrollments table's save (#827): leads.edit.
+  "public.save_enrollment_cells(lead_id uuid, changes jsonb)": {
+    roles: ["authenticated"],
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000501'",
       changes: '\'[{"field": "day_or_boarding", "from": "Day", "to": "Boarding"}]\'::jsonb',
     },
     agent: { refused: "not_permitted" },

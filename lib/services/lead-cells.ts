@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 
 import type { InterviewFeeStatus, InterviewResult } from "./interviews"
 import type { DayOrBoarding, LeadClass, StudentGender } from "./leads"
@@ -46,6 +46,9 @@ export type CellRefusal =
   | "invalid"
   // Another cell saved with it was refused.
   | "partner_refused"
+  // A Class or Day or boarding that would end the enrolment, from the
+  // Enrollments table only (saveEnrollmentCells).
+  | "ends_enrolment"
   | "failed"
 
 export type CellOutcome =
@@ -84,7 +87,19 @@ export async function saveLeadCells(
   interviewId: string | null,
   changes: LeadCellChange[],
 ): Promise<Result<SavedCells, SaveCellsError> | NoAccess> {
-  const { data, error } = await supabase.rpc("save_lead_cells", { lead_id: leadId, interview_id: interviewId, changes })
+  return savedCells(await supabase.rpc("save_lead_cells", { lead_id: leadId, interview_id: interviewId, changes }))
+}
+
+// Saves one student's changed Class, Day or boarding and Gender from the
+// Enrollments table (#827), as saveLeadCells does, except that a Class or Day
+// or boarding that would end the enrolment of a student who is Enrolled now
+// is refused with ends_enrolment, and nothing of it is written. The refusal
+// never holds an amount. Needs leads.edit.
+export async function saveEnrollmentCells(supabase: SupabaseClient, leadId: string, changes: LeadCellChange[]): Promise<Result<SavedCells, SaveCellsError> | NoAccess> {
+  return savedCells(await supabase.rpc("save_enrollment_cells", { lead_id: leadId, changes }))
+}
+
+function savedCells({ data, error }: { data: unknown; error: PostgrestError | null }): Result<SavedCells, SaveCellsError> | NoAccess {
   const denied = noAccess(error)
   if (denied) return denied
   if (error) {
@@ -146,6 +161,30 @@ export async function previewLeadFee(
       assigneeCleared: row.assignee_cleared ?? null,
     },
   }
+}
+
+export type EnrolmentCell = "class_name" | "day_or_boarding"
+export type EnrolmentEndError = "forbidden" | "not_found" | "invalid" | "unavailable"
+
+// Which of an unsaved Class and Day or boarding saveEnrollmentCells would
+// refuse for ending the student's enrolment, writing nothing. Needs
+// leads.edit, not payments.view: the answer never holds an amount.
+export async function previewEnrolmentEnd(
+  supabase: SupabaseClient,
+  leadId: string,
+  { className, dayOrBoarding }: { className: LeadClass; dayOrBoarding: DayOrBoarding },
+): Promise<Result<EnrolmentCell[], EnrolmentEndError> | NoAccess> {
+  const { data, error } = await supabase.rpc("enrollment_change_ends", { lead_id: leadId, class_name: className, day_or_boarding: dayOrBoarding })
+  const denied = noAccess(error)
+  if (denied) return denied
+  if (error) {
+    if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
+    if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not_found" }
+    if (error.message === "invalid") return { ok: false, error: "invalid" }
+    console.error("Could not check whether a change ends the enrolment", error)
+    return { ok: false, error: "unavailable" }
+  }
+  return { ok: true, data: data as EnrolmentCell[] }
 }
 
 export type CellChange = {

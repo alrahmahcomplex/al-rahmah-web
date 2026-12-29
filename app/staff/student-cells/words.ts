@@ -41,6 +41,12 @@ export function detailWarning(
   return `Leaves stream ${seatName(seat)} (${seat.takes} only). The seat moves to a stream that takes ${wanted.toLowerCase()}.`
 }
 
+/** Why the Enrollments table refuses a change that would end the student's enrolment (#827). */
+export const ENDS_ENROLMENT = {
+  class: "This class ends the enrolment. Change it on the record.",
+  boarding: "Boarding ends the enrolment. Change it on the record.",
+} as const
+
 /** Why a save refused a student's cell, in red under it. `shown` writes the value a colleague gave it. */
 export function cellRefusalText(cell: RefusedCell, shown: (value: unknown) => string, today?: string): string {
   switch (cell.code) {
@@ -54,6 +60,8 @@ export function cellRefusalText(cell: RefusedCell, shown: (value: unknown) => st
       return "This change would make the student a duplicate of another application."
     case "invalid":
       return "This value can’t be saved. Check it and try again."
+    case "ends_enrolment":
+      return ENDS_ENROLMENT[cell.field === "class_name" ? "class" : "boarding"]
     case "partner_refused":
       return "Not saved. Try again in a moment."
     case "failed":
@@ -78,7 +86,8 @@ export function tableAnswers(
       if (cell.outcome === "saved") return "saved"
       // A moment's failure: the change stays to save again.
       if (cell.code === "failed") return "left"
-      return cell.code === "partner_refused" ? { why: why(cell, row.cells), partner: true as const } : { why: why(cell, row.cells) }
+      // Refused for what it does with the row's other change, so changing either sends it again.
+      return cell.code === "partner_refused" || cell.code === "ends_enrolment" ? { why: why(cell, row.cells), partner: true as const } : { why: why(cell, row.cells) }
     }
     return { id, status: "done", cells: Object.fromEntries(row.cells.map((cell) => [keyOf(cell.field), answerOf(cell)])) }
   })

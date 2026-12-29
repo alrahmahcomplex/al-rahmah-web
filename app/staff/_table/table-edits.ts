@@ -14,7 +14,7 @@ export type CellAnswer =
   | "saved"
   /** A moment's failure: the change stays, to save again. */
   | "left"
-  /** Refused, with why; it stays red until it is changed again. `partner`: refused only because a cell saved with it was. */
+  /** Refused, with why; it stays red until it is changed again. `partner`: refused for a cell saved or judged with it, so changing that one sends it again. */
   | { why: string; partner?: true }
 
 /** What a save did with one row, by the row's `id`. */
@@ -44,12 +44,12 @@ export type TableEditRules<Row> = {
    * made; or the saved value twice.
    */
   afterEdit?: (row: Row, key: string, to: CellValue, get: CellGetter, held: (key: string) => Draft) => DraftChange[]
-  /** The columns that save whole or not at all, such as a result with its date and score. */
+  /** The columns that save or are judged together, such as a result with its date and score: changing one sends again those refused as its `partner`. */
   together?: readonly string[]
   /** The row in the Save check: its name, and a quiet note after it. */
   named: (row: Row) => Pick<SaveCheckRow, "name" | "note">
-  /** Read as Save is pressed, before the check opens: gives what each change's line adds. It must not throw. */
-  beforeCheck?: (rows: readonly EditedRow<Row>[]) => Promise<(edited: EditedRow<Row>, key: string) => ChangeNote>
+  /** Read as Save is pressed, before the check opens: gives what each change's line adds, or null when it found a cell that `check` now calls wrong, so the check stays shut. It must not throw. */
+  beforeCheck?: (rows: readonly EditedRow<Row>[]) => Promise<((edited: EditedRow<Row>, key: string) => ChangeNote) | null>
   /** The save. `reason` is what the Save check's box holds, or null when no change needed one. */
   save: (rows: readonly EditedRow<Row>[], reason: string | null) => Promise<SaveAnswer>
   /** The fewest and most characters a reason takes. */

@@ -144,7 +144,7 @@ export function useTableEdits<Row extends { id: string }>({
     }
   }
 
-  // Changing a refused cell again sends it again, with the cells refused only because it was; a cell refused on its own waits until it is changed too.
+  // Changing a refused cell again sends it again, with the cells refused as its partners; a cell refused on its own waits until it is changed too.
   const onEdit = (id: string, key: string) => {
     const cells = refused[id]
     if (!cells) return

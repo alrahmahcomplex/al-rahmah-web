@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   title: pageTitle("Promo codes"),
 }
 
+// Saving the table's cells runs on this page.
+export const maxDuration = 60
+
 // Promo codes: school codes for campaigns and groups, with a name and an
 // amount off the interview fee, never an agent and never commission. Every
 // staff member who reads applicants sees them; discount_codes.manage

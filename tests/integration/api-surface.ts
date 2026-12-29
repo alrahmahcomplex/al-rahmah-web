@@ -2110,6 +2110,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "not_permitted" },
   },
+  // Saving the Promo codes table's cells (#823).
+  "public.save_promo_cells(promo_id uuid, changes jsonb, reason text)": {
+    roles: ["authenticated"],
+    setup: "insert into public.promo_codes (id, code, name, amount) values ('9c000000-0000-4000-8000-000000000001', 'SAMPLE01', 'Sample promo', 5000)",
+    args: {
+      promo_id: "'9c000000-0000-4000-8000-000000000001'",
+      changes: '\'[{"field": "amount", "from": 5000, "to": 6000}]\'::jsonb',
+      reason: "'A sample reason'",
+    },
+    agent: { refused: "not_permitted" },
+  },
   "public.set_promo_code_state(id uuid, state text, reason text)": {
     roles: ["authenticated"],
     setup: "insert into public.promo_codes (id, code, name, amount) values ('9c000000-0000-4000-8000-000000000001', 'SAMPLE01', 'Sample promo', 5000)",
@@ -3339,6 +3350,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.edit_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, code text)": {
     category: "no_student_data",
     reason: "an agent's details; a refusal says only how many applicants carry the code",
+  },
+  "public.save_promo_cells(promo_id uuid, changes jsonb, reason text)": {
+    category: "no_student_data",
+    reason: "a Promo code's details, without the count of students update_promo_code gives",
   },
   "public.save_agent_cells(agent_id uuid, changes jsonb, reason text)": {
     category: "no_student_data",

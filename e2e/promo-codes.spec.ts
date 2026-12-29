@@ -37,6 +37,38 @@ test("a code is found, paused from its sheet, and the search stays", async ({ pa
   await expect(page.getByRole("searchbox", { name: /Search the Promo codes/ })).toHaveValue(code)
 })
 
+// Edit mode (#823). How it treats a colleague's change, refusals and leaving is Interviews' own mode, covered by interviews-edit.spec.ts.
+test("a name and a discount change in the table, wait for the Save check and its reason, and are saved with the fee after them", async ({ page }) => {
+  const { code, id } = await makeCode()
+  const cell = (key: string) => page.locator(`tr[data-row="${id}"] [data-cell="${key}"]`)
+  const type = async (key: string, text: string) => {
+    await cell(key).click()
+    await cell(key).getByRole("textbox").fill(text)
+    await page.keyboard.press("Enter")
+  }
+
+  await signInOnce(page, MANAGER.email, MANAGER.password)
+  await page.goto(`/staff/promo-codes?q=${code}`)
+  await expect(page.locator("tr[data-row]")).toHaveCount(1)
+  await page.getByRole("button", { name: "Edit the table" }).click()
+  await type("name", "Open day")
+  await type("discount", "20,000")
+
+  await page.getByRole("button", { name: "Save changes" }).click()
+  const check = page.getByRole("dialog", { name: "Check your 2 changes" })
+  const save = check.getByRole("button", { name: "Save 2 changes" })
+  await expect(save).toBeDisabled()
+  await check.getByRole("textbox", { name: "Reason" }).fill("A sample reason")
+  await save.click()
+  await expect(page.getByText("2 changes saved.", { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(cell("fee")).toContainText("TZS 30,000")
+
+  await page.reload()
+  await expect(cell("name")).toContainText("Open day")
+  await expect(cell("discount")).toContainText("TZS 20,000")
+  await expect(cell("fee")).toContainText("TZS 30,000")
+})
+
 test("staff who can't manage discounts open a code but can't make or change one", async ({ page }) => {
   const { code, id } = await makeCode()
   await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)

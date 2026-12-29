@@ -39,9 +39,9 @@ const NONE = columnsFor([])
 let edits: TableEdits<Pupil>
 const save = vi.fn<TableEditRules<Pupil>["save"]>()
 
-function Page({ list = "one", columns = BOTH, rows = ROWS, note = {} }: { list?: string; columns?: StandardColumn<Pupil>[]; rows?: Pupil[]; note?: ChangeNote }) {
+function Page({ list = "one", columns = BOTH, rows = ROWS, note = {}, afterEdit }: { list?: string; columns?: StandardColumn<Pupil>[]; rows?: Pupil[]; note?: ChangeNote; afterEdit?: TableEditRules<Pupil>["afterEdit"] }) {
   // eslint-disable-next-line react-hooks/globals -- read by the tests, after each draw
-  edits = useTableEdits({ storageKey: `drafts:${list}`, rows, columns, rules: { named: (row) => ({ name: row.name }), beforeCheck: async () => () => note, save, reason: { min: 3 } } })
+  edits = useTableEdits({ storageKey: `drafts:${list}`, rows, columns, rules: { named: (row) => ({ name: row.name }), beforeCheck: async () => () => note, afterEdit, save, reason: { min: 3 } } })
   return (
     <>
       {edits.panel}
@@ -171,6 +171,23 @@ describe("edit mode on a page", () => {
     rerender(<Page columns={NONE} />)
     expect(edits.canEdit).toBe(false)
     expect(edits.editing).toBe(false)
+  })
+
+  it("tells a change what the cell held until now, a change waiting in it included, so another cell can follow it", () => {
+    const held: unknown[] = []
+    const afterEdit: TableEditRules<Pupil>["afterEdit"] = (_, key, to, __, was) => {
+      held.push([key, was(key), to])
+      return []
+    }
+    render(<Page afterEdit={afterEdit} />)
+    act(() => edits.pencil.onChange(true))
+    for (const to of ["R7", "R8"]) {
+      fireEvent.click(document.querySelector('[data-row="a"] [data-cell="room"]')!)
+      const box = screen.getByRole("textbox")
+      fireEvent.change(box, { target: { value: to } })
+      fireEvent.keyDown(box, { key: "Enter" })
+    }
+    expect(held).toEqual([["room", { from: "R1", to: "R1" }, "R7"], ["room", { from: "R1", to: "R7" }, "R8"]])
   })
 
   it("lets go of a kept change to a column the person may no longer change", () => {

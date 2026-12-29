@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 
-import { createDraftStore, useWideScreen, type DraftChange, type DraftStore, type RowDrafts, type StandardColumn, type TableEditing } from "@/components/kit"
+import { createDraftStore, useWideScreen, type Draft, type DraftChange, type DraftStore, type RowDrafts, type StandardColumn, type TableEditing } from "@/components/kit"
 
 import type { EditModeProps } from "./table-edit-mode"
 import type { Refusal, Refused, TableEditRules } from "./table-edits"
@@ -15,6 +15,31 @@ const NONE_REFUSED: Refused = {}
 
 /** Whether a column's changes wait as drafts: the person may change it, and it has no sheet of its own that saves at once. */
 const drafts = <Row,>(column: StandardColumn<Row> | undefined) => !!column?.editable && typeof column.editor !== "function"
+
+/**
+ * The store as the table writes to it. Changing a refused cell drops its
+ * change, works out what the new one brings, then sets them all: `held` still
+ * gives the dropped change until that set, and never after it. Save, Discard
+ * and the rest write to the store itself, so nothing they drop is kept.
+ */
+function tableStore(store: DraftStore): { store: DraftStore; held: (id: string, key: string) => Draft | undefined } {
+  let dropped: { id: string; key: string; draft: Draft } | null = null
+  return {
+    store: {
+      ...store,
+      drop: (id, key) => {
+        const draft = key === undefined ? undefined : store.row(id)?.[key]
+        dropped = key !== undefined && draft ? { id, key, draft } : null
+        store.drop(id, key)
+      },
+      set: (changes) => {
+        dropped = null
+        store.set(changes)
+      },
+    },
+    held: (id, key) => store.row(id)?.[key] ?? (dropped?.id === id && dropped.key === key ? dropped.draft : undefined),
+  }
+}
 
 // The drafted rows' ids, as one string, so the board draws again only when a row gains or loses its first change.
 function useDraftedIds(store: DraftStore): ReadonlySet<string> {
@@ -74,6 +99,7 @@ export function useTableEdits<Row extends { id: string }>({
   const wide = useWideScreen()
   const canEditAny = columns.some((column) => column.editable)
   const store = useMemo(() => createDraftStore({ storageKey }), [storageKey])
+  const table = useMemo(() => tableStore(store), [store])
   const drafted = useDraftedIds(store)
   const [editingOn, setEditingOn] = useState(false)
   const editing = editingOn && wide && canEditAny
@@ -152,7 +178,14 @@ export function useTableEdits<Row extends { id: string }>({
     store.set(changes)
   }
 
-  const edit: TableEditing<Row> = { store, check: rules.check, afterEdit: rules.afterEdit, refused: refusedWhy, onEdit, columns }
+  const afterEdit: TableEditing<Row>["afterEdit"] = (row, key, to, get) => {
+    const held = (each: string) => {
+      const saved = columns.find((column) => column.key === each)?.value(row) ?? null
+      return table.held(row.id, each) ?? { from: saved, to: saved }
+    }
+    return rules.afterEdit?.(row, key, to, get, held) ?? []
+  }
+  const edit: TableEditing<Row> = { store: table.store, check: rules.check, afterEdit, refused: refusedWhy, onEdit, columns }
   const draftsOf = useCallback((id: string) => store.row(id), [store])
   const keep = useCallback((row: Row) => drafted.has(row.id), [drafted])
 

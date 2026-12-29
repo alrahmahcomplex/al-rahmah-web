@@ -9,7 +9,7 @@ import type { AgentEditField } from "@/lib/services/agent-edit"
 
 import { editMarketingAgent, type EditAnswer } from "./actions"
 import { codeLine, codeOpen, draftChanged, nameToSend, openDraft, typeCode, typeName, type EditAgent, type EditDraft } from "./edit-draft"
-import { codeCarriedLine, EMAIL_LOCKED, type EditRefusal } from "./outcome"
+import { codeCarriedLine, EMAIL_LOCKED, MOBILE_MOVES, type EditRefusal } from "./outcome"
 
 const LOST: EditRefusal = { message: SAVE_LOST }
 
@@ -128,7 +128,7 @@ export function useEditAgent(
       {field("fullName", { name: "Full name", icon: "user" }, (value) => typeName(draft, agent, value))}
       {field(
         "phone",
-        { name: "Mobile", icon: "phone", type: "tel", hint: agent.signsInWithMobile ? "They sign in with this number. After saving, they use the new one." : null },
+        { name: "Mobile", icon: "phone", type: "tel", hint: agent.signsInWithMobile ? MOBILE_MOVES : null },
         (value) => ({ ...draft, phone: value }),
       )}
       {field("whatsapp", { name: "WhatsApp", icon: "chat", type: "tel", placeholder: "Optional" }, (value) => ({ ...draft, whatsapp: value }))}

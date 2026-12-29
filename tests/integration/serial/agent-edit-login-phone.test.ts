@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
+import { agentsSigningInWithMobile, saveAgentCells } from "@/lib/services/agent-cells"
 import { editAgent } from "@/lib/services/agent-edit"
 import { createAgent } from "@/lib/services/marketing-agents"
 
@@ -146,5 +147,25 @@ describe("a mobile change on an agent who signs in with it", () => {
     expect(refused).toEqual({ ok: false, error: { kind: "phone-taken", phone: local(taken), holder: null } })
     expect((await loginState(agent.userId)).phone).toBe(agent.phone.slice(1))
     expect(await signInByPassword(agent.phone)).toBe(agent.userId)
+  })
+
+  test("changed in the table, moves the same way, and the Save check knows it will; a number another login holds moves nothing", async () => {
+    const agent = await agentWithMobileLogin()
+    const manager = await signedIn(MANAGER)
+    expect(await agentsSigningInWithMobile(manager, [agent.id])).toEqual({ ok: true, data: new Set([agent.id]) })
+
+    const taken = mobile()
+    await agentWithMobileLogin(taken)
+    const refused = await saveAgentCells(manager, agent.id, [{ field: "phone", from: agent.phone, to: taken }], null)
+    expect(refused).toEqual({ ok: true, data: [{ field: "phone", outcome: "refused", code: "edit", error: { kind: "phone-taken", phone: taken, holder: null } }] })
+    expect(await signInByPassword(agent.phone)).toBe(agent.userId)
+
+    const newNumber = mobile()
+    expect(await saveAgentCells(manager, agent.id, [{ field: "phone", from: agent.phone, to: newNumber }], null)).toEqual({ ok: true, data: [{ field: "phone", outcome: "saved" }] })
+    const state = await loginState(agent.userId)
+    expect(state.phone).toBe(newNumber.slice(1))
+    expect(state.identity_phones.every((phone) => phone === newNumber.slice(1))).toBe(true)
+    expect(await signInByPassword(newNumber)).toBe(agent.userId)
+    expect(await signInByPassword(agent.phone)).toBeNull()
   })
 })

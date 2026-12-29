@@ -70,8 +70,8 @@ export function draftChanged(draft: EditDraft, agent: EditAgent): boolean {
   return (["fullName", "phone", "whatsapp", "email", "code"] as const).some((key) => draft[key].trim() !== before[key])
 }
 
-/** The line under an open Code box: whether it follows the name, and which code stops working. */
-export function codeLine(draft: EditDraft, agent: EditAgent): string | null {
+/** The line under an open Code box, and beside a new code in the table's Save check: whether it follows the name, and which code stops working. */
+export function codeLine(draft: Pick<EditDraft, "code" | "codeTyped">, agent: Pick<EditAgent, "code">): string | null {
   if (draft.code.trim() === agent.code) return null
   return draft.codeTyped ? `${agent.code} stops working.` : `Follows the name. ${agent.code} stops working.`
 }

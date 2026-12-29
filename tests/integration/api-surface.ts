@@ -1887,6 +1887,23 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "not_permitted" },
   },
+  // Saving the Marketing Agents table's cells (#822): each cell with today's
+  // permission (agents.approve, or discount_codes.manage for the discount).
+  "public.save_agent_cells(agent_id uuid, changes jsonb, reason text)": {
+    roles: ["authenticated"],
+    args: {
+      agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'",
+      changes: '\'[{"field": "discount", "from": 10000, "to": 12000}]\'::jsonb',
+      reason: "'A sample reason'",
+    },
+    agent: { refused: "not_permitted" },
+  },
+  // Whose sign-in a new mobile would move (#822): agents.approve.
+  "public.agents_signing_in_with_mobile(agent_ids uuid[])": {
+    roles: ["authenticated"],
+    args: { agent_ids: "array['a4a4a4a4-0000-4000-8000-000000000002'::uuid]" },
+    agent: { refused: "not_permitted" },
+  },
   "public.set_marketing_agent_email(agent_id uuid, email text)": {
     roles: ["authenticated"],
     args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'", email: "'surface-email@example.test'" },
@@ -3322,6 +3339,14 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.edit_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, code text)": {
     category: "no_student_data",
     reason: "an agent's details; a refusal says only how many applicants carry the code",
+  },
+  "public.save_agent_cells(agent_id uuid, changes jsonb, reason text)": {
+    category: "no_student_data",
+    reason: "an agent's details; a refusal says only how many applicants carry the code",
+  },
+  "public.agents_signing_in_with_mobile(agent_ids uuid[])": {
+    category: "no_student_data",
+    reason: "which agents sign in with their mobile",
   },
   "public.set_marketing_agent_email(agent_id uuid, email text)": {
     category: "no_student_data",

@@ -3,6 +3,8 @@ import type { CellRefusal, LeadCellChange, LeadCellField } from "@/lib/services/
 import type { LeadClass, StudentGender } from "@/lib/services/leads"
 import type { StreamTakes } from "@/lib/services/streams"
 
+export { shortStaffName } from "../_table/changed-cell"
+
 // A student's cells changed in a table (#799; shared by Interviews and
 // Applicants since #820): the fields, and what a save sends and answers.
 // Pure. The save itself is save.ts, the words are words.ts.
@@ -29,13 +31,6 @@ export function changesOf(fields: CellFields, drafts: RowDrafts, skip: ReadonlyS
 /** Whether a student's changes move stream seats (Class, Day or boarding, Gender), so they save one student at a time. */
 export function movesSeats(changes: readonly LeadCellChange[]): boolean {
   return changes.some((change) => change.field === "class_name" || change.field === "day_or_boarding" || change.field === "gender")
-}
-
-/** "ASHA M.": a staff member's first name and the first letter of their last, in capitals (prototype v10). */
-export function shortStaffName(fullName: string): string {
-  const words = fullName.trim().toUpperCase().split(/\s+/).filter(Boolean)
-  if (words.length <= 1) return words[0] ?? ""
-  return `${words[0]} ${words[words.length - 1][0]}.`
 }
 
 export type CellSaveRow = {

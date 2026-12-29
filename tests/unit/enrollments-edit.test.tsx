@@ -88,6 +88,34 @@ describe("a change that would end the enrolment", () => {
     expect(cell("a", "class").textContent).not.toContain(CLASS_ENDS)
   })
 
+  it("is asked about again when picked again, since a payment may have been recorded", async () => {
+    render(page())
+    fireEvent.click(screen.getByRole("button", { name: "Edit the table" }))
+    await pick("a", "class", "STD 5")
+    await waitFor(() => expect(cell("a", "class").textContent).toContain(CLASS_ENDS))
+    await pick("a", "class", "STD 1")
+    // The Accountant records the rest of the fee.
+    mocks.ends.mockImplementation(async (asks: unknown[]) => asks.map(() => []))
+    await pick("a", "class", "STD 5")
+    await waitFor(() => expect(saveButton().disabled).toBe(false))
+    expect(cell("a", "class").textContent).not.toContain(CLASS_ENDS)
+  })
+
+  it("keeps the newest answer when an older one comes late", async () => {
+    let late: (ends: string[][]) => void = () => {}
+    mocks.ends.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+    render(page())
+    fireEvent.click(screen.getByRole("button", { name: "Edit the table" }))
+    await pick("a", "class", "STD 5")
+    await pick("a", "class", "STD 1")
+    mocks.ends.mockImplementation(async (asks: unknown[]) => asks.map(() => []))
+    await pick("a", "class", "STD 5")
+    await act(async () => late([["class"]]))
+    expect(mocks.ends).toHaveBeenCalledTimes(3)
+    expect(cell("a", "class").textContent).not.toContain(CLASS_ENDS)
+    expect(saveButton().disabled).toBe(false)
+  })
+
   it("is judged with the row's other change", async () => {
     render(page())
     fireEvent.click(screen.getByRole("button", { name: "Edit the table" }))

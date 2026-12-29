@@ -10,6 +10,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }))
 vi.mock("@/utils/supabase/server", () => ({ createClient: async () => session.client }))
 
 import { readEnrolmentEnds, saveEnrollmentTable } from "@/app/staff/enrollments/edit-actions"
+import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadCellChange } from "@/lib/services/lead-cells"
 import type { DayOrBoarding, LeadClass } from "@/lib/services/leads"
 
@@ -33,11 +34,17 @@ let EDITOR: FixtureStaff
 let NO_MONEY: FixtureStaff
 let PRIMARY: FixtureStaff
 let VIEWER: FixtureStaff
+let SECONDARY: FixtureStaff
+let EVERY_CELL: FixtureStaff
+let NO_EDIT: FixtureStaff
 beforeAll(async () => {
   EDITOR = await createThrowawayStaff(EDITS)
   NO_MONEY = await createThrowawayStaff(["leads.view", "leads.edit"])
   PRIMARY = await createThrowawayStaff([...EDITS, "school.primary"])
   VIEWER = await createThrowawayStaff(["leads.view", "payments.view"])
+  SECONDARY = await createThrowawayStaff([...EDITS, "school.secondary"])
+  EVERY_CELL = await createThrowawayStaff([...EDITS, "leads.assign", "follow_ups.record"])
+  NO_EDIT = await createThrowawayStaff(["leads.view", "leads.assign", "follow_ups.record"])
 })
 
 type Cell = { field: string; outcome: string; code?: string; reason?: string; now?: unknown }
@@ -245,6 +252,35 @@ describe("a Class and a Day or boarding change on one row", () => {
     }))
 })
 
+test("a move to another school names the assignee it removes, saved alone or with Day or boarding", () =>
+  withYear(async (sql, year) => {
+    const move = async (...changes: LeadCellChange[]) => {
+      // FORM 1 Boarding (4,300,000) alone would end it; STD 2 Boarding (3,000,000) keeps it.
+      const id = await student(sql, year, { class: "FORM 1", paid: 3_000_000 })
+      await sql.query("insert into public.applicant_assignees (lead_id, staff_id, assigned_by) values ($1, $2, $2)", [id, SECONDARY.id])
+      return asked(sql, EDITOR, "select public.save_enrollment_cells($1, $2) as a", [id, JSON.stringify(changes)])
+    }
+    expect(await move(klass("FORM 1", "STD 2"))).toEqual({ cells: [saved("class_name")], assignee_cleared: SECONDARY.name })
+    expect(await move(klass("FORM 1", "STD 2"), boarding("Day", "Boarding"))).toEqual({ cells: [saved("class_name"), saved("day_or_boarding")], assignee_cleared: SECONDARY.name })
+    expect(await move(toGirl)).toEqual({ cells: [saved("gender")], assignee_cleared: null })
+  }))
+
+test("Assignee and Follow-up can't come through this save, whoever sends them", () =>
+  withYear(async (sql, year) => {
+    const id = await student(sql, year, { class: "STD 2", paid: 2_000_000 })
+    const before = await record(sql, id)
+    const assignee: LeadCellChange = { field: "assignee", from: null, to: EVERY_CELL.id }
+    const followUp: LeadCellChange = { field: "follow_up_on", from: null, to: tanzaniaToday() }
+    for (const change of [assignee, followUp]) {
+      expect(await refusalOf(sql, () => save(sql, EVERY_CELL, id, change))).toBe("invalid")
+      expect(await refusalOf(sql, () => save(sql, EVERY_CELL, id, toGirl, change))).toBe("invalid")
+    }
+    // save_lead_cells lets this person in for those two; this save doesn't.
+    expect(await refusalOf(sql, () => save(sql, NO_EDIT, id, assignee))).toBe("not_permitted")
+    expect(await refusalOf(sql, () => save(sql, NO_EDIT, id, toGirl))).toBe("not_permitted")
+    expect(await record(sql, id)).toEqual(before)
+  }))
+
 test("a student who only holds a seat can change either", () =>
   withYear(async (sql, year) => {
     const id = await student(sql, year, { class: "STD 2", paid: 800_000 })
@@ -348,7 +384,7 @@ describe("the page's actions, on real sessions", () => {
     expect(await now()).toEqual({ name, status })
   })
 
-  test("answer nothing to staff without leads.edit or of another school, nor to an interview's cell", async () => {
+  test("answer nothing to staff without leads.edit or of another school, nor to a cell of another table", async () => {
     const { name } = await now()
     await signInAs(VIEWER)
     expect(await readEnrolmentEnds([{ leadId: id, className: "STD 5", dayOrBoarding: "Day" }])).toBeNull()
@@ -358,6 +394,9 @@ describe("the page's actions, on real sessions", () => {
     expect(await saveEnrollmentTable(row(klass(name, "FORM 1")))).toEqual({ ok: true, rows: [{ rowId: id, status: "refused", reason: "no_access" }] })
     await signInAs(EDITOR)
     expect(await saveEnrollmentTable(row({ field: "result", from: null, to: "Passed" }))).toEqual({ ok: false, reason: "not_read" })
+    await signInAs(EVERY_CELL)
+    expect(await saveEnrollmentTable(row({ field: "assignee", from: null, to: EVERY_CELL.id }))).toEqual({ ok: false, reason: "not_read" })
+    expect(await saveEnrollmentTable(row({ field: "follow_up_on", from: null, to: tanzaniaToday() }))).toEqual({ ok: false, reason: "not_read" })
     expect((await now()).name).toBe(name)
   })
 })

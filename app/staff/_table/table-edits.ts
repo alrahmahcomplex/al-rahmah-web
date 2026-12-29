@@ -13,7 +13,7 @@ export type CellAnswer =
   | "saved"
   /** A moment's failure: the change stays, to save again. */
   | "left"
-  /** Refused, with why; it stays red until it is changed again. `partner`: refused only because a cell saved with it was. */
+  /** Refused, with why; it stays red until it is changed again. `partner`: refused for a cell saved or judged with it, so changing that one sends it again. */
   | { why: string; partner?: true }
 
 /** What a save did with one row, by the row's `id`. */
@@ -39,7 +39,7 @@ export type TableEditRules<Row> = {
   check?: TableEditing<Row>["check"]
   /** The other changes one brings. */
   afterEdit?: TableEditing<Row>["afterEdit"]
-  /** The columns that save whole or not at all, such as a result with its date and score. */
+  /** The columns that save or are judged together, such as a result with its date and score: changing one sends again those refused as its `partner`. */
   together?: readonly string[]
   /** The row in the Save check: its name, and a quiet note after it. */
   named: (row: Row) => Pick<SaveCheckRow, "name" | "note">

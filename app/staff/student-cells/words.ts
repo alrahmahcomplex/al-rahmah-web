@@ -94,7 +94,8 @@ export function tableAnswers(
       if (cell.outcome === "saved") return "saved"
       // A moment's failure: the change stays to save again.
       if (cell.code === "failed") return "left"
-      return cell.code === "partner_refused" ? { why: why(cell, row.cells), partner: true as const } : { why: why(cell, row.cells) }
+      // Refused for what it does with the row's other change, so changing either sends it again.
+      return cell.code === "partner_refused" || cell.code === "ends_enrolment" ? { why: why(cell, row.cells), partner: true as const } : { why: why(cell, row.cells) }
     }
     return { id, status: "done", cells: Object.fromEntries(row.cells.map((cell) => [keyOf(cell.field), answerOf(cell)])) }
   })

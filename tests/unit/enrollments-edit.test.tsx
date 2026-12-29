@@ -151,6 +151,67 @@ describe("a change that would end the enrolment", () => {
     expect(saveButton().disabled).toBe(true)
   })
 
+  it("is asked about again when the rows are read again", async () => {
+    const { rerender } = render(page())
+    fireEvent.click(screen.getByRole("button", { name: "Edit the table" }))
+    await pick("a", "class", "STD 5")
+    await waitFor(() => expect(cell("a", "class").textContent).toContain(CLASS_ENDS))
+    mocks.ends.mockImplementation(async (asks: unknown[]) => asks.map(() => []))
+    await act(async () => rerender(page()))
+    await waitFor(() => expect(saveButton().disabled).toBe(false))
+    expect(cell("a", "class").textContent).not.toContain(CLASS_ENDS)
+  })
+
+  // Class to STD 5 and Day to Boarding, sent before the page could ask, and refused as `codes` say.
+  const refusedPair = async (codes: Record<string, unknown>[]) => {
+    mocks.ends.mockResolvedValue(null)
+    mocks.save.mockResolvedValue({ ok: true, rows: [{ rowId: "a", status: "done", cells: codes, assigneeCleared: null }] })
+    render(page())
+    fireEvent.click(screen.getByRole("button", { name: "Edit the table" }))
+    await pick("a", "class", "STD 5")
+    await pick("a", "boarding", "Boarding")
+    await act(async () => fireEvent.click(saveButton()))
+    const check = await screen.findByRole("dialog", { name: "Check your 2 changes" })
+    await act(async () => fireEvent.click(within(check).getByRole("button", { name: "Save 2 changes" })))
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Check your/ })).toBeNull())
+  }
+  const refusal = (field: string, code: string) => ({ field, outcome: "refused", code })
+
+  it("refused with the row's other change is judged again when that one is undone", async () => {
+    await refusedPair([refusal("class_name", "ends_enrolment"), refusal("day_or_boarding", "ends_enrolment")])
+    expect(cell("a", "class").textContent).toContain(CLASS_ENDS)
+    expect(cell("a", "boarding").textContent).toContain(BOARDING_ENDS)
+    expect(saveButton().disabled).toBe(true)
+    // Only the two together end it.
+    mocks.ends.mockImplementation(async (asks: { className: string; dayOrBoarding: string }[]) => asks.map((ask) => (ask.className === "STD 5" && ask.dayOrBoarding === "Boarding" ? ["class", "boarding"] : [])))
+    await pick("a", "boarding", "Day")
+    await waitFor(() => expect(saveButton().disabled).toBe(false))
+    expect(cell("a", "class").textContent).not.toContain(CLASS_ENDS)
+    expect(mocks.ends).toHaveBeenLastCalledWith([{ leadId: "a", className: "STD 5", dayOrBoarding: "Day" }])
+  })
+
+  it("undone leaves the other cell's own refusal, such as one changed by a colleague", async () => {
+    await refusedPair([refusal("class_name", "stale"), refusal("day_or_boarding", "ends_enrolment")])
+    await pick("a", "boarding", "Day")
+    expect(cell("a", "class").textContent).toContain("Someone else changed this.")
+    expect(saveButton().disabled).toBe(true)
+  })
+
+  it("is judged with the saved value of a cell that won't be sent, as Save is pressed too", async () => {
+    await refusedPair([refusal("class_name", "stale"), { field: "day_or_boarding", outcome: "refused", code: "invalid" }])
+    // Boarding ends it with the saved STD 2, not with the STD 5 still in the refused cell. The first question gets no answer.
+    mocks.ends.mockReset()
+    mocks.ends.mockResolvedValueOnce(null)
+    mocks.ends.mockImplementation(async (asks: { className: string; dayOrBoarding: string }[]) => asks.map((ask) => (ask.className === "STD 2" && ask.dayOrBoarding === "Boarding" ? ["boarding"] : [])))
+    await pick("a", "boarding", "Boarding")
+    await waitFor(() => expect(saveButton().disabled).toBe(false))
+    await act(async () => fireEvent.click(saveButton()))
+    await waitFor(() => expect(cell("a", "boarding").textContent).toContain(BOARDING_ENDS))
+    expect(screen.queryByRole("dialog", { name: /^Check your/ })).toBeNull()
+    expect(saveButton().disabled).toBe(true)
+    for (const [asks] of mocks.ends.mock.calls) expect(asks).toEqual([{ leadId: "a", className: "STD 2", dayOrBoarding: "Boarding" }])
+  })
+
   it("isn't asked about for a student who only holds a seat, or for Gender", async () => {
     render(page())
     fireEvent.click(screen.getByRole("button", { name: "Edit the table" }))

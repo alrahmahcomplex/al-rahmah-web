@@ -1,4 +1,4 @@
-import type { CellGetter, RowDrafts } from "@/components/kit"
+import type { RowDrafts } from "@/components/kit"
 import type { DayOrBoarding, LeadClass } from "@/lib/services/leads"
 
 import { ENDS_ENROLMENT } from "../student-cells/words"
@@ -8,10 +8,10 @@ import type { BoardRow } from "./board"
 // blocked in the Enrollments table (#827). The database judges it, from the
 // payments; here is what the page asks and how it says the answer. Pure.
 
-/** A student's Class and Day or boarding as the table shows them, with a change not saved yet. */
+/** A student's Class and Day or boarding as a save would leave them. */
 export type EnrolmentAsk = { leadId: string; className: LeadClass; dayOrBoarding: DayOrBoarding }
 
-/** Which of the two changes ends the enrolment, by `askKey`. One not in it hasn't been read. */
+/** Which of a student's two changes, as they are now, ends the enrolment, by the student's id. One not in it hasn't been read. */
 export type EnrolmentEnds = ReadonlyMap<string, readonly ("class" | "boarding")[]>
 
 export const askKey = ({ leadId, className, dayOrBoarding }: EnrolmentAsk) => `${leadId}|${className}|${dayOrBoarding}`
@@ -26,9 +26,12 @@ export function enrolmentAsk(row: BoardRow, changes: RowDrafts | undefined): Enr
   }
 }
 
+/** A row's changes as a save would send them: without the cells the last save refused. */
+export function changesToSend(changes: RowDrafts | undefined, refused: Readonly<Record<string, string>> | undefined): RowDrafts | undefined {
+  return changes && refused ? Object.fromEntries(Object.entries(changes).filter(([key]) => !refused[key])) : changes
+}
+
 /** Why a changed cell is red: it ends the enrolment, by itself or with the row's other change. Null for every other cell. */
-export function enrolmentBlock(row: BoardRow, key: string, get: CellGetter, ends: EnrolmentEnds): string | null {
-  if ((key !== "class" && key !== "boarding") || row.status !== "Enrolled") return null
-  const cells = ends.get(askKey({ leadId: row.leadId, className: get("class") as LeadClass, dayOrBoarding: get("boarding") as DayOrBoarding }))
-  return cells?.includes(key) ? ENDS_ENROLMENT[key] : null
+export function enrolmentBlock(row: BoardRow, key: string, ends: EnrolmentEnds): string | null {
+  return (key === "class" || key === "boarding") && ends.get(row.leadId)?.includes(key) ? ENDS_ENROLMENT[key] : null
 }

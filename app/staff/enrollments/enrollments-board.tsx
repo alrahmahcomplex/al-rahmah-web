@@ -224,7 +224,9 @@ export function EnrollmentsBoard({
   const rules = useMemo(
     (): TableEditRules<BoardRow> => ({
       named: (row) => ({ name: row.studentName, note: row.admissionNumber }),
-      check: (row, key, get) => enrolmentBlock(row, key, get, ends),
+      check: (row, key) => enrolmentBlock(row, key, ends),
+      // Judged together, so changing one lets the other, refused with it, be judged again.
+      together: ["class", "boarding"],
       beforeCheck: async (edited) => ((await recheck(edited)) ? null : beforeCheck(edited)),
       save,
     }),
@@ -239,8 +241,8 @@ export function EnrollmentsBoard({
       if (state.open) set({ open: null })
     },
   })
-  const { store } = edits.tableProps.edit
-  useEffect(() => watch(store), [watch, store])
+  const { store, refused } = edits.tableProps.edit
+  useEffect(() => watch(store, refused), [watch, store, refused])
   const list = useTableList({ at, columns, rows, savedView, keep: edits.keep })
   const { on, clearFilters } = list
 

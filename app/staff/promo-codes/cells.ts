@@ -23,6 +23,8 @@ export const isEditKey = (key: string): key is EditKey => key in CELL_FIELDS
 const NEEDS_REASON: readonly string[] = ["discount", "last_day"]
 
 const ENDED = promoRefusal("ended").message
+/** A last day that has passed. The sheet's words offer to leave it empty, which the table's calendar can't. */
+const DAY_PASSED = "Today or later."
 
 /** A name as the sheet saves it: the case as typed, single spaces. */
 export const parseName = (typed: string): string | null => typed.trim().replace(/\s+/g, " ") || null
@@ -44,7 +46,7 @@ export function checkCell(row: PromoRow, key: string, get: CellGetter, today: st
       return parseAmount(text) === null ? AMOUNT_HINT : null
     case "last_day":
       // An Expired code keeps its day; a new one is today or later.
-      return value === row.endsOn || value === null || text >= today ? null : promoRefusal("invalid-ends-on").message
+      return value === row.endsOn || value === null || text >= today ? null : DAY_PASSED
     default:
       return null
   }
@@ -103,7 +105,7 @@ export function refusalText(cell: RefusedCell, today?: string): string {
     case "ended":
       return ENDED
     case "promo":
-      return promoRefusal(cell.error).message
+      return cell.error === "invalid-ends-on" ? DAY_PASSED : promoRefusal(cell.error).message
     case "failed":
       return "Could not be saved. Try again in a moment."
   }

@@ -110,7 +110,7 @@ export async function readPromoSaveCheck(asks: PromoCheckAsk[]): Promise<[promoI
   if (!Array.isArray(asks) || asks.length > MOST_ROWS || !asks.every(valid)) return []
   const supabase = await createClient()
   const staff = await getStaffUser(supabase)
-  if (!staff.ok) return []
+  if (!staff.ok || !staff.data.permissions.includes("discount_codes.manage")) return []
 
   const fees: [string, number][] = []
   for (let at = 0; at < asks.length; at += AT_ONCE) {

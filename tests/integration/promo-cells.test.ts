@@ -128,6 +128,9 @@ describe("saving a Promo code's changed cells", () => {
     expect(await save(one.id, changes)).toEqual({ name: SAVED, note: SAVED, amount: refused("invalid-reason"), ends_on: refused("invalid-reason") })
     for (const reason of ["  ", "x".repeat(501)]) expect(await save(one.id, [changes[1]], reason)).toEqual({ amount: refused("invalid-reason") })
     expect(await stored(one.id)).toEqual({ ...AS_MADE, name: "Open day", note: "Posted in June" })
+    // Neither is a discount change, so the code's history has only its making.
+    const kinds = await asSystem(async (sql) => (await sql.query("select kind from public.discount_amount_changes where promo_code_id = $1", [one.id])).rows)
+    expect(kinds).toEqual([{ kind: "promo_created" }])
   })
 
   test("a cell a colleague changed first is never written over, and another field they changed stays theirs", async () => {

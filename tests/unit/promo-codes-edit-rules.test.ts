@@ -47,7 +47,7 @@ describe("what is typed", () => {
     ["discount", 50_001, "Whole shillings between 0 and 50,000."],
     ["discount", null, "Whole shillings between 0 and 50,000."],
     ["last_day", TODAY, null],
-    ["last_day", "2026-12-28", "Choose a date, or leave it empty for no end date."],
+    ["last_day", "2026-12-28", "Today or later."],
   ])("%s %j: %j", (key, value, why) => expect(checkCell(row(), key, () => value, TODAY)).toBe(why))
 
   it("leaves an Expired code's own last day alone", () => expect(checkCell(row({ endsOn: "2026-11-30" }), "last_day", () => "2026-11-30", TODAY)).toBeNull())
@@ -98,6 +98,11 @@ describe("the save", () => {
       { field: "amount", from: 10_000, to: 0 },
       { field: "ends_on", from: null, to: "2027-01-31" },
     ])
+  })
+
+  it("says a last day the save refused must be today or later", () => {
+    const refused = tableAnswers([{ promoId: "1", status: "done", cells: [{ field: "ends_on", outcome: "refused", code: "promo", error: "invalid-ends-on" }] }])
+    expect(refused).toEqual([{ id: "1", status: "done", cells: { last_day: { why: "Today or later." } } }])
   })
 
   it("puts each answer on its cell, in the sheet's words", () => {

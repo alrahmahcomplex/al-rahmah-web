@@ -167,8 +167,9 @@ export type EnrolmentCell = "class_name" | "day_or_boarding"
 export type EnrolmentChange = { leadId: string; className: LeadClass; dayOrBoarding: DayOrBoarding }
 export type EnrolmentEndError = "forbidden" | "invalid" | "unavailable"
 
-// The most students one previewEnrolmentEnds call takes.
-export const MOST_ENROLMENT_ENDS = 100
+// The most students to give one previewEnrolmentEnds call. The database takes
+// 100; half of that leaves it well inside the time a staff call may run (8s).
+export const MOST_ENROLMENT_ENDS = 50
 
 // Which of each student's unsaved Class and Day or boarding saveEnrollmentCells
 // would refuse for ending the enrolment, in the order asked, writing nothing.

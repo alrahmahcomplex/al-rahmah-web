@@ -3099,6 +3099,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "no_student_data",
     reason: "the signed-in staff member's notices",
   },
+  "public.enrollment_changes_end(changes jsonb)": {
+    category: "no_student_data",
+    reason: "answers by place in the caller's own list, naming no student; one out of sight answers null, as one who doesn't exist does (enrollments-edit.test.ts)",
+  },
   "public.family_hidden_children(family_contact_id uuid)": {
     category: "name_class_id",
     reason: "it answers only children the caller may not see, so the Super Admin, who sees every class, gets nothing; the staff member's answer holds the canary (CANARY_SHOWN)",

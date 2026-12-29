@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({ refresh: vi.fn(), ends: vi.fn(), save: vi.fn(), check: vi.fn() }))
+const mocks = vi.hoisted(() => ({ refresh: vi.fn(), ends: vi.fn(), save: vi.fn(), check: vi.fn(), read: vi.fn() }))
 vi.mock("next/navigation", () => {
   const router = { refresh: mocks.refresh, replace: vi.fn(), push: vi.fn() }
   return { useRouter: () => router, useSearchParams: () => new URLSearchParams("sort=gender&dir=asc") }
@@ -14,13 +14,14 @@ vi.mock("next/dynamic", async () => {
 })
 vi.mock("@/app/staff/enrollments/edit-actions", () => ({ readEnrolmentEnds: mocks.ends, saveEnrollmentTable: mocks.save }))
 vi.mock("@/app/staff/student-cells/read-actions", () => ({ readSaveCheck: mocks.check, readNameDetails: vi.fn() }))
-vi.mock("@/app/staff/enrollments/file-actions", () => ({ printEnrollments: vi.fn() }))
+vi.mock("@/app/staff/enrollments/file-actions", () => ({ printEnrollments: vi.fn(), readEnrollmentsFile: mocks.read }))
 vi.mock("@/app/staff/enrollments/sheet-actions", () => ({ loadEnrollmentSheet: vi.fn() }))
 
 import { seenRows } from "@/app/staff/_table/seen-rows"
 import { boardRows, enrollmentsTable } from "@/app/staff/enrollments/board"
 import { EnrollmentsBoard } from "@/app/staff/enrollments/enrollments-board"
 import { enrolmentAsk } from "@/app/staff/enrollments/enrolment-end"
+import { IMPORT_COLUMNS } from "@/app/staff/enrollments/import-plan"
 import type { Permission } from "@/lib/permissions"
 import type { EnrollmentListItem } from "@/lib/services/enrollment-list"
 
@@ -45,11 +46,11 @@ const student = (leadId: string, studentName: string, more: Partial<EnrollmentLi
   money: null,
   ...more,
 })
-const STUDENTS = [student("a", "SAMPLE ONE"), student("b", "SAMPLE TWO", { status: "Holding a seat" })]
+const STUDENTS = [student("a", "SAMPLE ONE"), student("b", "SAMPLE TWO", { status: "Holding a seat", admissionNumber: "ADMSN-10002" })]
 const EDITOR: Permission[] = ["leads.view", "leads.edit", "school.primary"]
 
-function page(permissions: Permission[] = EDITOR) {
-  const rows = seenRows(enrollmentsTable({ money: permissions.includes("payments.view"), streams: ["A"] }), { permissions }, boardRows(STUDENTS))
+function page(permissions: Permission[] = EDITOR, students = STUDENTS) {
+  const rows = seenRows(enrollmentsTable({ money: permissions.includes("payments.view"), streams: ["A"] }), { permissions }, boardRows(students))
   return (
     <EnrollmentsBoard year={2027} years={[{ year: 2027, count: 2 }]} rows={rows} streams={["A"]} hasSchedule today="2026-12-29" sees={["primary"]} permissions={permissions} savedRows={50} savedView={undefined} />
   )
@@ -226,6 +227,49 @@ it("asks with the row's own value for the cell not changed", () => {
   const [row] = boardRows(STUDENTS)
   expect(enrolmentAsk(row, { boarding: { from: "Day", to: "Boarding" } })).toEqual({ leadId: "a", className: "STD 2", dayOrBoarding: "Boarding" })
   expect(enrolmentAsk(row, undefined)).toBeNull()
+})
+
+describe("Import", () => {
+  const more = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }))
+    const menu = await screen.findByRole("dialog", { name: "More actions" })
+    return { menu, items: within(menu).getAllByRole("button").map((item) => item.textContent).filter((name) => name !== "Close") }
+  }
+
+  it("puts a file's many changes in the table with one question, those that end an enrolment red", async () => {
+    const students = Array.from({ length: 40 }, (_, n) => student(`s${n}`, `SAMPLE ${n}`, { admissionNumber: `ADMSN-2${String(n).padStart(4, "0")}` }))
+    mocks.read.mockResolvedValue({
+      ok: true,
+      rows: students.map(({ admissionNumber }, n) => ({ sheetRow: n + 2, cells: { ...Object.fromEntries(IMPORT_COLUMNS.map(({ key }) => [key, ""])), admission: admissionNumber, class: n % 2 ? "STD 5" : "STD 1" } })),
+    })
+    render(page(EDITOR, students))
+    const { menu, items } = await more()
+    expect(items).toEqual(["Import", "Export", "Print"])
+    fireEvent.click(within(menu).getByRole("button", { name: "Import" }))
+    const sheet = await screen.findByRole("dialog", { name: "Import students" })
+    await act(async () => fireEvent.change(sheet.querySelector('input[type="file"]')!, { target: { files: [new File(["x"], "classes.csv")] } }))
+    fireEvent.click(within(sheet).getByRole("button", { name: "Check the file" }))
+    expect(sheet.textContent).toContain("40 changes in 40 rows")
+    expect(mocks.ends).not.toHaveBeenCalled()
+    await act(async () => fireEvent.click(within(sheet).getByRole("button", { name: "Put the changes in the table" })))
+    await waitFor(() => expect(cell("s1", "class").textContent).toContain(CLASS_ENDS))
+    expect(screen.getAllByText(CLASS_ENDS)).toHaveLength(20)
+    expect(cell("s0", "class").textContent).not.toContain(CLASS_ENDS)
+    expect(saveButton().disabled).toBe(true)
+    expect(mocks.ends).toHaveBeenCalledTimes(1)
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
+
+  it("isn't there without leads.edit", async () => {
+    render(page(["leads.view", "payments.view", "school.primary"]))
+    expect((await more()).items).toEqual(["Export", "Print"])
+  })
+
+  it("isn't there on a phone", async () => {
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as never
+    render(page())
+    expect((await more()).items).toEqual(["Export", "Print"])
+  })
 })
 
 describe("the columns no one changes here", () => {

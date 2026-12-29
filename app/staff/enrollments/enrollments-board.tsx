@@ -33,7 +33,7 @@ import type { CellValue } from "@/lib/table-board"
 import type { PageColumn, SeenRows } from "@/lib/table-page"
 
 import type { TableEditRules } from "../_table/table-edits"
-import { TableMore, type MoreItem } from "../_table/table-more"
+import { TableMoreWithImport } from "../_table/table-import"
 import { useTableEdits } from "../_table/use-table-edits"
 import { useTableList, useTableState } from "../_table/use-table-page"
 import { changesOf, DETAIL_FIELDS, isDetail } from "../student-cells/cells"
@@ -44,11 +44,10 @@ import { enrollmentsHref, enrollmentsTable, nextIsOverdue, type BoardRow, type C
 import { saveEnrollmentTable } from "./edit-actions"
 import { EnrollmentSheet } from "./enrollment-sheet"
 import { enrolmentBlock } from "./enrolment-end"
-import { printEnrollments } from "./file-actions"
+import { printEnrollments, readEnrollmentsFile } from "./file-actions"
+import { planImport, templateSheet } from "./import-plan"
 import { recordFromEnrollments } from "./record-link"
 import { useEnrolmentEnds } from "./use-enrolment-ends"
-
-const MORE: readonly MoreItem[] = ["export", "print"]
 
 // What a sort button says the next press does.
 const USUAL = "back to the newest first"
@@ -175,6 +174,7 @@ function tableColumns(
  * (../_table/use-table-edits.tsx): Student, Class, Day or boarding and Gender
  * change in place for staff who hold leads.edit. A Class or Day or boarding
  * change that would end the student's enrolment is red and can't be saved.
+ * Import (#828) puts a file's changes in the table the same way.
  */
 export function EnrollmentsBoard({
   year,
@@ -256,16 +256,22 @@ export function EnrollmentsBoard({
         count={rows.length}
         countLabel={`${rows.length} ${noun(rows.length)} for ${year}`}
         more={
-          <TableMore
+          <TableMoreWithImport
             table={table}
             year={year}
             rows={rows}
             state={state}
             shown={list.drawn.map((column) => column.key)}
-            items={MORE}
             exportPath="/staff/enrollments/export"
             printAction={printEnrollments}
             permissions={permissions}
+            canImport={edits.canEdit}
+            importing={{
+              read: readEnrollmentsFile,
+              template: templateSheet,
+              plan: (records) => planImport(records, { rows, drafts: edits.draftsOf, sees }),
+              onImport: edits.put,
+            }}
           />
         }
       />

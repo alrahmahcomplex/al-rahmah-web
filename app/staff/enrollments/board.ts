@@ -172,10 +172,11 @@ export function enrollmentsTable({ money, streams }: { money: boolean; streams: 
   }
 }
 
+/** Every column a file from this page can hold, whoever exported it: what Import reads. */
+export const ENROLLMENT_FILE_COLUMNS: readonly (PageColumn<BoardRow> | FullTableColumn<BoardRow>)[] = [...enrollmentsTable({ money: true, streams: [] }).columns, ...FULL_TABLE]
+
 /** Every column's name, by key, for the Activity log. A key is kept in the view cookie and in the export record (record_table_export), so it never changes. */
-export const ENROLLMENT_COLUMN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
-  [...enrollmentsTable({ money: true, streams: [] }).columns, ...FULL_TABLE].map(({ key, label }) => [key, label]),
-)
+export const ENROLLMENT_COLUMN_LABELS: Readonly<Record<string, string>> = Object.fromEntries(ENROLLMENT_FILE_COLUMNS.map(({ key, label }) => [key, label]))
 
 // ---------- search and order ----------
 

@@ -842,6 +842,14 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", class_name: "'STD 3'", day_or_boarding: "null" },
     agent: { refused: "not_permitted" },
   },
+  // The same for many students, a file's changes (#828): leads.edit, and one in a school out of sight reads as gone.
+  "public.enrollment_changes_end(changes jsonb)": {
+    roles: ["authenticated"],
+    args: { changes: `'[{"lead_id": "1ead0000-0000-4000-8000-000000000431", "class_name": "STD 3", "day_or_boarding": "Day"}]'::jsonb` },
+    canary: { changes: `'[{"lead_id": "ca9a0000-0000-4000-8000-000000000001", "class_name": "FORM 3", "day_or_boarding": "Boarding"}]'::jsonb` },
+    canaryLookup: true,
+    agent: { refused: "not_permitted" },
+  },
   // The Enrollments page (#825): leads.view; the money only with payments.view.
   "public.enrollment_year_counts()": {
     roles: ["authenticated"],

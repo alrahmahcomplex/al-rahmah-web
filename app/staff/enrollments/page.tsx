@@ -12,7 +12,7 @@ import { createClient } from "@/utils/supabase/server"
 import { seenRows } from "../_table/seen-rows"
 import { defaultInterviewYear } from "../interviews/board"
 import { NoAccessPage } from "../no-access/no-access-page"
-import { accessNeeds, opensStudentPage } from "../no-access/needs"
+import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { requireStaff } from "../session"
 import { boardRows, enrollmentsTable } from "./board"
 import { EnrollmentsBoard } from "./enrollments-board"
@@ -21,9 +21,13 @@ export const metadata: Metadata = {
   title: pageTitle("Enrollments"),
 }
 
+// A save of many changed students runs through this page's action (#827).
+export const maxDuration = 60
+
 // Every student of an Enrollment year who is Enrolled or holds a seat by a
 // payment, newest first, searched, filtered and sorted in the browser on the
-// standard table (#825, prototype v6). Read only. The server reads the year;
+// standard table (#825, prototype v6), and changed in place by staff who hold
+// leads.edit (#827). The server reads the year;
 // the rest of the address is the list's. The database leaves the money out
 // for staff without payments.view, and the table they get has no column for it.
 export default async function EnrollmentsPage({
@@ -77,6 +81,7 @@ export default async function EnrollmentsPage({
       streams={streams}
       hasSchedule={hasSchedule}
       today={tanzaniaToday()}
+      sees={schoolsSeen(staff)}
       permissions={staff.permissions}
       savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
       savedView={jar.get(listViewCookie(table.viewKey ?? table.key))?.value}

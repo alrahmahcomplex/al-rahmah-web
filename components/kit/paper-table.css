@@ -20,6 +20,7 @@
 
 /* A page shown on the screen, as on the design site: smaller, with a thin line and the Indigo lift. */
 .kit-paper-view { overflow: auto; padding: 4px; }
+.kit-paper-view > .kit-paper { display: flex; flex-direction: column; gap: 20px; }
 .kit-paper-view .kit-paper-page { zoom: 0.68; border-radius: 4px; box-shadow: 0 0 0 1px var(--gf-line), var(--gf-lift); }
 
 /* Printing: laid out beside the app, out of sight, to be measured; on paper, the pages alone. */

@@ -1,4 +1,4 @@
-import type { CellGetter, DraftChange, RowDrafts, SaveCheckChange, SaveCheckRow, TableEditing } from "@/components/kit"
+import type { CellGetter, Draft, DraftChange, RowDrafts, SaveCheckChange, SaveCheckRow, TableEditing } from "@/components/kit"
 import type { CellValue } from "@/lib/table-board"
 
 // Edit mode on a table page (#799, #820), the part every page shares: what a
@@ -38,8 +38,12 @@ export type ChangeNote = Pick<SaveCheckChange, "warn" | "needsReason">
 export type TableEditRules<Row> = {
   /** What is wrong with a cell of a changed row now, or null. */
   check?: TableEditing<Row>["check"]
-  /** The other changes one brings. `before` is what the changed cell held, with its change if it had one. */
-  afterEdit?: (row: Row, key: string, to: CellValue, get: CellGetter, before: CellValue) => DraftChange[]
+  /**
+   * The other changes one brings. `held` gives what a cell of the row held
+   * until now: its change, refused or not, with the value saved when it was
+   * made; or the saved value twice.
+   */
+  afterEdit?: (row: Row, key: string, to: CellValue, get: CellGetter, held: (key: string) => Draft) => DraftChange[]
   /** The columns that save whole or not at all, such as a result with its date and score. */
   together?: readonly string[]
   /** The row in the Save check: its name, and a quiet note after it. */

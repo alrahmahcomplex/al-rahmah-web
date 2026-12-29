@@ -57,8 +57,8 @@ function rowsOf(input: unknown): AgentSaveRow[] | null {
 
 /**
  * Saves the table's changes, one call per agent, one after the other: a
- * mobile or a code one agent gives up is free for the next, and two agents
- * given the same one never race for it. `reason` is the one typed for every
+ * mobile one agent gives up is free for the next, and two agents given the
+ * same mobile or code never race for it. A code given up is never free again. `reason` is the one typed for every
  * discount in the save.
  */
 export async function saveAgentTable(input: AgentSaveRow[], reason: string | null): Promise<SaveAgentsOutcome> {

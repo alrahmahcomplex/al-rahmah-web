@@ -248,14 +248,16 @@ begin
                 if sent ? 'code' and nullif(btrim(coalesce(sent -> 'code' ->> 'to', '')), '') is null and group_fields[1] = 'full_name' then
                     raise exception 'invalid' using detail = jsonb_build_object('field', 'code')::text;
                 end if;
-                -- A field not in this group goes back as the record has it.
+                -- A field not in this group goes back as the record has it;
+                -- no code keeps the record's, an older one not shaped
+                -- ABC-123 included.
                 perform public.edit_marketing_agent(
                     agent.id,
                     case when 'full_name' = any (group_sent) then upper(sent -> 'full_name' ->> 'to') else agent.full_name end,
                     case when 'phone' = any (group_sent) then sent -> 'phone' ->> 'to' else agent.phone end,
                     agent.whatsapp,
                     agent.email,
-                    case when 'code' = any (group_sent) then sent -> 'code' ->> 'to' else agent.code end
+                    case when 'code' = any (group_sent) then sent -> 'code' ->> 'to' end
                 );
             end if;
             -- What this group wrote is what the next one sends back.

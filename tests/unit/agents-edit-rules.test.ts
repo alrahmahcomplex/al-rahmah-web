@@ -82,7 +82,9 @@ describe("locked cells", () => {
 
 describe("the code follows the name", () => {
   const name = "SALUM KHAMIS OMARY"
-  const after = (to: string, before: string, code: string, agent = row()) => afterEdit(agent, "agent", to, holding({ agent: to, code }), before).map((change) => change.to)
+  // What the cells held until now: the name `before`, and `code`.
+  const after = (to: CellValue, before: CellValue, code: string, agent = row()) =>
+    afterEdit(agent, "agent", to, holding({ agent: to, code }), (key) => (key === "agent" ? { from: row().fullName, to: before } : { from: row().code, to: code })).map((change) => change.to)
 
   it("takes the new initials and keeps the number, name after name, and goes back with the name", () => {
     expect(after(name, row().fullName, "SHO-041")).toEqual(["SKO-041"])
@@ -95,6 +97,20 @@ describe("the code follows the name", () => {
     expect(after("ZALUM KHAMIS OMARY", name, "ABC-123")).toEqual([])
     expect(after(row().fullName, name, "ABC-123")).toEqual([])
     expect(after("ZALUM KHAMIS OMARY", name, "SHO-041")).toEqual([])
+  })
+
+  it("goes back with an emptied name and follows the next one; a typed code stays", () => {
+    expect(after(null, name, "SKO-041")).toEqual(["SHO-041"])
+    expect(after(name, null, "SHO-041")).toEqual(["SKO-041"])
+    expect(after(null, name, "ABC-123")).toEqual([])
+    expect(after(name, null, "ABC-123")).toEqual([])
+  })
+
+  it("follows from the record as a colleague left it", () => {
+    const fresh = row({ fullName: "SALUM JUMA OMARY", code: "SJO-052" })
+    expect(after("ZALUM KHAMIS OMARY", name, "SKO-041", fresh)).toEqual(["ZKO-052"])
+    expect(after(fresh.fullName, name, "SKO-041", fresh)).toEqual(["SJO-052"])
+    expect(after("ZALUM KHAMIS OMARY", name, "ABC-123", fresh)).toEqual([])
   })
 
   it("stays when applicants carry it", () => expect(after(name, row().fullName, "SHO-041", row({ leadCount: 2 }))).toEqual([]))
@@ -117,8 +133,14 @@ describe("the Save check", () => {
     expect(note({ agent: "SALUM KHAMIS OMARY", code: "SKO-041" }, "code")).toEqual({ warn: "Follows the name. SHO-041 stops working." })
     expect(note({ code: "ABC-123" }, "code")).toEqual({ warn: "SHO-041 stops working." })
     expect(note({ discount: 12000 }, "discount")).toEqual({ needsReason: true, warn: "3 unpaid interview fees will change." })
-    expect(note({ discount: 12000 }, "discount", { ...read, fees: new Map() })).toEqual({ needsReason: true, warn: undefined })
+    expect(note({ discount: 12000 }, "discount", { ...read, fees: new Map([[row().id, 0]]) })).toEqual({ needsReason: true, warn: undefined })
     expect(note({ agent: "X" }, "agent")).toEqual({})
+  })
+
+  it("says so when a discount's fees could not be read: one agent's, or the whole read lost", () => {
+    const unread = { needsReason: true, warn: "The families could not be listed just now. Try again in a moment." }
+    expect(note({ discount: 12000 }, "discount", { ...read, fees: new Map([["another agent", 2]]) })).toEqual(unread)
+    expect(note({ discount: 12000 }, "discount", { movesSignIn: null, fees: new Map() })).toEqual(unread)
   })
 })
 

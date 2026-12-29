@@ -16,8 +16,8 @@ import { editAgent } from "@/lib/services/agent-edit"
 import { setAgentDiscount } from "@/lib/services/discount-codes"
 import { changeAgentStatus, createAgent, recreateAgent } from "@/lib/services/marketing-agents"
 
-import { asSystem, createThrowawayStaff, signedIn } from "../support/db"
-import { freshCode, leadWithCode } from "../support/discount-codes"
+import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
+import { actAs, freshCode, leadWithCode } from "../support/discount-codes"
 import { MANAGER } from "../support/fixtures"
 
 // Saving the Marketing Agents table's cells (#822) against local Supabase:
@@ -160,6 +160,20 @@ describe("saving an agent's changed cells", () => {
     expect(await save(gone.id, [{ field: "code", from: gone.code, to: freeCode() }])).toEqual({ code: retired })
   })
 
+  test("an agent with an older code, not shaped ABC-123, saves a name or a mobile alone and keeps the code", async () => {
+    const one = await agent()
+    const code = `OLD${randomInt(10_000, 100_000)}`
+    await asSystem(async (sql) => {
+      // Such codes are from before the shape was a rule, which the triggers hold today.
+      await sql.query("set local session_replication_role = replica")
+      await sql.query("update public.marketing_agents set code = $2 where id = $1", [one.id, code])
+    })
+    const [name, phone] = [`${one.name} II`, mobile()]
+    expect(await save(one.id, [{ field: "full_name", from: one.name, to: name }])).toEqual({ full_name: SAVED })
+    expect(await save(one.id, [{ field: "phone", from: one.phone, to: phone }])).toEqual({ phone: SAVED })
+    expect(await stored(one.id)).toEqual(asStored(one, { full_name: name, phone, code }))
+  })
+
   test("a discount needs a reason and a whole amount from 0 to 50,000", async () => {
     const one = await agent()
     const amount = (to: number | null, reason: string | null) => save(one.id, [{ field: "discount", from: standard, to }], reason)
@@ -199,6 +213,17 @@ describe("saving an agent's changed cells", () => {
     expect(await save(one.id, [{ field: "discount", from: standard, to: 9000 }], "A sample reason")).toEqual({ discount: SAVED })
     expect(await stored(one.id)).toEqual(asStored(one, { full_name: "JINA LA PILI", phone, interview_discount: 9000 }))
   })
+  test("a standard amount changed meanwhile is a colleague's change too", async () => {
+    const one = await agent()
+    // Rolled back: the standard is every agent's.
+    const cells = await inRolledBackTransaction(async (sql) => {
+      await actAs(sql, MANAGER.id)
+      await sql.query("select public.set_standard_interview_discount($1, 'A sample reason')", [standard + 1000])
+      const { rows } = await sql.query("select public.save_agent_cells($1, $2::jsonb, 'A sample reason') as answer", [one.id, JSON.stringify([{ field: "discount", from: standard, to: 7000 }])])
+      return rows[0].answer.cells
+    })
+    expect(cells).toEqual([{ field: "discount", outcome: "refused", code: "stale", now: standard + 1000, changed: { changed_at: expect.any(String), staff_name: MANAGER.name } }])
+  })
 })
 
 describe("the page's save", () => {
@@ -234,7 +259,7 @@ describe("the page's save", () => {
     expect(await stored(three.id)).toEqual(asStored(three))
   })
 
-  test("two agents given the same code: the first saves, the second's cell is refused, and the rest of the save goes on", async () => {
+  test("two agents given the same code, or the same mobile: the first saves, the second's cell is refused, and the rest of the save goes on", async () => {
     const [one, two, three] = [await agent(), await agent(), await agent()]
     session.client = editor
     const code = freeCode()
@@ -246,6 +271,16 @@ describe("the page's save", () => {
         { agentId: one.id, status: "done", cells: [SAVED] },
         { agentId: two.id, status: "done", cells: [refusedBy({ kind: "code-taken", code, holder: one.name })] },
         { agentId: three.id, status: "done", cells: [SAVED] },
+      ],
+    })
+
+    const phone = mobile()
+    const calling = (each: Agent): AgentSaveRow => ({ agentId: each.id, changes: [{ field: "phone", from: each.phone, to: phone }] })
+    expect(await saveAgentTable([calling(one), calling(two)], null)).toMatchObject({
+      ok: true,
+      rows: [
+        { agentId: one.id, status: "done", cells: [SAVED] },
+        { agentId: two.id, status: "done", cells: [refusedBy({ kind: "phone-taken", phone, holder: { fullName: one.name, code } })] },
       ],
     })
   })

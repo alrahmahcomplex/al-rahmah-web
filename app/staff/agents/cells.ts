@@ -1,4 +1,4 @@
-import type { CellGetter, DraftChange, RowDrafts } from "@/components/kit"
+import type { CellGetter, Draft, DraftChange, RowDrafts } from "@/components/kit"
 import { formatAgentCode } from "@/components/guided-form/typing"
 import { normalizeAgentCode, normalizeAgentPhone } from "@/lib/agent-import"
 import { followingCode } from "@/lib/agent-registration"
@@ -9,7 +9,7 @@ import type { CellValue } from "@/lib/table-board"
 import { staleText } from "../_table/changed-cell"
 import type { ChangeNote, RowAnswer } from "../_table/table-edits"
 import type { AgentRow } from "./board"
-import { AMOUNT_HINT, discountRefusal, impactSummary, parseAmount } from "./discount-outcome"
+import { AMOUNT_HINT, discountRefusal, IMPACT_LOST, impactSummary, parseAmount } from "./discount-outcome"
 import { codeLine } from "./edit-draft"
 import { CODE_ON_STUDENTS, EDIT_FIELD_HINTS, editRefusal, MOBILE_MOVES } from "./outcome"
 
@@ -74,23 +74,25 @@ export function blockedWhy(key: string, row: AgentRow): string | null {
   return key === "code" && row.leadCount > 0 ? CODE_ON_STUDENTS : null
 }
 
-// The code a name gives: the record's own for its own name, or the new initials with the same number.
-const codeFor = (row: AgentRow, fullName: string) => (fullName === row.fullName ? row.code : followingCode(row.code, fullName))
+// The code a name gives: the record's own for its own name or none, or the new initials with the same number.
+const codeFor = (row: Pick<AgentRow, "fullName" | "code">, fullName: string) => (fullName === row.fullName ? row.code : followingCode(row.code, fullName))
 
 /**
  * The code follows a corrected name, as in Edit agent, unless applicants
- * carry it or someone typed one; undoing the name undoes it. `before` is the
- * name the cell held until now: a code that isn't the one that name gives was
- * typed.
+ * carry it or someone typed one; undoing or emptying the name undoes it. A code
+ * that isn't the one the name held until now gives was typed. Both are read
+ * from the record they were changed on, which a colleague may have changed since.
  */
-export function afterEdit(row: AgentRow, key: string, to: CellValue, get: CellGetter, before: CellValue): DraftChange[] {
-  if (key !== "agent" || typeof to !== "string" || row.leadCount > 0 || get("code") !== codeFor(row, String(before ?? ""))) return []
-  return [{ id: row.id, key: "code", from: row.code, to: codeFor(row, to) }]
+export function afterEdit(row: AgentRow, key: string, to: CellValue, get: CellGetter, held: (key: string) => Draft): DraftChange[] {
+  if (key !== "agent" || row.leadCount > 0) return []
+  const [name, code] = [held("agent"), held("code")]
+  const followed = codeFor({ fullName: String(name.from ?? ""), code: String(code.from ?? "") }, String(name.to ?? ""))
+  return code.to === followed ? [{ id: row.id, key: "code", from: row.code, to: codeFor(row, String(to ?? "")) }] : []
 }
 
 // ---------- the Save check ----------
 
-/** What is read for the Save check: whose sign-in a new mobile moves (null when unread), and how many unpaid fees each new discount changes. */
+/** What is read for the Save check: whose sign-in a new mobile moves (null when unread), and how many unpaid fees each new discount changes (left out when unread). */
 export type AgentCheckRead = { movesSignIn: ReadonlySet<string> | null; fees: ReadonlyMap<string, number> }
 
 /** What else a change does, on its orange line, and whether it needs the reason. */
@@ -107,8 +109,8 @@ export function changeNote(row: AgentRow, key: string, changes: RowDrafts, { mov
     return { warn: codeLine({ code, codeTyped: !follows }, row) ?? undefined }
   }
   if (key === "discount") {
-    const count = fees.get(row.id) ?? 0
-    return { needsReason: true, warn: count > 0 ? `${impactSummary(count)}.` : undefined }
+    const count = fees.get(row.id)
+    return { needsReason: true, warn: count === undefined ? IMPACT_LOST : count > 0 ? `${impactSummary(count)}.` : undefined }
   }
   return {}
 }

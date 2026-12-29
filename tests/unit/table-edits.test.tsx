@@ -175,8 +175,8 @@ describe("edit mode on a page", () => {
 
   it("tells a change what the cell held until now, a change waiting in it included, so another cell can follow it", () => {
     const held: unknown[] = []
-    const afterEdit: TableEditRules<Pupil>["afterEdit"] = (_, key, to, __, before) => {
-      held.push([key, before, to])
+    const afterEdit: TableEditRules<Pupil>["afterEdit"] = (_, key, to, __, was) => {
+      held.push([key, was(key), to])
       return []
     }
     render(<Page afterEdit={afterEdit} />)
@@ -187,7 +187,7 @@ describe("edit mode on a page", () => {
       fireEvent.change(box, { target: { value: to } })
       fireEvent.keyDown(box, { key: "Enter" })
     }
-    expect(held).toEqual([["room", "R1", "R7"], ["room", "R7", "R8"]])
+    expect(held).toEqual([["room", { from: "R1", to: "R1" }, "R7"], ["room", { from: "R1", to: "R7" }, "R8"]])
   })
 
   it("lets go of a kept change to a column the person may no longer change", () => {

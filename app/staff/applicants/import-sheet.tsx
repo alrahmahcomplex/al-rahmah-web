@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState, useTransition, type RefObject } from "react"
 
-import { Button, CellNote, Disclosure, FilePicker, FinishedState, KeyValueList, LoadingState, Note, NoteLines, Sheet, SheetSteps, Table, Tag, TagRow, TextLines, TextLink } from "@/components/kit"
+import { askBeforeLeaving, Button, CellNote, Disclosure, FilePicker, FinishedState, KeyValueList, LoadingState, Note, NoteLines, Sheet, SheetSteps, Table, Tag, TagRow, TextLines, TextLink } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -157,7 +157,9 @@ export function ImportSheet({
 
   function showInList(batchId: string) {
     onOpenChange(false)
-    router.push(applicantsHref(null, { own: { import: batchId } }))
+    // With changes waiting in the table, it asks first.
+    const to = applicantsHref(null, { own: { import: batchId } })
+    if (!askBeforeLeaving(to)) router.push(to)
   }
 
   const summary = step.name === "review" ? studentImportSummary(step.rows) : null

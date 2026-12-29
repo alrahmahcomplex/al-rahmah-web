@@ -16,13 +16,17 @@ import { createClient } from "@/utils/supabase/server"
 import { seenRows } from "../../_table/seen-rows"
 import { mayRegister } from "../../check-in/new/permissions"
 import { NoAccessPage } from "../../no-access/no-access-page"
-import { accessNeeds, opensStudentPage } from "../../no-access/needs"
+import { accessNeeds, opensStudentPage, schoolsSeen } from "../../no-access/needs"
 import { requireStaff } from "../../session"
 import { readApplicantRows } from "../applicant-rows"
 import { ApplicantsBoard } from "../applicants-board"
 import "../applicants.css"
-import { applicantsTable, movedAddress, oldAssignees } from "../board"
+import { applicantsTable, draftsKey, movedAddress, oldAssignees } from "../board"
 import { readImportName } from "../import-name"
+
+// Edit mode saves through a Server Action of this page, which stops starting
+// students at 45 seconds (student-cells/save.ts).
+export const maxDuration = 60
 
 export const metadata: Metadata = {
   title: pageTitle("Applicants"),
@@ -113,6 +117,8 @@ export default async function ApplicantsPage({
       years={years}
       rows={seenRows(table, staff, rows)}
       yearCount={countOf(thisYear)}
+      draftsKey={draftsKey(thisYear, own)}
+      sees={schoolsSeen(staff)}
       today={today}
       savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
       savedView={jar.get(listViewCookie(table.viewKey ?? table.key))?.value}

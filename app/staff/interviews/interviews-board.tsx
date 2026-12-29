@@ -1,16 +1,12 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import {
   askBeforeLeaving,
   type CellGetter,
   ChangeView,
-  createDraftStore,
-  type DraftChange,
-  type DraftStore,
   EditTableButton,
   EmptyState,
   FilterGroupsMenu,
@@ -24,11 +20,9 @@ import {
   Select,
   StandardTable,
   type StandardColumn,
-  type TableEditing,
   TableStage,
   Tag,
   ToolsRow,
-  useWideScreen,
 } from "@/components/kit"
 import { admissionMarks, nameMarks } from "@/lib/list-board"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -38,17 +32,20 @@ import type { School } from "@/lib/services/no-access"
 import type { CellValue } from "@/lib/table-board"
 import type { SeenRows } from "@/lib/table-page"
 
+import type { TableEditRules } from "../_table/table-edits"
+import { useTableEdits } from "../_table/use-table-edits"
 import { useTableList, useTableState } from "../_table/use-table-page"
+import { readDetails } from "../student-cells/read-details"
+import { useNameSheet } from "../student-cells/use-name-sheet"
+import { tableAnswers } from "../student-cells/words"
 import { INTERVIEW_COLUMNS, INTERVIEWS_TABLE, interviewsHref, type BoardRow, type ColumnKey } from "./board"
-import type { EditModeProps, Refused } from "./edit-mode"
+import { saveInterviewCells } from "./edit-actions"
+import { changeWarning, goneText, refusalText } from "./edit-words"
 import { InterviewSheet } from "./interview-sheet"
 import { MoreActions } from "./more-actions"
 import { recordFromInterviews } from "./record-link"
-import { afterEdit, askFirst, blockedWhy, checkCell, CELL_FIELDS, interviewedBounds } from "./rules"
+import { afterEdit, askFirst, blockedWhy, cellChanges, checkCell, CELL_FIELDS, interviewedBounds } from "./rules"
 import { useSendMany } from "./send-many"
-
-// Edit mode's own code loads when the pencil is first pressed, or when changes wait from before a reload.
-const EditMode = dynamic<EditModeProps>(() => import("./edit-mode"), { ssr: false })
 
 // What each person may change (spec #794, Interviews columns), from their permissions.
 export type InterviewEditRights = {
@@ -77,15 +74,25 @@ function mayEdit(key: ColumnKey, rights: InterviewEditRights): boolean {
   return key === "fee" && rights.fee
 }
 
-// The drafted rows' ids, as one string, so the board draws again only when a row gains or loses its first change.
-function useDraftedIds(store: { subscribe: (listener: () => void) => () => void; get: () => Readonly<Record<string, unknown>> }): string {
-  const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store])
-  return useSyncExternalStore(
-    subscribe,
-    () => Object.keys(store.get()).join(","),
-    () => "",
-  )
-}
+// What the shared edit mode (_table/use-table-edits.tsx) asks of this page.
+const editRules = (today: string): TableEditRules<BoardRow> => ({
+  check: (row, key, get) => checkCell(row, key, get, today),
+  afterEdit: (row, key, to, get) => afterEdit(row, key, to, get, today),
+  together: RESULT_KEYS,
+  named: (row) => ({ name: row.studentName, note: `S/N ${row.serialNumber}` }),
+  beforeCheck: async (rows) => {
+    const reads = await readDetails(rows, (row) => row.leadId)
+    return ({ row, changes }, key) => ({
+      warn: changeWarning(row, key as ColumnKey, changes[key].to, { read: reads.get(row.id), drafted: new Set(Object.keys(changes)) }) ?? undefined,
+    })
+  },
+  save: async (rows) => {
+    const saved = await saveInterviewCells(rows.map(({ row, changes }) => ({ rowId: row.id, leadId: row.leadId, interviewId: row.id, changes: cellChanges(changes) })))
+    if (!saved.ok) return saved
+    const nameOf = (id: string) => rows.find(({ row }) => row.id === id)?.row.studentName ?? ""
+    return { ok: true, rows: tableAnswers(saved.rows, { fields: CELL_FIELDS, why: refusalText, gone: (id, reason) => goneText(nameOf(id), reason) }) }
+  },
+})
 
 // What the Student column's sort button says the next press does.
 const NAME_SORT_WORDS = {
@@ -218,7 +225,7 @@ function tableColumns({
  * The pencil after Filter turns on edit mode (#799, laptops only, for staff
  * who may change a column): cells change in place, wait as drafts in the
  * tab's session storage, and save together after the Save check
- * (edit-mode.tsx). The rules are the page's own (rules.ts).
+ * (../_table/use-table-edits.tsx). The rules are the page's own (rules.ts).
  */
 export function InterviewsBoard({
   year,
@@ -258,70 +265,7 @@ export function InterviewsBoard({
   const { state, terms, set } = at
   const many = useSendMany(rows)
 
-  // ---------- edit mode ----------
-  const wide = useWideScreen()
-  const canEditAny = rights.details || rights.results || rights.fee
-  // One year's changes, kept in this tab until saved or discarded.
-  const store = useMemo(() => createDraftStore({ storageKey: `drafts:interviews:${year}` }), [year])
-  const draftedKey = useDraftedIds(store)
-  const drafted = useMemo(() => new Set(draftedKey ? draftedKey.split(",") : []), [draftedKey])
-  const [editingOn, setEditingOn] = useState(false)
-  const editing = editingOn && wide && canEditAny
-  const [refused, setRefused] = useState<Refused>({})
-  const refusedText = useMemo(
-    () => Object.fromEntries(Object.entries(refused).map(([id, cells]) => [id, Object.fromEntries(Object.entries(cells).map(([key, cell]) => [key, cell.text]))])),
-    [refused],
-  )
-  const [waiting, setWaiting] = useState<(() => void) | null>(null)
-  const [nameRow, setNameRow] = useState<BoardRow | null>(null)
-  const openName = useCallback((row: BoardRow) => setNameRow(row), [])
-  const closeName = useCallback(() => setNameRow(null), [])
-
-  // Changes kept from before a reload come back with edit mode on. A change to a row no longer
-  // on the list, or to a column the person may no longer change, is let go.
-  const [restored, setRestored] = useState<DraftStore | null>(null)
-  useEffect(() => {
-    if (restored === store || !wide) return
-    /* eslint-disable react-hooks/set-state-in-effect -- reading the tab's storage after hydration */
-    setRestored(store)
-    const kept = store.get()
-    for (const [id, cells] of Object.entries(kept)) {
-      if (!rows.some((row) => row.id === id)) store.drop(id)
-      else for (const key of Object.keys(cells)) if (!CELL_FIELDS[key as ColumnKey] || !mayEdit(key as ColumnKey, rights)) store.drop(id, key)
-    }
-    if (store.count() > 0 && canEditAny) setEditingOn(true)
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [restored, wide, store, rows, rights, canEditAny])
-
-  // A row that leaves the list as it is read again (moved to a school out of sight, or deleted) takes its changes with it.
-  useEffect(() => {
-    for (const id of Object.keys(store.get())) if (!rows.some((row) => row.id === id)) store.drop(id)
-  }, [store, rows])
-
-  const setEditing = (on: boolean) => {
-    if (on) {
-      // Results go only from saved values: the ticks clear, and the sheet closes.
-      many.clear()
-      if (state.open) set({ open: null })
-      setEditingOn(true)
-    } else if (store.count() > 0) setWaiting(() => () => setEditingOn(false))
-    else {
-      setRefused({})
-      setEditingOn(false)
-    }
-  }
-
-  // A file's changes wait in the table as typed ones do. A cell the last save refused starts again from the value saved now.
-  const putChanges = (changes: readonly DraftChange[]) => {
-    setEditing(true)
-    for (const { id, key } of changes) {
-      if (!refused[id]?.[key]) continue
-      store.drop(id, key)
-      edit.onEdit?.(id, key)
-    }
-    store.set(changes)
-  }
-
+  const { open: openNameSheet, sheet: nameSheet } = useNameSheet()
   const columns = useMemo(
     () =>
       tableColumns({
@@ -331,43 +275,26 @@ export function InterviewsBoard({
         sentCell: many.sentCell,
         rights,
         sees,
-        openName,
+        openName: (row) => openNameSheet({ rowId: row.id, leadId: row.leadId, studentName: row.studentName }),
       }),
-    [terms, today, rows.length, many.sentCell, rights, sees, openName],
+    [terms, today, rows.length, many.sentCell, rights, sees, openNameSheet],
   )
-  // A row with changes stays in the list whatever the filters say.
-  const keep = useCallback((row: BoardRow) => drafted.has(row.id), [drafted])
-  const list = useTableList({ at, columns, rows, savedView, keep })
-  const { on, clearFilters } = list
-
-  const edit: TableEditing<BoardRow> = {
-    store,
-    check: (row, key, get) => checkCell(row, key, get, today),
-    afterEdit: (row, key, to, get) => afterEdit(row, key, to, get, today),
-    refused: refusedText,
-    // Changing a refused cell again sends it again, with the interview cells refused only because it was; a cell refused on its own waits until it is changed too.
-    onEdit: (id, key) => {
-      const cells = refused[id]
-      if (!cells) return
-      const partners = RESULT_KEYS.includes(key as ColumnKey) ? RESULT_KEYS.filter((each) => each !== key && cells[each]?.partner) : []
-      const clear = [key, ...partners].filter((each) => each in cells)
-      if (clear.length === 0) return
-      // A partner the colleague saved with the same value has nothing left to send.
-      const row = rows.find((each) => each.id === id)
-      const drafted = store.row(id)
-      for (const each of partners) {
-        const column = columns.find((one) => one.key === each)
-        if (row && column && drafted?.[each] && drafted[each].to === column.value(row)) store.drop(id, each)
-      }
-      setRefused((now) => {
-        if (!now[id]) return now
-        const next = { ...now[id] }
-        for (const each of clear) delete next[each]
-        return { ...now, [id]: next }
-      })
-    },
+  const rules = useMemo(() => editRules(today), [today])
+  const edits = useTableEdits({
+    // One year's changes, kept in this tab until saved or discarded.
+    storageKey: `drafts:interviews:${year}`,
+    rows,
     columns,
-  }
+    rules,
+    // Results go only from saved values: the ticks clear, and the sheet closes.
+    onStart: () => {
+      many.clear()
+      if (state.open) set({ open: null })
+    },
+  })
+  const { editing } = edits
+  const list = useTableList({ at, columns, rows, savedView, keep: edits.keep })
+  const { on, clearFilters } = list
 
   const open = state.open ? (rows.find((row) => row.id === state.open) ?? null) : null
   const search = state.q.trim()
@@ -384,12 +311,12 @@ export function InterviewsBoard({
             rows={rows}
             state={state}
             shown={list.drawn.map((column) => column.key)}
-            canImport={canEditAny && wide}
+            canImport={edits.canEdit}
             mayEdit={(key) => mayEdit(key, rights)}
             sees={sees}
             today={today}
-            drafts={(id) => store.row(id)}
-            onImport={putChanges}
+            drafts={edits.draftsOf}
+            onImport={edits.put}
           />
         }
       />
@@ -419,24 +346,11 @@ export function InterviewsBoard({
           />
           <ChangeView {...list.changeView} />
           <FilterGroupsMenu title="Filter interviews by" {...list.filterMenu} />
-          {canEditAny && wide && <EditTableButton on={editing} onChange={setEditing} disabled={many.busy && !editing} />}
+          {edits.canEdit && <EditTableButton {...edits.pencil} disabled={many.busy && !editing} />}
         </ToolsRow>
 
-        {(editing || drafted.size > 0 || nameRow) && (
-          <EditMode
-            store={store}
-            rows={rows}
-            columns={columns}
-            edit={edit}
-            editing={editing}
-            refused={refused}
-            setRefused={setRefused}
-            waiting={waiting}
-            onWaitingDone={() => setWaiting(null)}
-            nameRow={nameRow}
-            onNameClose={closeName}
-          />
-        )}
+        {edits.panel}
+        {nameSheet}
 
         {on.length > 0 && <FilterLine filters={on} onClear={clearFilters} />}
         <p className="sr-only" aria-live="polite">
@@ -451,8 +365,7 @@ export function InterviewsBoard({
           rowKey={rowKey}
           today={today}
           onOpen={(row) => set({ open: row.id })}
-          editing={editing}
-          edit={edit}
+          {...edits.tableProps}
           rowLabel={rowLabel}
           openKey={state.open}
           pick={canSend ? many.pick : undefined}

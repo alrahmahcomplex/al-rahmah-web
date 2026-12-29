@@ -230,6 +230,16 @@ export const applicantsTable = (permissions: readonly Permission[]) => (permissi
 /** The one import or Reports count a list shows: read whole, whatever years it spans. */
 export const isLinkList = (own: TableState["own"]) => "import" in own || "sibling" in own
 
+/**
+ * Where edit mode keeps this list's changes in the tab: a year's, or a link's
+ * list's own, whatever year box it shows, so opening one never drops or shows
+ * the other's. The page works it out beside the rows.
+ */
+export function draftsKey(year: number, own: TableState["own"]): string {
+  const link = (["import", "sibling"] as const).flatMap((param) => (param in own ? [`${param}=${own[param]}`] : []))
+  return `drafts:applicants:${link.length > 0 ? link.join("&") : year}`
+}
+
 // The Sibling follow-up lists behind a payments.view count.
 const FEE_FOLLOW_UPS: readonly SiblingFollowUp[] = ["kept_ten", "no_full", "fee_edit_needed"]
 
